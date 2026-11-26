@@ -6,3 +6,9 @@ __pycache__/
 cache/
 data/chennai_ndvi_2023.tif
 index.html
+
+# Local-only files
+local-assets/
+*_err.txt
+*_out.txt
+test_env.py

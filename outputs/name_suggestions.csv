@@ -1,0 +1,185 @@
+stop_id,stop_name,longitude,latitude,suggestion,nominatim,status
+3,bus_13.0506_80.2797,80.279698,13.050564,"Besant Road, Zone 9 Teynampet","Besant Road, CMWSSB Division 116, Ward 120, Zone 9 Teynampet, Chennai Corporatio",ok
+22,bus_13.0355_80.2474,80.247442,13.035524,"Kavingar Bharathidasan Road, Zone 9 Teynampet","Kavingar Bharathidasan Road, CMWSSB Division 122, Ward 123, Zone 9 Teynampet, Ch",ok
+27,bus_13.0292_80.2542,80.254162,13.029224,"St. Mary's Road, Zone 9 Teynampet","St. Mary's Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chennai Corpor",ok
+28,bus_13.0294_80.2598,80.25982,13.029389,"St. Mary's Road, Zone 9 Teynampet","St. Mary's Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chennai Corpor",ok
+29,bus_13.0290_80.2493,80.249268,13.029045,"Pasumpon Muthuramalingar Thevar Salai, Zone 9 Teynampet","Pasumpon Muthuramalingar Thevar Salai, CMWSSB Division 122, Ward 122, Zone 9 Tey",ok
+32,bus_13.0784_80.2637,80.263655,13.078387,"Gandhi Irwin Road, Zone 5 Royapuram","Gandhi Irwin Road, CMWSSB Division 61, Ward 61, Zone 5 Royapuram, Chennai Corpor",ok
+33,bus_13.0353_80.2505,80.250523,13.035344,"Kavingar Bharathidasan Road, Zone 9 Teynampet","Kavingar Bharathidasan Road, CMWSSB Division 122, Ward 122, Zone 9 Teynampet, Ch",ok
+35,bus_13.0025_80.2008,80.200786,13.0025,"Grand Southern Trunk Road, St. Thomas Mount Cantonment","Grand Southern Trunk Road, CMWSSB Division 201, St. Thomas Mount Cantonment, Ala",ok
+50,bus_13.0627_80.2447,80.244681,13.062727,"Uttamar Gandhi Salai, Zone 9 Teynampet","Uttamar Gandhi Salai, CMWSSB Division 110, Ward 110, Zone 9 Teynampet, Chennai C",ok
+61,bus_13.0565_80.2549,80.254939,13.056505,"Aziz Muluk 3rd Street, Zone 9 Teynampet","Aziz Muluk 3rd Street, CMWSSB Division 111, Ward 111, Zone 9 Teynampet, Chennai ",ok
+67,bus_13.0520_80.2577,80.257683,13.052009,"Conron Smith Road, Zone 9 Teynampet","Conron Smith Road, CMWSSB Division 118, Ward 111, Zone 9 Teynampet, Chennai Corp",ok
+74,bus_13.0678_80.2550,80.255043,13.067773,"பாந்தியன் சாலை, Zone 5 Royapuram","பாந்தியன் சாலை, CMWSSB Division 61, Ward 61, Zone 5 Royapuram, Chennai Corporati",ok
+77,bus_12.9866_80.2385,80.238517,12.986562,"Jamuna Bus Stop, Zone 13 Adyar","Jamuna Bus Stop, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporati",ok
+78,bus_12.9885_80.2298,80.229819,12.988515,"Playfield Avenue, Zone 13 Adyar","Playfield Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporat",ok
+80,bus_12.9866_80.2354,80.235387,12.98656,"Hostel Avenue, Zone 13 Adyar","Hostel Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation",ok
+81,bus_13.0440_80.2684,80.268377,13.043982,"VM Street, Zone 9 Teynampet","VM Street, CMWSSB Division 121, Ward 121, Zone 9 Teynampet, Chennai Corporation,",ok
+88,bus_12.9952_80.1874,80.187376,12.995154,"Grand Southern Trunk Road, St. Thomas Mount Cantonment","Grand Southern Trunk Road, CMWSSB Division 201, St. Thomas Mount Cantonment, St.",ok
+95,bus_13.0595_80.2477,80.247671,13.059465,"CMWSSB Division 113, Zone 9 Teynampet","CMWSSB Division 113, Ward 113, Zone 9 Teynampet, Chennai Corporation, Chennai, T",ok
+103,bus_13.0407_80.1280,80.12798,13.040727,"Mount - Poonamallee - Avadi Road, Zone 11 Valasaravakkam","Mount - Poonamallee - Avadi Road, CMWSSB Division 150, Ward 150, Zone 11 Valasar",ok
+105,bus_13.0369_80.1423,80.142299,13.036855,Mount - Poonamallee - Avadi Road,"Mount - Poonamallee - Avadi Road, Ayappanthangal, Alandur, Chennai, Tamil Nadu, ",ok
+107,bus_13.0366_80.1426,80.142641,13.036578,"Mount - Poonamallee - Avadi Road, Zone 11 Valasaravakkam","Mount - Poonamallee - Avadi Road, CMWSSB Division 150, Ward 150, Zone 11 Valasar",ok
+109,bus_13.0323_80.1637,80.163733,13.032279,"Mount - Poonamallee - Avadi Road, Zone 11 Valasaravakkam","Mount - Poonamallee - Avadi Road, CMWSSB Division 153, Ward 153, Zone 11 Valasar",ok
+110,bus_13.0321_80.1636,80.163599,13.03206,"CMWSSB Division 153, Zone 11 Valasaravakkam","CMWSSB Division 153, Ward 153, Zone 11 Valasaravakkam, Chennai Corporation, Amba",ok
+115,bus_12.9057_80.1678,80.167837,12.90575,"Santhosapuram - Vengaivasal - Mambakkam Road, Madambakkam","Santhosapuram - Vengaivasal - Mambakkam Road, Madambakkam, Noothanchery, Tambara",ok
+117,bus_12.9075_80.1987,80.198677,12.907515,"Isha Garden, Perumbakkam","Isha Garden, Veerabadhra Nagar, Perumbakkam, Sholinganallur, Chennai, Tamil Nadu",ok
+118,bus_13.1588_80.2984,80.298403,13.158755,"Ennore High Road, Zone 1 Tiruvottiyur","Ennore High Road, CMWSSB Division 10, Ward 10, Zone 1 Tiruvottiyur, Chennai Corp",ok
+119,bus_13.1593_80.3022,80.302167,13.159283,"Chennai - Ennore Road, Zone 1 Tiruvottiyur","Chennai - Ennore Road, CMWSSB Division 11, Ward 10, Zone 1 Tiruvottiyur, Chennai",ok
+124,bus_13.0304_80.2383,80.238274,13.03037,"Anna Salai (Mount Road), Zone 13 Adyar","Anna Salai (Mount Road), CMWSSB Division 171, Ward 171, Zone 13 Adyar, Chennai C",ok
+125,bus_13.0296_80.2438,80.243774,13.029554,"Pasumpon Muthuramalingar Thevar Salai (Chamiers Road), Zone 9 Teynampet","Pasumpon Muthuramalingar Thevar Salai (Chamiers Road), CMWSSB Division 122, Ward",ok
+130,bus_13.0853_80.2855,80.285492,13.085263,"North Fort Road, Zone 5 Royapuram","North Fort Road, CMWSSB Division 60, Ward 60, Zone 5 Royapuram, Chennai Corporat",ok
+133,bus_13.0470_80.2119,80.211933,13.047024,"South Sivan Koil Street, Zone 10 Kodambakkam","South Sivan Koil Street, CMWSSB Division 132, Ward 132, Zone 10 Kodambakkam, Che",ok
+134,bus_13.0490_80.2071,80.207122,13.048953,"Arcot Road, Zone 10 Kodambakkam","Arcot Road, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, Chennai Corporat",ok
+137,bus_13.0631_80.1972,80.197214,13.063119,"Kaliamman Koil Street, Zone 10 Kodambakkam","Kaliamman Koil Street, CMWSSB Division 127, Ward 127, Zone 10 Kodambakkam, Chenn",ok
+140,bus_13.0695_80.1243,80.124305,13.069491,Perumal Koil Street,"Perumal Koil Street, Ambattur, Thiruvallur, Tamil Nadu, 600077, India",ok
+142,bus_13.0575_80.2042,80.204154,13.057489,"1st Street, Zone 10 Kodambakkam","1st Street, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, Chennai Corporat",ok
+145,bus_13.0374_80.2646,80.264641,13.037429,"Luz Church Road, Zone 9 Teynampet","Luz Church Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chennai Corpor",ok
+146,bus_13.0471_80.2329,80.232909,13.047093,"North Usman Road, Zone 10 Kodambakkam","North Usman Road, CMWSSB Division 136, Ward 136, Zone 10 Kodambakkam, Chennai Co",ok
+147,bus_13.0477_80.2330,80.23304,13.047736,"North Usman Road, Zone 9 Teynampet","North Usman Road, CMWSSB Division 117, Ward 117, Zone 9 Teynampet, Chennai Corpo",ok
+149,bus_13.0251_80.2652,80.265173,13.025138,"RK Mutt Road, Zone 9 Teynampet","RK Mutt Road, CMWSSB Division 173, Ward 126, Zone 9 Teynampet, Chennai Corporati",ok
+155,bus_13.0352_80.2704,80.270443,13.035202,"Kutchery Road, Zone 9 Teynampet","Kutchery Road, CMWSSB Division 124, Ward 124, Zone 9 Teynampet, Chennai Corporat",ok
+158,bus_13.0643_80.2822,80.282176,13.064349,"Wallajah Road, Zone 9 Teynampet","Wallajah Road, CMWSSB Division 114, Ward 114, Zone 9 Teynampet, Chennai Corporat",ok
+159,bus_13.0657_80.2837,80.28373,13.065653,"Kamarajar Salai, Zone 9 Teynampet","Kamarajar Salai, CMWSSB Division 114, Ward 114, Zone 9 Teynampet, Chennai Corpor",ok
+160,bus_13.0645_80.2820,80.282039,13.064508,"Wallajah Road, Zone 9 Teynampet","Wallajah Road, CMWSSB Division 114, Ward 114, Zone 9 Teynampet, Chennai Corporat",ok
+161,bus_13.0645_80.2837,80.283747,13.064524,"Kamarajar Salai, Zone 9 Teynampet","Kamarajar Salai, CMWSSB Division 114, Ward 114, Zone 9 Teynampet, Chennai Corpor",ok
+162,bus_13.0700_80.2420,80.242024,13.070016,"McNichols Road, Zone 8 Anna Nagar","McNichols Road, CMWSSB Division 107, Ward 107, Zone 8 Anna Nagar, Chennai Corpor",ok
+165,bus_13.0378_80.2676,80.267596,13.037845,"Sullivan Garden Road, Zone 9 Teynampet","Sullivan Garden Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chennai C",ok
+166,bus_13.0008_80.2673,80.26729,13.000798,"Besant Avenue Road, Zone 13 Adyar","Besant Avenue Road, CMWSSB Division 176, Ward 176, Zone 13 Adyar, Chennai Corpor",ok
+171,bus_13.0249_80.2651,80.265134,13.024863,"RK Mutt Road, Zone 13 Adyar","RK Mutt Road, CMWSSB Division 173, Ward 173, Zone 13 Adyar, Chennai Corporation,",ok
+179,bus_13.0545_80.2040,80.203974,13.054502,"Kalaingar Karunanidhi Road, Zone 10 Kodambakkam","Kalaingar Karunanidhi Road, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, ",ok
+180,bus_13.0544_80.2042,80.204234,13.054438,"Arunachalam Street, Zone 10 Kodambakkam","Arunachalam Street, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, Chennai ",ok
+181,bus_13.0546_80.2013,80.201316,13.054622,"Kalaingar Karunanidhi Road, Zone 10 Kodambakkam","Kalaingar Karunanidhi Road, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, ",ok
+192,bus_13.0516_80.2774,80.277361,13.051569,"Thulasinga perumal koil lane 2, Zone 9 Teynampet","Thulasinga perumal koil lane 2, CMWSSB Division 116, Ward 116, Zone 9 Teynampet,",ok
+195,bus_13.1089_80.2423,80.242345,13.108942,"CMWSSB Division 70, Perambur","CMWSSB Division 70, Perambur, Ward 70, Zone 6 Thiru. Vi. Ka. Nagar, Chennai Corp",ok
+203,bus_13.0532_80.2479,80.247918,13.053189,"Doctor M.G.R. Salai, Zone 9 Teynampet","Doctor M.G.R. Salai, CMWSSB Division 113, Ward 113, Zone 9 Teynampet, Chennai Co",ok
+240,bus_13.1210_80.1999,80.19987,13.121013,"Jawaharlal Nehru Road (100 Feet Road), Zone 7 Ambattur","Jawaharlal Nehru Road (100 Feet Road), CMWSSB Division 83, Ward 83, Zone 7 Ambat",ok
+270,bus_13.0467_80.2330,80.233005,13.046692,"North Usman Road, Zone 10 Kodambakkam","North Usman Road, CMWSSB Division 136, Ward 136, Zone 10 Kodambakkam, Chennai Co",ok
+279,bus_13.0505_80.2143,80.214339,13.050512,"NSK Salai, Zone 10 Kodambakkam","NSK Salai, CMWSSB Division 130, Ward 130, Zone 10 Kodambakkam, Chennai Corporati",ok
+282,bus_12.9487_80.1945,80.194482,12.948669,"Pallavaram - Thoraipakkam Road, Keelkattalai","Pallavaram - Thoraipakkam Road, Keelkattalai, Sholinganallur, Chennai, Tamil Nad",ok
+300,bus_13.0148_80.1745,80.174487,13.014805,Manapakkam Main Road,"Manapakkam Main Road, CMWSSB Division 157, Manapakkam, Ward 157, Zone 12 Alandur",ok
+302,bus_12.9828_80.1885,80.188496,12.98285,Nanganallur 4th Main Road,"Nanganallur 4th Main Road, CMWSSB Division 167, Nanganallur, Ward 167, Zone 12 A",ok
+309,bus_13.0208_80.2253,80.225256,13.020821,"Anna Salai (Mount Road), Zone 13 Adyar","Anna Salai (Mount Road), CMWSSB Division 171, Ward 171, Zone 13 Adyar, Chennai C",ok
+311,bus_12.9902_80.2275,80.22755,12.990242,"Alumni Avenue, Zone 13 Adyar","Alumni Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation",ok
+312,bus_13.0488_80.2072,80.207174,13.048803,"Arcot Road, Zone 10 Kodambakkam","Arcot Road, CMWSSB Division 129, Ward 129, Zone 10 Kodambakkam, Chennai Corporat",ok
+337,bus_13.0689_80.2673,80.267339,13.06891,"Adithanar Road, Zone 5 Royapuram","Adithanar Road, CMWSSB Division 63, Ward 63, Zone 5 Royapuram, Chennai Corporati",ok
+339,bus_13.0504_80.2404,80.240363,13.050375,"Thirumalai Pillai Road, Zone 9 Teynampet","Thirumalai Pillai Road, CMWSSB Division 113, Ward 113, Zone 9 Teynampet, Chennai",ok
+340,bus_13.0570_80.2349,80.234939,13.057003,"Mahalingapuram Main Road, Zone 9 Teynampet","Mahalingapuram Main Road, CMWSSB Division 110, Ward 110, Zone 9 Teynampet, Chenn",ok
+342,bus_13.0420_80.2681,80.268115,13.041983,"Thiruvika Salai, Zone 9 Teynampet","Thiruvika Salai, CMWSSB Division 121, Ward 121, Zone 9 Teynampet, Chennai Corpor",ok
+343,bus_13.0652_80.2738,80.273796,13.065246,"Triplicane High Road, Zone 5 Royapuram","Triplicane High Road, CMWSSB Division 114, Ward 59, Zone 5 Royapuram, Chennai Co",ok
+345,bus_13.0602_80.2777,80.277664,13.060205,"Babu Jagjivanram Salai, Zone 9 Teynampet","Babu Jagjivanram Salai, CMWSSB Division 114, Ward 114, Zone 9 Teynampet, Chennai",ok
+346,bus_13.0300_80.2506,80.250568,13.030027,"T T Krishnamachari Road, Zone 9 Teynampet","T T Krishnamachari Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chenna",ok
+349,bus_13.0920_80.2752,80.275181,13.091953,"Wall Tax Road, Zone 5 Royapuram","Wall Tax Road, CMWSSB Division 57, Ward 57, Zone 5 Royapuram, Chennai Corporatio",ok
+353,bus_13.0997_80.2867,80.28667,13.099688,"Broadway Road, Zone 5 Royapuram","Broadway Road, CMWSSB Division 56, Ward 56, Zone 5 Royapuram, Chennai Corporatio",ok
+354,bus_13.1011_80.2749,80.274936,13.101091,"Wall Tax Road, Zone 5 Royapuram","Wall Tax Road, CMWSSB Division 54, Ward 54, Zone 5 Royapuram, Chennai Corporatio",ok
+355,bus_13.1035_80.2868,80.286777,13.103491,"Broadway Road, Zone 5 Royapuram","Broadway Road, CMWSSB Division 56, Ward 56, Zone 5 Royapuram, Chennai Corporatio",ok
+356,bus_13.0721_80.2740,80.273971,13.072135,"CMWSSB Division 62, Zone 5 Royapuram","CMWSSB Division 62, Ward 62, Zone 5 Royapuram, Chennai Corporation, Chennai, Tam",ok
+358,bus_12.9649_80.1970,80.196993,12.964874,"Madipakkam - Velachery Road, Zone 14 Perungudi","Madipakkam - Velachery Road, CMWSSB Division 188, Ward 188, Zone 14 Perungudi, C",ok
+450,bus_12.8976_80.2475,80.247484,12.897592,"East Coast Road, Panaiyur","East Coast Road, CMWSSB Division 198, Panaiyur, Zone 15 Sholinganallur, Chennai ",ok
+512,bus_13.0423_80.2246,80.224621,13.042286,"Brindavan Street, Zone 10 Kodambakkam","Brindavan Street, CMWSSB Division 135, Ward 135, Zone 10 Kodambakkam, Chennai Co",ok
+516,bus_13.0404_80.2392,80.239226,13.040418,"Sir Thyagaraya Road, Zone 10 Kodambakkam","Sir Thyagaraya Road, CMWSSB Division 136, Ward 136, Zone 10 Kodambakkam, Chennai",ok
+517,bus_13.0408_80.2376,80.237649,13.040774,"Sir Thyagaraya Road, Zone 10 Kodambakkam","Sir Thyagaraya Road, CMWSSB Division 136, Ward 136, Zone 10 Kodambakkam, Chennai",ok
+529,bus_13.0017_80.1960,80.196009,13.001675,"Grand Southern Trunk Road, St. Thomas Mount Cantonment","Grand Southern Trunk Road, CMWSSB Division 201, St. Thomas Mount Cantonment, Ala",ok
+530,bus_13.0017_80.1961,80.196085,13.001732,"Grand Southern Trunk Road, St. Thomas Mount Cantonment","Grand Southern Trunk Road, CMWSSB Division 201, St. Thomas Mount Cantonment, Ala",ok
+531,bus_13.0018_80.1962,80.196162,13.001783,"Grand Southern Trunk Road, St. Thomas Mount Cantonment","Grand Southern Trunk Road, CMWSSB Division 201, St. Thomas Mount Cantonment, Ala",ok
+537,bus_12.9986_80.2392,80.239152,12.998581,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+538,bus_12.9991_80.2394,80.239405,12.999126,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+540,bus_12.9921_80.2338,80.233773,12.992073,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+541,bus_12.9922_80.2337,80.233669,12.992195,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+543,bus_13.0027_80.2402,80.240212,13.002684,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+545,bus_13.0026_80.2401,80.240068,13.002553,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+546,bus_13.0038_80.2414,80.241377,13.003812,"Bonn Avenue, Zone 13 Adyar","Bonn Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation, ",ok
+548,bus_12.9912_80.2330,80.233011,12.991191,"Alumni Avenue, Zone 13 Adyar","Alumni Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation",ok
+549,bus_12.9911_80.2321,80.232117,12.991087,"Alumni Avenue, Zone 13 Adyar","Alumni Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation",ok
+555,bus_13.0144_80.1935,80.193512,13.014377,"Mount - Poonamallee - Avadi Road, Ward 158","Mount - Poonamallee - Avadi Road, CMWSSB Division 158, Ward 158, Zone 12 Alandur",ok
+556,bus_13.0211_80.1833,80.183345,13.021072,"Mount - Poonamallee - Avadi Road, Manapakkam","Mount - Poonamallee - Avadi Road, CMWSSB Division 157, Manapakkam, Ward 157, Zon",ok
+558,bus_13.0671_80.2479,80.24794,13.067122,"Haddows Road, Zone 9 Teynampet","Haddows Road, CMWSSB Division 111, Ward 111, Zone 9 Teynampet, Chennai Corporati",ok
+560,bus_13.0679_80.2486,80.248627,13.067929,"College Road, Zone 9 Teynampet","College Road, CMWSSB Division 111, Ward 111, Zone 9 Teynampet, Chennai Corporati",ok
+562,bus_13.1450_79.9512,79.951218,13.144994,Thiruvallur,"Thiruvallur, Tamil Nadu, 602021, India",ok
+566,bus_13.0726_80.2020,80.201997,13.072644,"Jawaharlal Nehru Road (100 Feet Road), Zone 10 Kodambakkam","Jawaharlal Nehru Road (100 Feet Road), CMWSSB Division 127, Ward 127, Zone 10 Ko",ok
+568,bus_13.2399_80.2163,80.216266,13.23989,Vadaperumbakkam - Chettimedu Nair Road,"Vadaperumbakkam - Chettimedu Nair Road, Kanniammapalayam, Gnayaru, Ponneri, Thir",ok
+569,bus_13.2238_80.1943,80.194342,13.223847,Kummanur Road,"Kummanur Road, Kummanur, Ponneri, Thiruvallur, Tamil Nadu, 600067, India",ok
+570,bus_13.1941_80.1833,80.183347,13.194126,"Sothupakkam Road, Red Hills","Sothupakkam Road, Red Hills, Mathavaram, Thiruvallur, Tamil Nadu, 600052, India",ok
+573,bus_13.0487_80.2600,80.260024,13.048667,"Avvai Shanmugam Salai, Zone 9 Teynampet","Avvai Shanmugam Salai, CMWSSB Division 118, Ward 119, Zone 9 Teynampet, Chennai ",ok
+574,bus_13.0326_80.2775,80.277501,13.032648,"Santhome High Road, Zone 9 Teynampet","Santhome High Road, CMWSSB Division 125, Ward 125, Zone 9 Teynampet, Chennai Cor",ok
+575,bus_13.0334_80.2773,80.277251,13.033435,"Rosary Church Road, Zone 9 Teynampet","Rosary Church Road, CMWSSB Division 125, Ward 125, Zone 9 Teynampet, Chennai Cor",ok
+576,bus_13.0315_80.1914,80.19136,13.031501,"வெங்கட்ராமன் தெரு, Zone 10 Kodambakkam","வெங்கட்ராமன் தெரு, CMWSSB Division 137, Ward 137, Zone 10 Kodambakkam, Chennai C",ok
+577,bus_13.1089_80.2868,80.286793,13.108893,"CMWSSB Division 52, Zone 5 Royapuram","CMWSSB Division 52, Ward 52, Zone 5 Royapuram, Chennai Corporation, Chennai, Tam",ok
+578,bus_13.1045_80.2867,80.286725,13.104527,"Old Jail Road, Zone 5 Royapuram","Old Jail Road, CMWSSB Division 52, Ward 52, Zone 5 Royapuram, Chennai Corporatio",ok
+579,bus_13.1079_80.2914,80.291385,13.107882,"Suryanarayana Street, Zone 5 Royapuram","Suryanarayana Street, CMWSSB Division 52, Ward 52, Zone 5 Royapuram, Chennai Cor",ok
+581,bus_13.0290_80.2544,80.254372,13.028985,"St. Mary's Road, Zone 9 Teynampet","St. Mary's Road, CMWSSB Division 123, Ward 123, Zone 9 Teynampet, Chennai Corpor",ok
+594,bus_12.8856_80.1514,80.151399,12.885623,Agaramthen - Kovilanchery Road,"Agaramthen - Kovilanchery Road, Agaram Then, Tambaram, Chengalpattu, Tamil Nadu,",ok
+599,bus_12.8941_80.1412,80.141175,12.894118,"Camp Salai, Madambakkam","Camp Salai, Madambakkam, Balaji Nagar, Tambaram, Chengalpattu, Tamil Nadu, 60001",ok
+600,bus_12.9022_80.1420,80.142023,12.902248,"Camp Salai, Madambakkam","Camp Salai, Madambakkam, Balaji Nagar, Tambaram, Chengalpattu, Tamil Nadu, 60001",ok
+601,bus_12.9178_80.1458,80.145792,12.917799,"Camp Salai, Rajakilpakkam","Camp Salai, Rajakilpakkam, Balaji Nagar, Tambaram, Chengalpattu, Tamil Nadu, 600",ok
+647,bus_13.0565_80.2549,80.254949,13.056523,"Aziz Muluk 3rd Street, Zone 9 Teynampet","Aziz Muluk 3rd Street, CMWSSB Division 111, Ward 111, Zone 9 Teynampet, Chennai ",ok
+651,bus_13.0700_80.2420,80.242002,13.070009,"McNichols Road, Zone 8 Anna Nagar","McNichols Road, CMWSSB Division 107, Ward 107, Zone 8 Anna Nagar, Chennai Corpor",ok
+656,bus_13.0505_80.2797,80.279673,13.050525,"Besant Road, Zone 9 Teynampet","Besant Road, CMWSSB Division 116, Ward 120, Zone 9 Teynampet, Chennai Corporatio",ok
+657,bus_13.0148_80.1744,80.174438,13.014818,Manapakkam Main Road,"Manapakkam Main Road, CMWSSB Division 157, Manapakkam, Ward 157, Zone 12 Alandur",ok
+658,bus_13.0146_80.1744,80.174405,13.014592,Manapakkam Main Road,"Manapakkam Main Road, CMWSSB Division 157, Manapakkam, Ward 157, Zone 12 Alandur",ok
+675,bus_12.9908_80.2300,80.230032,12.990773,"Alumni Avenue, Zone 13 Adyar","Alumni Avenue, CMWSSB Division 174, Ward 174, Zone 13 Adyar, Chennai Corporation",ok
+682,bus_13.0154_80.1912,80.191232,13.015433,"Mount - Poonamallee - Avadi Road, Ward 158","Mount - Poonamallee - Avadi Road, CMWSSB Division 158, Ward 158, Zone 12 Alandur",ok
+686,bus_13.0631_80.2622,80.262215,13.063137,"Binny Road, Zone 9 Teynampet","Binny Road, CMWSSB Division 63, Ward 111, Zone 9 Teynampet, Chennai Corporation,",ok
+780,bus_12.9886_80.1977,80.197745,12.988624,"CMWSSB Division 162, Pazhavanthangal","CMWSSB Division 162, Pazhavanthangal, Ward 162, Zone 12 Alandur, Chennai Corpora",ok
+816,bus_13.0439_80.2717,80.271691,13.043857,"Dr Radhakrishnan Salai, Zone 9 Teynampet","Dr Radhakrishnan Salai, CMWSSB Division 121, Ward 121, Zone 9 Teynampet, Chennai",ok
+820,bus_13.0099_80.2594,80.259402,13.009892,"Sardar Patel Road, Zone 13 Adyar","Sardar Patel Road, CMWSSB Division 176, Ward 175, Zone 13 Adyar, Chennai Corpora",ok
+826,bus_13.0327_80.0888,80.088804,13.032698,ORR Service Road,"ORR Service Road, Agraharam, Pallavaram, Chengalpattu, Tamil Nadu, 602101, India",ok
+827,bus_13.0378_80.0870,80.087012,13.037803,ORR Service Road,"ORR Service Road, Agraharam, Pallavaram, Chengalpattu, Tamil Nadu, 602101, India",ok
+828,bus_13.0420_80.0857,80.085744,13.042026,"Golden Friends Smart City, Nazarathpet","Golden Friends Smart City, Nazarathpet, Agaram Mel, Poonamallee, Thiruvallur, Ta",ok
+846,bus_13.0327_80.0896,80.089621,13.032748,ORR Service Road,"ORR Service Road, Agraharam, Pallavaram, Chengalpattu, Tamil Nadu, 602101, India",ok
+847,bus_13.0382_80.0877,80.087675,13.038246,ORR Service Road,"ORR Service Road, Agraharam, Pallavaram, Chengalpattu, Tamil Nadu, 602101, India",ok
+848,bus_13.0439_80.0860,80.086004,13.043927,ORR Service Road,"ORR Service Road, Agraharam, Poonamallee, Thiruvallur, Tamil Nadu, 602101, India",ok
+853,bus_12.8968_80.0709,80.070915,12.896766,"ORR Service Road, Mudichur","ORR Service Road, Mudichur, Tambaram, Sriperumbudur, Chengalpattu, Tamil Nadu, 6",ok
+854,bus_12.8967_80.0702,80.070158,12.896694,"ORR Service Road, Mudichur","ORR Service Road, Mudichur, Tambaram, Sriperumbudur, Chengalpattu, Tamil Nadu, 6",ok
+855,bus_12.8922_80.0711,80.071106,12.892166,"ORR Service Road, Mudichur","ORR Service Road, Mudichur, Tambaram, Sriperumbudur, Chengalpattu, Tamil Nadu, 6",ok
+856,bus_12.8902_80.0710,80.070952,12.890192,"ORR Service Road, Mannivakkam","ORR Service Road, Mannivakkam, Vandalur, Chengalpattu, Tamil Nadu, 603210, India",ok
+857,bus_13.2489_80.2324,80.23239,13.248891,ORR Service Road,"ORR Service Road, Mullaioval, Seemapuram, Ponneri, Thiruvallur, Tamil Nadu, 6012",ok
+858,bus_13.2358_80.2157,80.215684,13.235769,ORR Service Road,"ORR Service Road, Kandigai, Mettupalayam, Ponneri, Thiruvallur, Tamil Nadu, 6000",ok
+859,bus_13.2222_80.1933,80.193274,13.222246,ORR Service Road,"ORR Service Road, Angadu, Kummanur, Ponneri, Thiruvallur, Tamil Nadu, 600052, In",ok
+860,bus_13.2182_80.1838,80.183761,13.218222,ORR Service Road,"ORR Service Road, Angadu, Kummanur, Ponneri, Thiruvallur, Tamil Nadu, 600052, In",ok
+862,bus_13.1962_80.1558,80.155786,13.196231,Ponneri,"Ponneri, Thiruvallur, Tamil Nadu, 600052, India",ok
+863,bus_13.1924_80.1529,80.152896,13.192414,ORR Service Road,"ORR Service Road, Konniyamedu, Ambattur, Thiruvallur, Tamil Nadu, 600052, India",ok
+864,bus_13.1826_80.1477,80.147744,13.182558,ORR Service Road,"ORR Service Road, Konniyamedu, Ambattur, Thiruvallur, Tamil Nadu, 600052, India",ok
+865,bus_13.1810_80.1457,80.14566,13.181041,ORR Service Road,"ORR Service Road, Konniyamedu, Ambattur, Thiruvallur, Tamil Nadu, 600052, India",ok
+866,bus_13.1781_80.1362,80.136228,13.178053,ORR Service Road,"ORR Service Road, Ambattur, Thiruvallur, Tamil Nadu, 600052, India",ok
+868,bus_13.1811_80.1164,80.116383,13.181127,ORR Service Road,"ORR Service Road, Ambattur, Thiruvallur, Tamil Nadu, India",ok
+869,bus_13.1790_80.1014,80.101356,13.178992,ORR Service Road,"ORR Service Road, Morai, Ambattur, Thiruvallur, Tamil Nadu, 600055, India",ok
+870,bus_13.1756_80.0768,80.076781,13.175629,ORR Service Road,"ORR Service Road, Morai, Ambattur, Thiruvallur, Tamil Nadu, 600055, India",ok
+871,bus_13.1738_80.0725,80.072547,13.173833,ORR Service Road,"ORR Service Road, Morai, Ambattur, Thiruvallur, Tamil Nadu, 600055, India",ok
+872,bus_13.1678_80.0677,80.067719,13.167766,ORR Service Road,"ORR Service Road, Palavedu, Ambattur, Thiruvallur, Tamil Nadu, 600055, India",ok
+873,bus_13.1522_80.0562,80.056218,13.152168,ORR Service Road,"ORR Service Road, Palavedu, Ambattur, Thiruvallur, Tamil Nadu, 600055, India",ok
+874,bus_13.1438_80.0530,80.053024,13.143811,ORR Service Road,"ORR Service Road, Palavedu, Ambattur, Thiruvallur, Tamil Nadu, 600072, India",ok
+875,bus_13.1423_80.0537,80.05368,13.142269,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Ambattur, Thiruvallur, Tamil Nadu, 600054,",ok
+876,bus_13.1384_80.0526,80.052631,13.138411,ORR Service Road,"ORR Service Road, Palavedu, Ambattur, Thiruvallur, Tamil Nadu, 600072, India",ok
+877,bus_13.1350_80.0532,80.053203,13.135032,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Poonamallee, Thiruvallur, Tamil Nadu, 6000",ok
+878,bus_13.1276_80.0530,80.05295,13.127616,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Poonamallee, Thiruvallur, Tamil Nadu, 6000",ok
+879,bus_13.1278_80.0522,80.052188,13.127847,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Poonamallee, Thiruvallur, Tamil Nadu, 6000",ok
+880,bus_13.1252_80.0528,80.052834,13.125207,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Poonamallee, Thiruvallur, Tamil Nadu, 6000",ok
+881,bus_13.1250_80.0520,80.052049,13.125044,"ORR Service Road, Nemilicheri","ORR Service Road, Nemilicheri, Avadi, Poonamallee, Thiruvallur, Tamil Nadu, 6000",ok
+883,bus_13.1075_80.0528,80.052797,13.107451,Amudurmedu,"Amudurmedu, Poonamallee, Thiruvallur, Tamil Nadu, 600072, India",ok
+888,bus_13.0874_80.0593,80.059294,13.087432,"ORR Service Road, Nazarathpet","ORR Service Road, Golden Friends Smart City, Nazarathpet, Varadarajapuram, Poona",ok
+889,bus_13.0881_80.0576,80.057644,13.088114,ORR Service Road,"ORR Service Road, Amudurmedu, Poonamallee, Thiruvallur, Tamil Nadu, 600124, Indi",ok
+890,bus_13.0762_80.0673,80.067313,13.076201,ORR Service Road,"ORR Service Road, Veyalanalur, Poonamallee, Thiruvallur, Tamil Nadu, 600124, Ind",ok
+891,bus_13.0760_80.0683,80.068334,13.07604,"ORR Service Road, Nazarathpet","ORR Service Road, Golden Friends Smart City, Nazarathpet, Varadarajapuram, Poona",ok
+892,bus_13.0687_80.0720,80.072032,13.068663,"ORR Service Road, Nazarathpet","ORR Service Road, Golden Friends Smart City, Nazarathpet, Varadarajapuram, Poona",ok
+893,bus_13.0645_80.0756,80.075581,13.064484,"ORR Service Road, Nazarathpet","ORR Service Road, Golden Friends Smart City, Nazarathpet, Varadarajapuram, Poona",ok
+900,bus_13.0220_80.2262,80.226197,13.022034,"Anna Salai (Mount Road), Zone 13 Adyar","Anna Salai (Mount Road), CMWSSB Division 171, Ward 171, Zone 13 Adyar, Chennai C",ok
+901,bus_13.0195_80.2065,80.206493,13.019538,"Inner Ring Road, Zone 13 Adyar","Inner Ring Road, CMWSSB Division 170, Ward 170, Zone 13 Adyar, Chennai Corporati",ok
+912,bus_13.1076_80.1867,80.186667,13.107646,"East Avenue Road, Zone 7 Ambattur","East Avenue Road, CMWSSB Division 84, Ward 84, Zone 7 Ambattur, Chennai Corporat",ok
+913,bus_13.1065_80.2801,80.280118,13.106467,"Vijayaraghavelu Road, Zone 5 Royapuram","Vijayaraghavelu Road, CMWSSB Division 52, Ward 52, Zone 5 Royapuram, Chennai Cor",ok
+914,bus_13.1113_80.2779,80.27785,13.111271,"Parthasarathy Bridge, Zone 5 Royapuram","Parthasarathy Bridge, CMWSSB Division 53, Ward 53, Zone 5 Royapuram, Chennai Cor",ok
+970,bus_12.8872_80.1842,80.184221,12.887178,"Ottiambakkam Road, Sithalapakkam","Ottiambakkam Road, Skylab Avenue, Sithalapakkam, Sholinganallur, Chennai, Tamil ",ok
+971,bus_13.0740_80.2268,80.226838,13.074046,"EVR Periyar Salai, Zone 8 Anna Nagar","EVR Periyar Salai, CMWSSB Division 102, Ward 102, Zone 8 Anna Nagar, Chennai Cor",ok
+972,bus_13.0566_80.1136,80.113572,13.056572,Poonamallee,"Poonamallee, Thiruvallur, Tamil Nadu, 600056, India",ok
+973,bus_13.0512_80.0897,80.089654,13.051191,"Golden Friends Smart City, Nazarathpet","Golden Friends Smart City, Nazarathpet, Poonamallee, Thiruvallur, Tamil Nadu, 60",ok
+980,bus_13.1183_80.1984,80.198391,13.118268,"Jawaharlal Nehru Road (100 Feet Road), Zone 7 Ambattur","Jawaharlal Nehru Road (100 Feet Road), CMWSSB Division 83, Ward 83, Zone 7 Ambat",ok
+1019,bus_13.1506_80.1914,80.191418,13.150589,"Vanagaram - Ambathur - Puzhal Road, Zone 3 Madhavaram","Vanagaram - Ambathur - Puzhal Road, CMWSSB Division 24, Ward 24, Zone 3 Madhavar",ok
+1025,bus_13.0772_80.2251,80.225112,13.077238,"CMWSSB Division 102, Zone 8 Anna Nagar","CMWSSB Division 102, Ward 102, Zone 8 Anna Nagar, Chennai Corporation, Chennai, ",ok
+1026,bus_13.0845_80.2199,80.219883,13.0845,"Anna Nagar 2nd Avenue, Zone 8 Anna Nagar","Anna Nagar 2nd Avenue, CMWSSB Division 101, Ward 101, Zone 8 Anna Nagar, Chennai",ok
+1027,bus_13.0847_80.2198,80.219834,13.084685,"Anna Nagar 2nd Avenue, Zone 8 Anna Nagar","Anna Nagar 2nd Avenue, CMWSSB Division 101, Ward 101, Zone 8 Anna Nagar, Chennai",ok
+1045,bus_13.1862_80.3076,80.307621,13.186223,"Chennai - Ennore Road, Zone 1 Tiruvottiyur","Chennai - Ennore Road, CMWSSB Division 4, Ward 4, Zone 1 Tiruvottiyur, Chennai C",ok
+1051,bus_13.1366_80.2308,80.230819,13.136601,"Grand Northern Trunk Road, Zone 3 Madhavaram","Grand Northern Trunk Road, CMWSSB Division 33, Ward 33, Zone 3 Madhavaram, Chenn",ok
+1052,bus_13.1351_80.2386,80.238583,13.135099,"Madhavaram - Red Hills Road, Zone 3 Madhavaram","Madhavaram - Red Hills Road, CMWSSB Division 31, Ward 31, Zone 3 Madhavaram, Che",ok
+1053,bus_13.1293_80.2414,80.241354,13.129287,"Erukkenchery High Road, Zone 3 Madhavaram","Erukkenchery High Road, CMWSSB Division 33, Ward 31, Zone 3 Madhavaram, Chennai ",ok
+1058,bus_13.2211_80.1675,80.16752,13.221126,Sholavaram,"Sholavaram, Karanodai, Ponneri, Thiruvallur, Tamil Nadu, 600067, India",ok
+1062,bus_13.1032_80.2077,80.20766,13.10323,"Konnur High Road, Zone 8 Anna Nagar","Konnur High Road, CMWSSB Division 95, Ward 95, Zone 8 Anna Nagar, Chennai Corpor",ok
