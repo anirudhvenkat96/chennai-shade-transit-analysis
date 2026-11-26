@@ -5,6 +5,7 @@ __pycache__/
 .claude/
 cache/
 data/chennai_ndvi_2023.tif
+baseline/
 index.html
 
 # Local-only files

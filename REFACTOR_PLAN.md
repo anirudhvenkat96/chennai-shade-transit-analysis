@@ -1,0 +1,641 @@
+# Refactoring Plan: City-Agnostic Transit Shade Pipeline
+
+Status: **decisions recorded (section 8) and early setup done (section 7, phase 0).** No existing code was changed, no analysis script was run, and nothing was installed. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+
+## 0. Read this first
+
+### 0.1 The GEE NDVI script (recreated)
+The original was not on disk or tracked, and a git history search for `COPERNICUS` found nothing. The only GEE script I found under `01-CHENNAI-PROJECTS` is `chennai-heat-atlas/gee/export_lst.py`. It belongs to another project: Landsat 8, 30 m, LST/NDVI/NDBI, int16 in EPSG:32644. It does not match this project's raster (float32, EPSG:4326, about 10 m pixels).
+
+**Resolved:** you supplied the original parameters, and the script is recreated as `pipeline/03_ndvi_export.js`:
+- `COPERNICUS/S2_SR_HARMONIZED`, 2023-01-01 to 2023-04-30, `CLOUDY_PIXEL_PERCENTAGE < 5`
+- Median composite, then `normalizedDifference(['B8','B4'])`, clipped to the bbox
+- GeoTIFF at scale 10 in EPSG:4326
+
+Notes on the recreated script:
+- **It has not been run or compared with the existing raster.** The comparison runs use the original raster (backed up in `baseline/`), not a new export.
+- `filterDate` excludes its end date, so 30 April itself is not included.
+- I added `filterBounds`, which limits the scenes searched and should not change pixels inside the bbox, and `maxPixels`, which only raises the export limit.
+- No per-pixel cloud mask and no nodata value are set, because neither was among the parameters.
+- The Code Editor cannot read local YAML. City values sit in one `CONFIG` block, copied from the YAML by hand until a later step generates it.
+
+### 0.2 Problems found while reading
+
+| # | Problem | Where | Effect |
+|---|---|---|---|
+| 1 | `new_log_rows` is never cleared after a flush | `full_analysis.py:101-108` | Each checkpoint appends all earlier rows from the session again. This is the likely reason `deduplicate.py` exists. |
+| 2 | `stop_id` is a row position after concat and bbox clip | `full_analysis.py:65-68` | Any change to an input file shifts IDs, so resume can skip or mislabel stops. |
+| 3 | Resume rebuilds stations from the log, with `mean_ndvi: None` and the log's names, then overwrites `stations.geojson` | `full_analysis.py:85-99, 110-131` | **Running it again today would erase `mean_ndvi` for completed stops, undo the name cleanup (the log still has 188 coordinate-name rows) and restore the removed duplicate. Do not run it.** |
+| 4 | `graph_from_point(dist=600)` uses the default `dist_type="bbox"` (confirmed in installed OSMnx 2.1.0) | `full_analysis.py:154` | The study area is a 1200 × 1200 m **square**, not a 600 m walk. Corners are 849 m away in a straight line. The README and map subtitle say "walkable ... within 600m". |
+| 5 | `சின்னமலை` is renamed to `Shenoy Nagar` | `rename_metro.py:21` | **Confirmed wrong:** the raw OSM node has `name:en = Little Mount`. `name:en` also matches your other three corrections. All are now in `cities/chennai.names.csv`. The old names remain in the current data and live map until the new pipeline publishes. The only raw nodes I found naming Shenoy Nagar are two entrances, so that station appears to be **missing** from the metro stops. |
+| 6 | The raster declares no nodata value and the audit's statistics are all `nan`; the pipeline passes `nodata=-9999` | `outputs/data_audit.txt`, `full_analysis.py:164` | The histogram implies about 12,000 NaN pixels. Their effect on segment means is untested. A segment with a `None` mean becomes 0.0 (unshaded) at line 167. |
+| 7 | A stray ```` ``` ```` follows `</html>` | `index.template.html:660` | It may show up as text in the page. |
+| 8 | OSM stop names go into `setHTML` unescaped | `index.template.html:503-512, 632` | Script injection risk, which grows when more cities pull names from OSM. |
+| 9 | `outputDirectory` is `.` | `vercel.json:3` | Unless excluded elsewhere, every tracked file (scripts, raw data, logs) is publicly served. |
+
+Also worth knowing:
+- The walk graph is directed, so most streets are likely returned twice (once per direction). That would inflate the "N of M street segments" count in the UI.
+- The score is the share of segments, **not weighted by length**.
+- Only 18 of the 76 "MRTS" stops are on the Beach–Velachery line. The rest are suburban rail or marked not in operation (section 9).
+
+### 0.3 Current data state (the parity baseline)
+- Input stops: 1063 bus + 36 metro + 76 MRTS = **1175**.
+- `analysis_log.csv`: 1175 unique IDs, 1171 success, **4 failed** (539, 542, 544, 547).
+- `stations.geojson`: **1170** features (one coordinate duplicate removed).
+- `outputs/networks/`: **1173** files. There are 79 MRTS files for 76 MRTS stops. The 3 extras are probably left over from `export_networks.py`, which numbered stops from the raw files.
+
+---
+
+## 1. Chennai-specific and hardcoded values
+
+`index.html` is generated from the template (and gitignored), so it is not listed separately.
+
+### 1.1 `full_analysis.py` (the production run)
+| Line | Value |
+|---|---|
+| 20 | `outputs/networks` |
+| 23-26 | `data/chennai-bus-stops.geojson`, `data/chennai-metro-clean.geojson`, `data/chennai-mrts-clean.geojson`, `data/chennai_ndvi_2023.tif` |
+| 28-29 | `outputs/stations.geojson`, `outputs/analysis_log.csv` |
+| 31-33 | NDVI threshold `0.3`, buffer `8` m, network distance `600` m |
+| 34-35 | request delay `2` s, checkpoint every `10` |
+| 39 | name columns `name`, `Name` |
+| 53-57, 61-63 | fixed modes `bus`, `metro`, `mrts` |
+| 67 | bbox `[79.9:80.4, 12.8:13.3]` |
+| 154 | `network_type='walk'` |
+| 157 | `EPSG:32644` |
+| 164 | nodata `-9999` |
+| 176 | segment colours `#2d7a3a`, `#cc3300` |
+| 151, 283 | `outputs/networks/` path repeated |
+
+### 1.2 `export_networks.py`
+| Line | Value |
+|---|---|
+| 18, 78, 181 | `outputs/networks` |
+| 38-40 | **raw** transit files and NDVI-era paths (bus, `metro-staions`, MRTS KML) |
+| 42 | fixed modes |
+| 52 | bbox |
+| 59-63 | sample of 4 metro, 3 MRTS, 3 bus |
+| 83 | `600`, `walk` |
+| 87 | `32644`, buffer `8` |
+| 91, 93 | NDVI path, nodata `-9999` |
+| 97, 104, 105 | threshold `0.3`, colours |
+| 148 | delay `1` s |
+| 171 | `outputs/stations.geojson` |
+| 185 | expected count `10` |
+
+### 1.3 `proof_of_concept.py`
+| Line | Value |
+|---|---|
+| 12 | runtime `pip install folium` |
+| 29 | `outputs/maps` |
+| 31-35 | mode colours |
+| 48-50 | transit file paths |
+| 52 | fixed modes |
+| 62 | bbox |
+| 82-86 | sample sizes |
+| 94 | `600`, `walk` |
+| 97-98 | `32644`, buffer `8` |
+| 102-104 | NDVI path, nodata |
+| 108, 115 | threshold `0.3`, colours |
+| 125 | zoom `15` |
+| 189, 234 | output paths |
+
+### 1.4 `shade_analysis.py`
+| Line | Value |
+|---|---|
+| 14-16 | transit file paths |
+| 41-48 | fixed modes |
+| 56-63 | EPSG:4326 |
+| 67 | bbox |
+| 80-85 | Anna Nagar test point `(80.2093, 13.0850)` |
+| 83-84 | `32644` |
+| 100-101 | `600`, `walk` |
+| 108-109 | `32644`, buffer `8` |
+| 117-118 | NDVI path, nodata |
+| 123 | threshold `0.3`. This script also **drops** `None` segments (line 122), unlike the others. |
+
+### 1.5 `clean_transit.py`
+| Line | Value |
+|---|---|
+| 2-4, 258 | Chennai titles; `chennai-shade` conda environment |
+| 21-22, 38 | data and output paths, `cleaning_log.txt` |
+| 23 | bbox |
+| 24 | `DEDUP_M = 50` (defined, never used) |
+| 25, 52 | `EPSG:32644`, "UTM 44N" |
+| 46-48 | Tamil Unicode range `U+0B80-U+0BFF` |
+| 88-93, 102 | entrance, exit, depot and suffix patterns. Suffixes such as `" north"` or `" a"` could drop real stations elsewhere. |
+| 114, 191 | raw and clean metro paths |
+| 153 | metro merge radius `100` m |
+| 163-177 | prefers non-Tamil names |
+| 186-188 | expected maximum of `55` metro stations |
+| 204, 249 | MRTS input and output paths |
+| 221 | MRTS name column `Name` |
+| 265 | bus path |
+
+### 1.6 `data_audit.py`
+| Line | Value |
+|---|---|
+| 2, 180, 263-264 | Chennai and NDVI titles |
+| 19, 21 | bbox, duplicate distance `50` m |
+| 23-25 | directories, `data_audit.txt` |
+| 28-32 | transit and NDVI paths |
+| 34-37 | expected metro and MRTS counts |
+| 55 | `epsg=32644` |
+| 151, 201, 288 | "Chennai bbox" messages |
+
+### 1.7 Naming scripts
+| File:line | Value |
+|---|---|
+| `rename_metro.py:2, 11-12` | metro-clean path |
+| `rename_metro.py:14-32` | 15 hand-written metro renames |
+| `_probe.py:2, 6, 19` | absolute paths under an **old project location** (no `01-CHENNAI-PROJECTS`) |
+| `_probe.py:25` | MRTS row index `117` |
+| `transliterate_names.py:7` | stations path |
+| `transliterate_names.py:9-66, 105-106` | Tamil mapping and detection |
+| `suggest_names.py:4-5` | stations and suggestions paths |
+| `suggest_names.py:6-8` | Nominatim URL, `chennai-shade-...` user agent, delay `1.1` s |
+| `suggest_names.py:10` | `bus_<lat>_<lon>` pattern (bus only) |
+| `suggest_names.py:28` | zoom `17` |
+| `second_pass_names.py:4-8` | path, URL, user agent, delay, pattern |
+| `second_pass_names.py:10-18` | 7 Chennai coordinate-named stops |
+| `second_pass_names.py:34-35` | Chennai civic patterns `Zone N ...`, `CMWSSB Division` |
+| `second_pass_names.py:85-95` | zoom `14`, fallback `12` |
+| `apply_names.py:4-5` | paths |
+| `apply_names.py:7-54` | second copy of the Tamil mapping (it lacks the visarga rule) |
+| `apply_names.py:56-60` | `Zone N`, `CMWSSB` patterns |
+| `apply_names.py:114` | `bus_` pattern |
+| `deduplicate.py:10-12` | stations, log and networks paths |
+| `deduplicate.py:29` | coordinate precision, 6 decimal places |
+| `test_env.py:6, 8` | output paths |
+
+`name_mappings` therefore live in four places: `rename_metro.py`, the two transliterators, the Zone/CMWSSB rules, and the `SKIPPED` list.
+
+### 1.8 Web and deployment
+| File:line | Value |
+|---|---|
+| `index.template.html:6, 303` | title "Chennai Transit Shade Analysis" |
+| `index.template.html:304` | subtitle with `600m` |
+| `index.template.html:344, 415, 652` | network zoom threshold `12` |
+| `index.template.html:368-369` | centre `[80.2707, 13.0827]`, zoom `11` |
+| `index.template.html:367` | Mapbox style `light-v11` |
+| `index.template.html:391` | `outputs/networks/{id}_{type}.geojson` |
+| `index.template.html:521` | `outputs/stations.geojson` |
+| `index.template.html:522-524` | clustering settings |
+| `index.template.html:71, 351-355, 550-554, 593-597` | shade colour ramp and `15/30/50/70` breaks, repeated |
+| `index.template.html:114-116, 320-322, 358-362` | the three modes, their colours and labels |
+| `index.template.html:484` | "have tree canopy". This is really an NDVI threshold, which also counts other vegetation. |
+| `build.js:10, 18` | input and output filenames (not Chennai-specific, but single-city) |
+| `build.js:12, 17` | token placeholder (keep) |
+| `vercel.json:3` | `outputDirectory: "."` |
+| `README.md:1, 3` | Chennai title and description |
+| `.gitignore` | `data/chennai_ndvi_2023.tif` |
+
+**Date ranges:** none found in any file here (see 0.1). The timestamps in the data files are not analysis windows.
+
+---
+
+## 2. YAML schema (`cities/chennai.yaml`)
+
+The file now exists, and **it is authoritative.** It adds a `sources:` block so that `mrts` and `suburban_rail` can share the rail KML, with rules for which stations each mode takes. The listing below is an overview.
+
+```yaml
+schema_version: 1
+
+city:
+  id: chennai                    # folder name under data/ and outputs/
+  name: Chennai
+  country: IN
+
+geo:
+  bbox: [79.9, 12.8, 80.4, 13.3] # [west, south, east, north], WGS84
+  utm_epsg: 32644                # loader checks it suits the bbox centre
+
+ndvi:
+  path: data/chennai/raw/ndvi_2023.tif
+  threshold: 0.3                 # shaded if segment mean > threshold
+  nodata: null                   # current raster declares none; always mask NaN
+  dry_season:                    # used by the GEE export
+    start: "2023-01-01"
+    end: "2023-04-30"            # excluded by filterDate
+  gee:
+    collection: COPERNICUS/S2_SR_HARMONIZED
+    max_cloud_pct: 5
+    composite: median
+    ndvi_bands: [B8, B4]
+    scale_m: 10
+    crs: EPSG:4326
+    file_format: GeoTIFF
+
+walk:
+  distance_m: 600
+  method: bbox                   # for the comparison; then network (decided)
+  network_type: walk
+  segment_buffer_m: 8
+  missing_segment: zero          # zero (current) | exclude
+  score_weighting: segment       # for the comparison; then length (decided)
+
+network:
+  provider: osmnx                # one bbox download
+  download_pad_m: 1200           # extra margin so edge stops get a full network
+
+transit_modes:
+  - id: bus
+    label: Bus
+    color: "#e8720c"
+    source:
+      type: file
+      path: data/chennai/raw/bus-stops.geojson
+      name_fields: [name]
+      id_field: "@id"
+    # OSM alternative:
+    # source: { type: osm, tags: { highway: bus_stop } }
+
+  - id: metro
+    label: Metro
+    color: "#1a6fd4"
+    source:
+      type: file
+      path: data/chennai/raw/metro-stations.geojson   # raw, not the hand-cleaned copy
+      name_fields: [name]
+      id_field: "@id"
+    # OSM alternative:
+    # source: { type: osm, tags: { station: subway } }
+    clean:
+      drop_unnamed: true
+      exclude_contains: [entrance, exit, depot]
+      exclude_suffixes: [" north", " south", " east", " west",
+                         " a1", " a2", " a3", " a4", " a", " b", " c", " d"]
+      merge_within_m: 100
+      prefer_latin_name: true
+      expected_count: [30, 55]   # warn only
+
+  - id: mrts                     # Beach to Velachery line only
+    label: MRTS
+    color: "#7b2d8b"
+    source: { ref: rail, where: { field: TYPE, equals_any: [...] } }
+
+  - id: suburban_rail            # all other operating lines
+    label: Suburban Rail
+    color: "#0f8b8d"
+    source: { ref: rail, where: { field: TYPE, equals_any: [...] } }
+
+naming:
+  local_script: tamil            # selects a transliterator; null to disable
+  prefer_tags: ["name:en", "name"]
+  overrides: cities/chennai.names.csv   # mode,source_name,name,note
+  reverse_geocode:
+    enabled: true
+    zooms: [17, 14, 12]
+    strip_patterns: [',\s*Zone\s+\d+\s+\w[\w\s]*$']
+    reject_patterns: ['^CMWSSB Division \d+']
+  number_duplicates: geocoded_only      # never renumber official station names
+
+dedupe:
+  coordinate_precision: 6        # applied across modes, first mode listed wins
+
+map:
+  title: Chennai Transit Shade Analysis
+  subtitle: "Street-level vegetation near transit stops"
+  center: [80.2707, 13.0827]     # [lon, lat]
+  zoom: 11
+  network_min_zoom: 12
+```
+
+Design notes:
+- **Shared defaults** (colour ramp, clustering, delays, checkpoint size, Mapbox style) go in `pipeline/defaults.yaml`. City files can override them.
+- **Validation:** `pipeline/lib/config.py` rejects unknown keys, a malformed bbox, a missing source file and duplicate mode IDs.
+- **Dependencies:** this needs a YAML library. I did not see PyYAML in my package check, so confirm whether it is installed and add it to `environment.yml`.
+- **Names:** all 15 metro renames, including your 4 corrections, are in `chennai.names.csv`. They are matched on mode and raw source name, because stable stop IDs do not exist yet. An override is applied first and is final.
+- **OSM tags:** the alternative queries above are untested. Compare their counts with the file sources before switching.
+
+---
+
+## 3. Folder structure
+
+```
+.
+├── cities/
+│   ├── chennai.yaml
+│   └── chennai.names.csv
+├── pipeline/
+│   ├── 01_audit.py           # numbered files are thin entry points
+│   ├── 02_ingest.py          # → stops.geojson
+│   ├── 03_ndvi_export.js     # exists; runs in the GEE Code Editor
+│   ├── 04_network.py         # city download and cache
+│   ├── 05_analyze.py
+│   ├── 06_names.py
+│   ├── 07_export.py
+│   ├── defaults.yaml
+│   └── lib/                  # importable code (module names cannot start with a digit)
+│       ├── config.py         # load, merge defaults, validate
+│       ├── paths.py          # every path derived from city.id
+│       ├── audit.py          # input and raster checks
+│       ├── ingest.py         # load, stable IDs, clean, classify, dedupe
+│       ├── network.py        # download, cache, per-stop extraction
+│       ├── shade.py          # NDVI sampling and scoring (one implementation)
+│       ├── runlog.py         # resume state
+│       ├── export.py         # web files and summary, built from the run log
+│       └── naming/
+│           ├── resolve.py    # override (final) → name:en → name → geocode → transliterate → numbering
+│           ├── geocode.py
+│           └── scripts/tamil.py
+├── baseline/chennai-2026-04/ # frozen April results and raster backup
+├── data/chennai/
+│   ├── raw/              # source inputs
+│   ├── interim/          # stops.geojson, walk network, edge NDVI, geocode cache (gitignored)
+│   └── legacy/           # unused CSVs, if you want to keep them
+├── outputs/chennai/
+│   ├── web/              # city.json, stations.geojson, networks/  (tracked: Vercel needs it)
+│   ├── run/              # run.sqlite (gitignored), analysis_log.csv export
+│   └── reports/          # audit, cleaning, summary
+├── web/
+│   ├── index.template.html
+│   ├── build.js
+│   └── dist/             # build result (gitignored)
+├── tests/
+├── environment.yml
+├── REFACTOR_PLAN.md
+└── vercel.json           # buildCommand: node web/build.js, outputDirectory: web/dist
+```
+
+**Pipeline stages:** `01 → 07`, each run as `python pipeline/NN_name.py --city chennai`. Stage 03 is manual and is needed only when a city needs a new raster. Sections below name the library modules without the `lib/` prefix.
+
+Naming runs on `stops`, and `export` joins names by `stop_id`. Analysis never writes names into published files, so a rerun cannot undo them.
+
+**Web build:**
+- `vercel.json` has an empty `installCommand`, so keep `build.js` free of dependencies. `export.py` turns the YAML into `city.json`, and `build.js` reads that JSON. It does not parse YAML.
+- `build.js` picks the city from a `CITY` environment variable (default `chennai`). It copies only that city's `web/` folder into `web/dist/`. This also addresses item 9.
+- The template gets its title, subtitle, centre, zoom, modes, colours, thresholds and distance from `city.json`. Legend badges are generated from the mode list.
+- The page fetches each stop's `network_file` property instead of rebuilding the filename.
+- Define the colour ramp once, escape popup text and remove the stray fence.
+- Confirm that the Mapbox token is URL-restricted, since it ships to the browser.
+
+**Repo size:** `outputs/networks` is 164 MB on disk and tracked. Each added city grows the repo. That is acceptable for now. Consider object storage before a third city.
+
+---
+
+## 4. One city-wide network, local extraction per stop
+
+### 4.1 Decided: a single OSMnx download for the bbox
+
+This uses the installed OSMnx 2.1.0 and the same `walk` filter as the April run. pyrosm and Geofabrik PBF files are out of scope. Keep the loader behind one function in `network.py` (`load_city_graph(cfg) -> graph`) so the source can change later.
+
+"Single download" means one `graph_from_bbox` call. OSMnx may split a large area into several Overpass requests internally.
+
+### 4.2 Build once
+1. Pad the bbox by `download_pad_m`.
+2. Call `ox.graph_from_bbox(bbox=(west, south, east, north), network_type="walk", retain_all=True)` once. `retain_all=True` matters: keeping only the city's largest component could discard streets that today's per-stop query keeps.
+3. Save to `data/{city}/interim/walk.graphml`, with metadata: query date, library version, bbox and filter. Reuse it unless `--refresh-network` is given.
+
+The bbox is about 54 × 56 km. Memory use and load time for a graph that size are untested, so measure them first.
+
+### 4.3 Extract per stop (no network calls)
+**`method: bbox` (parity):**
+1. Compute the same ±600 m box around the stop with the OSMnx utility.
+2. Use a prebuilt node spatial index to select the nodes inside it.
+3. Take the induced subgraph.
+4. Keep its largest weakly connected component.
+
+This follows what `graph_from_point` does with its defaults. It will not be identical: OSMnx also downloads a margin and simplifies around each query, and OSM data has changed since April 2026.
+
+**`method: network` (decided; applied after the baseline comparison):**
+1. Find the nearest network node to the stop. This is the **stop node**.
+2. Run `nx.single_source_dijkstra_path_length(G, stop_node, cutoff=600, weight="length")`. The 600 m is measured from the stop node, so the snap distance is not subtracted.
+3. **Trim edges at the limit.** For an edge (u, v) of length L, let `a = max(0, 600 − d(u))` and `b = max(0, 600 − d(v))`, using 0 for an unreached end. If `a + b ≥ L`, keep the whole edge. Otherwise keep the first `a` metres from u and the last `b` metres from v. Cut the geometry from the correct end.
+4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step B, which still weights by segment, a short trimmed piece counts as much as a long street; step C corrects this.
+5. Record the snap distance for each stop, and list stops far from any node for review.
+
+**Undirected graph (decided):** convert the cached graph with `ox.convert.to_undirected` (present in OSMnx 2.1.0), so each street counts once. Parallel streets with different geometry must remain separate; test this.
+
+### 4.4 Sample NDVI once per edge
+- Compute mean NDVI **once for every unique city edge**: project to the configured UTM zone, buffer 8 m, convert back to the raster's CRS, then run `zonal_stats` in batches.
+- Save the result keyed by edge `(u, v, key)`. Each stop then only looks up values.
+- Neighbouring stops share many streets, so this removes much repeated raster work. It also removes the 2 s sleep per stop, which alone is about 39 minutes over 1175 stops.
+- The cache is valid only for the same graph, raster, buffer and nodata rule. Store a fingerprint of these. The threshold is applied later, so changing it needs no resampling.
+- For parity, keep both edge directions in the comparison run. Step A switches to the undirected graph.
+- **Trimmed pieces** cannot use the whole-edge value. Sample their geometry separately, in one batch per stop.
+- **Missing NDVI (decided):** a segment is missing if its mean is `None` or NaN. From step A, leave it out of the score, including its length. Store `segments_missing` for every stop in the run log and `stations.geojson`, from the comparison run onwards. If no segment has a value, the score is empty, not 0.
+- Start with `all_touched=False` (the current default).
+
+### 4.5 Baseline comparison, then method changes
+**Comparison run:** recalculate with `method: bbox` and `score_weighting: segment`, using the raster in `baseline/`, and compare with `baseline/chennai-2026-04/`. Start with about 50 fixed stops, then run all of them. Match stops by coordinates. Report the median and 95th percentile absolute differences, and inspect the worst cases. A suggested starting gate is a median under 2 points. OSM edits since April cannot be separated from code differences by this comparison alone.
+
+Then make the decided changes, **each as its own run with its own report:**
+1. **Step A:** undirected graph and exclusion of missing segments, still `bbox` + `segment`. Compare with the comparison run.
+2. **Step B:** `bbox` → trimmed `network` distance, keeping segment weighting. Compare with step A.
+3. **Step C:** `segment` → `length` weighting. Compare with step B. The score is `100 × shaded length ÷ total length`.
+
+---
+
+## 5. Resume logic
+
+### 5.1 Stable `stop_id`
+| Source | ID |
+|---|---|
+| Has an OSM ID | `{mode}-n246866326` (`w` or `r` for ways and relations) |
+| Other source with a native ID | `{mode}-{source_id}`, sanitised for filenames |
+| No ID (the rail KML) | `rail-g{hash of lon,lat rounded to 6 decimals}` (the source's `id_prefix`) |
+
+- IDs never depend on row order or name. For the rail KML they do not depend on mode either, so reclassifying a station keeps its ID.
+- Ingest fails if two different stops get the same ID.
+- Moving a stop that has no native ID creates a new ID. That is intended.
+- Network files are named `{stop_id}.geojson`.
+
+### 5.2 Run log: SQLite (standard library), one row per stop
+```
+run_meta(fingerprint, config_json, created_at)
+stops(stop_id TEXT PRIMARY KEY, mode, lon, lat, status, attempts,
+      shade_score, mean_ndvi, segments_total, segments_shaded, segments_missing,
+      network_file, error, updated_at)
+```
+
+Rules:
+1. **Sync:** insert new stops as `pending`, using `ON CONFLICT DO NOTHING`.
+2. **Select work:** `pending`, plus `failed` with `attempts` below the limit. `success` is never selected.
+3. **Order of writes:** write the network file to a temporary file, rename it into place with `os.replace`, then commit that stop as `success`. A crash in between only repeats an unfinished stop.
+4. **Commit after every stop.** Each update replaces the single row, so no append buffer exists and duplicates are impossible.
+5. **Guard writes:** updates include `WHERE status != 'success'`.
+6. **Changed settings:** the fingerprint covers the graph, raster, threshold, distance, method, buffer, weighting and missing-segment rule. If it differs, the pipeline **stops with an explanation**. It does not mix results or reprocess silently. `--new-run` archives the old run and starts another. This is the only way to recompute completed stops, and it must be explicit.
+7. **Missing output:** if a `success` row has no network file, report it and require an explicit `--repair <stop_id>`.
+8. **Exports are derived:** `stations.geojson` and `analysis_log.csv` are rebuilt from the database, with all fields including `mean_ndvi`, and written atomically. Resume never reads them.
+9. **One writer:** use a lock file to block two runs for the same city.
+10. **Progress:** count it from database totals. The current counter counts completed stops twice (`full_analysis.py:145, 218`).
+
+Because `run.sqlite` is gitignored, back it up with the run if you need to resume on another machine. The exported CSV is a report, not resume state.
+
+### 5.3 Old results (decided)
+- The April results are frozen in `baseline/chennai-2026-04/`. The new pipeline **recalculates every stop**. No old scores are imported into the run log.
+- Each run (comparison, step A, step B) is archived separately.
+- **Mapping for comparison:** link old numeric IDs to new IDs by mode and coordinates, using `stations.geojson`. Names have changed, so do not match on them. The 4 failed stops and the removed duplicate are not in that file. Check any rebuilt mapping against every known ID, coordinate and type before trusting it.
+- **Carry names over:** export current published names into a reviewable seed for `chennai.names.csv`. This avoids repeating the geocoding. Then review which entries are true manual overrides.
+
+### 5.4 Tests
+- Interrupt during a stop, then resume.
+- Resume twice with no new work; the exports stay the same.
+- Shuffle the input rows or add a stop; existing IDs stay the same.
+- A failed stop retries and keeps one row.
+- A changed threshold is refused without `--new-run`.
+
+---
+
+## 6. Obsolete files and what to keep from them
+
+| Script | Action | Absorb into the pipeline |
+|---|---|---|
+| `full_analysis.py` | Replace after the parity test | Scoring and colouring → `shade.py`; GeoJSON writing and summary report → `export.py`; UTF-8 console setup → the numbered entry scripts |
+| `export_networks.py` | Delete | Per-segment properties are already in `full_analysis.py`. A `--sample N --modes ...` flag replaces its sampling. Drop the ASCII-name filter. |
+| `proof_of_concept.py` | Delete | Optionally a `--debug-map <stop_id>` Folium view. Remove the runtime `pip install`. |
+| `shade_analysis.py` | Delete | "Nearest stop to a point" can become `analyze --near lon,lat --dry-run` |
+| `clean_transit.py` | Replace | Entrance filter, union-find merge, Latin-name preference, bbox clip, name deduplication and logging → `ingest.py`, driven by YAML. Note that MRTS "duplicate geometry" removal really deduplicates by name. |
+| `data_audit.py` | Replace | Counts, near-duplicates, bbox and raster checks → `audit.py`. Use NaN-safe statistics and `utm_epsg`. |
+| `rename_metro.py` | Delete after ingest works | Mappings are **already migrated** to `chennai.names.csv`, with your corrections. The script still holds the old names, so do not run it. |
+| `_probe.py` | Delete | Only the "inspect columns and sample names" idea → `audit.py`. Its paths are stale. |
+| `suggest_names.py` | Delete | Reverse geocoding and rate limit → `naming/geocode.py`. Add a cache and retries. Use a generic, configurable user agent with no personal data, and follow Nominatim's usage policy for bulk requests. |
+| `second_pass_names.py` | Delete | Zoom fallback and reject rules → `geocode.py`. The hardcoded list becomes "whatever is still unresolved". |
+| `apply_names.py` | Delete | Suffix stripping, transliteration and duplicate numbering → `resolve.py`. Number only geocoded names, in stable ID order. Official station names that repeat across modes (such as Washermanpet) stay unnumbered. |
+| `transliterate_names.py` | Delete | One Tamil mapping, including visarga → `naming/scripts/tamil.py`. Try `name:en` first, since transliteration gives rough spellings. |
+| `deduplicate.py` | Delete | Coordinate deduplication → `ingest.py`, **before** analysis. Log deduplication is not needed with a primary key. Nothing should delete network files after the fact; `export.py` publishes only referenced files. |
+| `test_env.py` | Delete | An environment and output check can go in `audit.py` or `tests/` |
+| `build.js`, `index.template.html` | Move to `web/` and parameterise | See section 3 |
+
+**Other leftovers.** Confirm each with me before it is deleted:
+- `outputs/maps/`, `outputs/archive/`, `outputs/poc_results.geojson`
+- `outputs/name_suggestions.csv` (keep until names are migrated)
+- `outputs/audit_run.log` (empty)
+- `*_out.txt` and `*_err.txt`
+- `data/chennai-random.csv` and `data/2015-chennai-flood.csv` (GDELT-style event data that no script here reads)
+- `cache/` (335 MB, gitignored OSMnx cache)
+- `chennai-metro-clean.geojson` and `chennai-mrts-clean.geojson` (once ingest reproduces them)
+
+---
+
+## 7. Order of implementation
+
+### Phase 0: early setup
+
+| Item | State |
+|---|---|
+| `baseline/chennai-2026-04/`: `stations.geojson`, `analysis_log.csv`, `networks/` (1173 files) | Done; compared with the originals, identical |
+| NDVI raster backup in the same folder | Done; SHA-256 matches (`2afae10f…e813a1`) |
+| `.gitignore`: all of `baseline/` | Done (decision 14) |
+| `cities/chennai.yaml`, `cities/chennai.names.csv` | Done |
+| `pipeline/03_ndvi_export.js` | Written; not run in Earth Engine |
+| Commit and tag the starting point, `environment.yml` | Step 1 |
+
+The baseline folder is about 293 MB on disk and sits on the same drive as the originals. It guards against overwrites, not drive failure (see "Limits of the tag" in section 8).
+
+### Remaining phases
+
+| Step | Work | Done when |
+|---|---|---|
+| 1 | Commit and tag, `environment.yml`, `pipeline/config.py`; move data under `data/chennai/` and update the YAML paths | Config loads and validates |
+| 2 | `02_ingest.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained) |
+| 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Gate:** you decide what to add before step 5. |
+| 3 | `pipeline/runlog.py` and its tests | The tests in 5.4 pass |
+| 4 | `04_network.py` (single download), edge NDVI sampling, `05_analyze.py` in comparison mode | About 50 fixed stops run and resume correctly |
+| 5 | **Baseline comparison:** all stops, April method; report missing segments per stop | **Gate:** you accept the comparison report |
+| 6 | **Step A, data handling:** undirected graph, exclude missing segments; new run | **Gate:** you accept the step A report |
+| 7 | **Step B, walk distance:** `method: network` with trimming; new run | **Gate:** you accept the step B report |
+| 7b | **Step C, scoring:** `score_weighting: length`; new run | **Gate:** you accept the step C report |
+| 8 | `06_names.py`, `07_export.py` | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
+| 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
+| 11 | Add a second city using only YAML and data | No code changes needed |
+
+Stops added after the April run, such as Puzhuthivakkam, have no baseline score. Reports list them separately. Excluded stations are listed as removed.
+
+Keep the live map on the April results until step 9. This avoids publishing a mix of methods.
+
+---
+
+## 8. Decisions (confirmed 2026-11-26)
+
+| # | Topic | Decision | Where |
+|---|---|---|---|
+| 1 | GEE script | Recreate as `pipeline/03_ndvi_export.js` from the original parameters: S2 SR Harmonized, 2023-01-01 to 2023-04-30, cloud < 5%, median, NDVI from B8 and B4, clipped to the bbox, GeoTIFF at scale 10 in EPSG:4326. City name, bbox and dates come from config values. | 0.1 |
+| 2 | Walk distance | Switch to true network distance: 600 m along the walk network from the stop node. A separate step after the baseline comparison. | 4.3, 4.5 |
+| 3 | Scoring | Switch to a street-length-weighted shade score. Its own step, also after the comparison, following the walk-distance step. | 4.5 |
+| 4 | Old results | Keep as the baseline. Recalculate everything in the new pipeline. | 5.3 |
+| 5 | Network source | A single OSMnx download for the bbox. | 4.1 |
+| 6 | Rail modes | Split into `mrts` and `suburban_rail` (all other lines). `mrts` is Beach–Velachery plus the extension (row 8). | 9 |
+| 7 | Metro names | Stored in `cities/chennai.names.csv`: சின்னமலை → Little Mount; சுங்கச்சாவடி → Tollgate; எல் ஐ சி → LIC; புது வண்ணாரப்பேட்டை → New Washermanpet. | `chennai.names.csv` |
+| 8 | MRTS extension | The Velachery–St Thomas Mount extension **is open (since March 2026)**. Add Puzhuthivakkam as `mrts`, using OSM coordinates. Classify St Thomas Mount as `mrts`. Keep Adambakkam excluded for now: **"verify whether trains stop here"**. Exclude Balaji Nagar and Thilai Ganga Nagar. | 9 |
+| 9 | Streets crossing the walk limit | Trim to the reachable length. Do not drop the whole segment. | 4.3 |
+| 10 | Missing NDVI | Exclude those segments from the score, and report the count per stop. | 4.4 |
+| 11 | Two-way streets | Count each street once, using an undirected walk graph. | 4.3 |
+| 12 | Metro coverage | Add a step that checks metro stops against the official CMRL station list, including any stretches opened in 2026, and flags missing stations such as Shenoy Nagar. | 7, step 2b |
+| 13 | Spelling | In the names file: Parktown → Park Town; Tiruvelikeni → Thiruvallikeni; Mundakanni Amman Koil → Mundakakanni Amman Koil; Kasturiba Nagar → Kasturba Nagar; Charrjage Works → Carriage Works. | `chennai.names.csv` |
+| 14 | Baseline | `baseline/` is entirely gitignored and not committed. The git tag `baseline-chennai-2026-04` preserves the April outputs. | 7, phase 0 |
+
+Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
+
+### Open items
+1. **Adambakkam:** verify whether trains stop there. OSM has a station node (`node/5311755244`, 128 m from the rail file's point) that carries both `railway=station` and `construction:railway=station`, so OSM does not settle it.
+2. **Change order:** the plan applies rows 10 and 11 as their own step (A) after the comparison and before the walk-distance step. You did not specify when, so confirm or change this before step 5.
+
+### Limits of the tag
+The tag preserves files **tracked in git**. It does not include the NDVI raster. Besides the working file, the only copy I made is in `baseline/chennai-2026-04/`, on the same drive. That folder is now ignored, so `git clean -x` would delete it. **Keep a copy of the raster elsewhere.** The tag is local until pushed.
+
+---
+
+## 9. Rail classification (decided)
+
+**Method,** in order of precedence:
+1. Per-station `exclude` entries in the YAML.
+2. Per-station `assign` entries.
+3. The source KML's own `TYPE` field (`RAIL_ID` agrees with it): `MRTS IN OPERATIONAL` → `mrts`, and any `SUBURBAN …` type → `suburban_rail`. `mrts` wins when a name also appears on a suburban line.
+
+Stations missing from the KML are listed under `add`. A station matching no rule stops ingest with an error.
+
+The `TYPE` rule looks at **all raw rows with the same name**, so it does not depend on which duplicate cleaning keeps. `#` is the position in `chennai-mrts-clean.geojson`, for reference only. Apart from your extension decisions, the classification reflects the source file and has not been checked against current railway information.
+
+**Totals:** 20 `mrts` + 54 `suburban_rail` = 74 rail stops, with 3 excluded (73 from the KML and 1 added).
+
+### `mrts`: 20 stations
+
+The 18 Beach–Velachery stations, in file order and source spelling:
+
+| # | Station (source spelling) | # | Station (source spelling) |
+|---|---|---|---|
+| 0 | Chennai Beach * | 9 | Mandaveli |
+| 1 | Chennai Fort * | 10 | Greenways Road |
+| 2 | Parktown * | 11 | Kotturpuram |
+| 3 | Chintadripet | 12 | Kasturiba Nagar |
+| 4 | Chepauk | 13 | Indira Nagar |
+| 5 | Tiruvelikeni | 14 | Thiruvanmiyur |
+| 6 | Light House | 15 | Taramani |
+| 7 | Mundakanni Amman Koil | 16 | Perungudi |
+| 8 | Thirumayilai | 17 | Velachery |
+
+\* Also listed on a suburban line at identical coordinates: Beach (Tambaram, Tiruttani and Sullurpet lines), Fort and Parktown (Tambaram line). Each stays **one** `mrts` stop. Chennai Park (#40) is a separate suburban entry.
+
+Plus the extension:
+
+| Station | Lon, lat | Source |
+|---|---|---|
+| Puzhuthivakkam | 80.2054236, 12.9771578 | OSM `node/5311755243` (`railway=station`, `network=MRTS`; the node is spelled "Puzhudivakkam"; way `1080320420` is named "Puzhuthivakkam MRTS Station"). Retrieved 2026-11-26. © OpenStreetMap contributors, ODbL. |
+| St Thomas Mount | 80.19936, 12.99502 | KML #48, reassigned from suburban. It is **one** stop. The KML's unnamed operating-MRTS row is about 1 m away. OSM also has a separate "St. Thomas Mount MRTS" node (`14197430211`) about 54 m away; the KML point is kept so the stop can be compared with the baseline. |
+
+### `suburban_rail`: 54 stations
+
+| Line in source | Count | Stations (`#` range, in file order) |
+|---|---|---|
+| Beach–Tiruttani | 22 | **18–39:** Royapuram †, Washermanpet, Chennai Central †, Basin Bridge †, Vyasarpadi Jeeva, Perambur, Charrjage Works, Loco Works, Villivakkam, Korattur, Pattaravakkam, Ambattur, Thirumullaivoil, Annanur, Avadi, Hindu College, Pattabiram, Tiruninravur, Veppambattu, Sevvapet Road, Putlur, Thiruvallur |
+| Beach–Tambaram | 15 | **40–47, 49–55:** Chennai Park, Chennai Egmore, Chetpet, Nungambakkam, Kodambakkam, Mambalam, Saidapet, Guindy, Pazhavanthangal, Meenambakkam, Tirusulam, Pallavaram, Chromepet, Tambaram Sanatorium, Tambaram † |
+| Beach–Sullurpet | 11 | **56–66:** Korukkupet, Tondiarpet, V.O.C. Nagar, Thiruvottiyur, Wimco Nagar, Kathikivakkam, Ennore, Attipattu Pudunagar, Attipattu, Nandiambakkam, Minijur |
+| Tambaram–Chengalpet | 6 | **67–72:** Perungalathur, Vandalur, Urappakkam, Guduvancheri, Potheri, Kattangulathur |
+
+† Also listed on a second suburban line (counted once). Lines continue beyond the bbox; stations outside it are not included. No Chengalpet–Tirumalpur station falls inside it.
+
+### Excluded: 3 stations (all were in the April baseline)
+
+| # | Station | Lon, lat | Note |
+|---|---|---|---|
+| 73 | BALAJI NAGAR | 80.20515, 12.97750 | Only **48 m** from the OSM Puzhuthivakkam station, so it appears to be the same site under another name. Adding Puzhuthivakkam does not create a duplicate. |
+| 74 | ADAMBAKKAM | 80.19640, 12.98343 | **Verify whether trains stop here.** |
+| 75 | THILAI GANGA NAGAR | 80.19557, 12.98908 | Excluded by decision |
+
+All three are marked `MRTS NOT IN OPERATIONAL` in the KML. The unnamed row near St Thomas Mount is dropped by `drop_unnamed`; St Thomas Mount itself covers that location.
+
+### Spelling fixes (in `chennai.names.csv`)
+The five fixes in decision 13 are recorded. The tables above keep the source spellings, which the rules match on.

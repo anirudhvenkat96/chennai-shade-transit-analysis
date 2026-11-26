@@ -1,0 +1,155 @@
+# Chennai city config. See REFACTOR_PLAN.md section 2.
+# No code reads this file yet.
+# Paths point at the current data files; Phase 1 moves them under data/chennai/raw/.
+schema_version: 1
+
+city:
+  id: chennai
+  name: Chennai
+  country: IN
+
+geo:
+  bbox: [79.9, 12.8, 80.4, 13.3]    # [west, south, east, north], WGS84
+  utm_epsg: 32644
+
+ndvi:
+  path: data/chennai_ndvi_2023.tif
+  threshold: 0.3                    # shaded if segment mean > threshold
+  nodata: null                      # the current raster declares none
+  dry_season:
+    start: "2023-01-01"
+    end: "2023-04-30"               # Earth Engine filterDate excludes the end date
+  gee:                              # copied into pipeline/03_ndvi_export.js
+    collection: COPERNICUS/S2_SR_HARMONIZED
+    max_cloud_pct: 5                # CLOUDY_PIXEL_PERCENTAGE < this
+    composite: median
+    ndvi_bands: [B8, B4]
+    scale_m: 10
+    crs: EPSG:4326
+    file_format: GeoTIFF
+
+walk:
+  distance_m: 600
+  # These values reproduce the April method for the baseline comparison.
+  # Then change in this order, one run each (REFACTOR_PLAN.md section 7):
+  #   A  undirected: true, missing_segment: exclude
+  #   B  method: network          (600 m from the stop node, trimmed at the limit)
+  #   C  score_weighting: length  (weighted by street length)
+  method: bbox                      # bbox | network
+  score_weighting: segment          # segment | length
+  undirected: false                 # true counts each street once
+  trim_at_limit: true               # network method only: keep the reachable part
+  missing_segment: zero             # zero | exclude; missing counts are always reported
+  network_type: walk
+  segment_buffer_m: 8
+
+network:
+  provider: osmnx                   # one download for the whole bbox, then cached
+  download_pad_m: 1200
+
+# Sources shared by more than one mode
+sources:
+  rail:
+    type: file
+    path: data/chennai-mrts-stops.kml
+    name_fields: [Name]
+    id_field: null
+    id_prefix: rail                 # IDs stay the same if a station changes mode
+    clean:
+      clip_to_bbox: true
+      drop_unnamed: true
+      dedupe_by: name
+    # Order of precedence: exclude, then assign, then each mode's `where` rule.
+    # A `where` rule matches if ANY raw row with the same name matches.
+    # Modes are tried in the order listed. Unmatched stations are an error.
+    # source_name is the spelling in the source file, before name fixes.
+    exclude:
+      - source_name: BALAJI NAGAR
+        reason: Excluded by decision. 48 m from the OSM Puzhuthivakkam station added below.
+      - source_name: ADAMBAKKAM
+        reason: "Excluded for now: verify whether trains stop here"
+      - source_name: THILAI GANGA NAGAR
+        reason: Excluded by decision
+    assign:
+      - source_name: St Thomas Mount
+        mode: mrts
+        reason: MRTS extension to St Thomas Mount open since March 2026
+    add:                            # stations missing from the source file
+      - name: Puzhuthivakkam
+        mode: mrts
+        lon: 80.2054236
+        lat: 12.9771578
+        osm_id: node/5311755243     # (c) OpenStreetMap contributors, ODbL; retrieved 2026-11-26
+        reason: MRTS extension open since March 2026
+
+transit_modes:
+  - id: bus
+    label: Bus
+    color: "#e8720c"
+    source:
+      type: file
+      path: data/chennai-bus-stops.geojson
+      name_fields: [name]
+      id_field: "@id"
+
+  - id: metro
+    label: Metro
+    color: "#1a6fd4"
+    source:
+      type: file
+      path: data/chennai-metro-staions.geojson   # raw file (filename typo is in the original)
+      name_fields: [name]
+      id_field: "@id"
+    clean:
+      drop_unnamed: true
+      exclude_contains: [entrance, exit, depot]
+      exclude_suffixes: [" north", " south", " east", " west",
+                         " a1", " a2", " a3", " a4", " a", " b", " c", " d"]
+      merge_within_m: 100
+      prefer_latin_name: true
+      expected_count: [30, 55]      # warning only
+
+  - id: mrts                        # Chennai Beach to Velachery, plus the St Thomas Mount extension
+    label: MRTS
+    color: "#7b2d8b"
+    source:
+      ref: rail
+      where:
+        field: TYPE
+        equals_any:
+          - SOUTHERN RAILWAYS MRTS IN OPERATIONAL
+
+  - id: suburban_rail
+    label: Suburban Rail
+    color: "#0f8b8d"                # proposed
+    source:
+      ref: rail
+      where:
+        field: TYPE
+        equals_any:
+          - SOUTHERN RAILWAYS SUBURBAN _BEACH TO TAMBARAM
+          - SOUTHERN RAILWAYS SUBURBAN _BEACH TO TIRUTTANI
+          - SOUTHERN RAILWAYS SUBURBAN _BEACH TO SULLURPET
+          - SOUTHERN RAILWAYS SUBURBAN _TAMBARAM TO CHENGALPET
+          - SOUTHERN RAILWAYS SUBURBAN _CHENGALPET TO TIRUMALPUR
+
+naming:
+  local_script: tamil
+  prefer_tags: ["name:en", "name"]
+  overrides: cities/chennai.names.csv   # applied first; an override is final
+  reverse_geocode:
+    enabled: true
+    zooms: [17, 14, 12]
+    strip_patterns: [',\s*Zone\s+\d+\s+\w[\w\s]*$']
+    reject_patterns: ['^CMWSSB Division \d+']
+  number_duplicates: geocoded_only      # never renumber official station names
+
+dedupe:
+  coordinate_precision: 6               # across modes; the first mode listed wins
+
+map:
+  title: Chennai Transit Shade Analysis
+  subtitle: Street-level vegetation near transit stops
+  center: [80.2707, 13.0827]            # [lon, lat]
+  zoom: 11
+  network_min_zoom: 12

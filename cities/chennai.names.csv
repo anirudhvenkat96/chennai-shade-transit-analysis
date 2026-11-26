@@ -1,0 +1,21 @@
+mode,source_name,name,note
+metro,சைதாப்பேட்டை,Saidapet,from rename_metro.py
+metro,எல் ஐ சி,LIC,corrected (was LIC Colony); matches OSM name:en
+metro,அரசினர் தோட்டம்,Government Estate,from rename_metro.py
+metro,தேனாம்பேட்டை,Teynampet,from rename_metro.py
+metro,நந்தனம்,Nandanam,from rename_metro.py
+metro,சின்னமலை,Little Mount,corrected (was Shenoy Nagar); matches OSM name:en
+metro,கிண்டி,Guindy,from rename_metro.py
+metro,ஏ ஜி டி.எம்.எஸ்,AG-DMS,from rename_metro.py
+metro,ஆயிரம் விளக்கு,Thousand Lights,from rename_metro.py
+metro,தியாகராயா கல்லூரி,Thyagaraya College,from rename_metro.py; OSM name:en is Sir Theagaraya College
+metro,விம்கோ நகர்,Wimco Nagar,from rename_metro.py
+metro,சுங்கச்சாவடி,Tollgate,corrected (was Customs); matches OSM name:en
+metro,புது வண்ணாரப்பேட்டை,New Washermanpet,corrected (was Puduvannarapettai); matches OSM name:en
+metro,Central Metro,Chennai Metro Central,from rename_metro.py
+metro,Thiruvottriyur,Thiruvottiyur,from rename_metro.py
+mrts,Parktown,Park Town,spelling fix
+mrts,Tiruvelikeni,Thiruvallikeni,spelling fix
+mrts,Mundakanni Amman Koil,Mundakakanni Amman Koil,spelling fix
+mrts,Kasturiba Nagar,Kasturba Nagar,spelling fix
+suburban_rail,Charrjage Works,Carriage Works,spelling fix
