@@ -5,7 +5,13 @@ __pycache__/
 .claude/
 cache/
 data/*/raw/*.tif
+data/*/raw/*.osm.pbf
+data/*/raw/*.osm.pbf.md5
 data/*/interim/
+# Non-public Ahmedabad data and anything derived from it. Outputs are ignored too,
+# because the pipeline writes derived stop lists and scores there.
+data/ahmedabad/private/
+outputs/ahmedabad/
 outputs/*/run/
 baseline/
 index.html

@@ -282,7 +282,7 @@ class RunLog:
             f"The current run started on {meta['created_at']} with different settings:\n"
             f"{changes}\n"
             "Results from different settings are never mixed. Restore the old settings to "
-            "resume, or start a new run (new_run=True); the current one is then archived.")
+            "resume, or start a new run (--new-run); the current one is then archived.")
 
     @classmethod
     def _archive(cls, base_dir: Path, current: Path) -> Path | None:
@@ -375,7 +375,7 @@ class RunLog:
             shown = "\n".join(f"  {p}" for p in problems[:10])
             raise InputChanged(
                 f"{len(problems)} stop(s) in the current run no longer match the input:\n{shown}\n"
-                "Restore the input to resume, or start a new run (new_run=True).")
+                "Restore the input to resume, or start a new run (--new-run).")
 
         new = [s for s in stops if s["stop_id"] not in existing]
         self._db.execute("BEGIN IMMEDIATE")
@@ -461,7 +461,7 @@ class RunLog:
         if missing:
             raise MissingOutputs(
                 f"{len(missing)} completed stop(s) have no network file: "
-                f"{', '.join(missing[:10])}. Reopen each one with repair(stop_id).")
+                f"{', '.join(missing[:10])}. Reopen each one with --repair STOP_ID.")
         for row in self.work_list(max_attempts)[:limit]:
             try:
                 result = process_stop(row)

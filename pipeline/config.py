@@ -237,6 +237,15 @@ def _check_walk_and_network(v, walk, network):
     v.field(walk, "segment_buffer_m", "walk", _is_positive, "a positive number")
 
     v.field(network, "provider", "network", _one_of("osmnx"), "'osmnx'")
+    # The extract is downloaded by hand, so the file need not exist yet.
+    pbf = v.section(network, "pbf", "network.pbf", required=("url", "path"))
+    v.field(pbf, "url", "network.pbf",
+            lambda x: _is_text(x) and x.startswith("https://") and x.endswith(".osm.pbf"),
+            "an https link to an .osm.pbf file")
+    v.field(pbf, "path", "network.pbf",
+            lambda x: _is_text(x) and x.endswith(".osm.pbf") and not Path(x).is_absolute()
+            and ".." not in Path(x).parts,
+            "a relative .osm.pbf path inside the repository")
     if v.field(network, "download_pad_m", "network", _is_positive, "a positive number"):
         distance = walk.get("distance_m")
         if _is_positive(distance) and network["download_pad_m"] < distance:
@@ -425,7 +434,8 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
     walk = v.section(top, "walk", "walk", required=(
         "distance_m", "method", "score_weighting", "undirected", "trim_at_limit",
         "missing_segment", "network_type", "segment_buffer_m"))
-    network = v.section(top, "network", "network", required=("provider", "download_pad_m"))
+    network = v.section(top, "network", "network", required=("provider", "download_pad_m"),
+                        optional=("pbf",))
     _check_walk_and_network(v, walk, network)
 
     sources = top.get("sources", {})

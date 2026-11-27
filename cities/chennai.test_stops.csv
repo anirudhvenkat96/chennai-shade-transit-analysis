@@ -1,0 +1,51 @@
+stop_id,mode,name,why
+metro-n5337658075,metro,Mannadi,requested
+metro-n6285857251,metro,Chennai Metro Central,"dense centre, interchange"
+metro-n5308690568,metro,Alandur,interchange; merged with entrance nodes
+metro-n8430636713,metro,Wimco Nagar,northern edge
+rail-gbf230a5b2e,mrts,Thiruvallikeni,MRTS
+rail-gc9377c854f,mrts,Thirumayilai,MRTS
+rail-ga512d772ec,mrts,Velachery,MRTS
+rail-g4757d39fb5,mrts,St Thomas Mount,MRTS; reassigned from suburban
+rail-n5311755243,mrts,Puzhuthivakkam,"MRTS; added station, no April score"
+rail-g67f9474187,suburban_rail,Mambalam,suburban
+rail-g03c00f7f50,suburban_rail,Perambur,suburban
+rail-g1377af3376,suburban_rail,Avadi,"suburban, west"
+rail-g5788c2cf0e,suburban_rail,Ennore,"suburban, north"
+rail-g103b3f1891,suburban_rail,Tambaram,"suburban, south-west"
+bus-n5338612406,bus,Anna Nagar Roundtana,Anna Nagar
+bus-n5338656232,bus,Anna Nagar Tower Station,Anna Nagar
+bus-n7796591115,bus,Anna Nagar West,Anna Nagar
+bus-n3216995837,bus,Stella Maris College,"bus, citywide spread"
+bus-n1183430572,bus,Women's polytechnic,"bus, citywide spread"
+bus-n279150540,bus,பரங்கிமலை ரயில் நிலையம்,"bus, citywide spread"
+bus-n595735860,bus,Avichi bus stop,"bus, citywide spread"
+bus-n5338328029,bus,SIDCO Nagar,"bus, citywide spread"
+bus-n1883603286,bus,Sunnambu Kolathur,"bus, citywide spread"
+bus-n10115882552,bus,Loyer Square,"bus, citywide spread"
+bus-n11468853773,bus,,"bus, citywide spread"
+bus-n370969655,bus,அய்யப்பன்தாங்கல்,"bus, citywide spread"
+bus-n3216985354,bus,Otteri,"bus, citywide spread"
+bus-n3016138305,bus,சேலையூர்,"bus, citywide spread"
+bus-n11953087600,bus,Ambattur Camp,"bus, citywide spread"
+bus-n3262960162,bus,Saibaba,"bus, citywide spread"
+bus-n4763208284,bus,கஸ்தூரிபாய் மருத்துவமனை,"bus, citywide spread"
+bus-n9331589294,bus,Pammal CSI church,"bus, citywide spread"
+bus-n9865807251,bus,Karunakaracheri,"bus, citywide spread"
+bus-n1185692895,bus,Ramarathna,"bus, citywide spread"
+bus-n9859553148,bus,Varadharajapuram-Kishkinda,"bus, citywide spread"
+bus-n3261261651,bus,Nainar Depot,"bus, citywide spread"
+bus-n5631301099,bus,Sambandam Nagar,"bus, citywide spread"
+bus-n7796477442,bus,Canara Bank Bus Stop,"bus, citywide spread"
+bus-n12458713956,bus,ITC Bus Stop,"bus, citywide spread"
+bus-n842831419,bus,Vandalur zoo,"bus, citywide spread"
+bus-n5259036521,bus,பதுவஞ்சேரி,"bus, citywide spread"
+bus-n9860380970,bus,,"bus, citywide spread"
+bus-n373156197,bus,Jayanagar Bus Stop,"bus, citywide spread"
+bus-n10237557280,bus,Sri Chelliamman Temple,"bus, citywide spread"
+bus-n9864935717,bus,,"bus, citywide spread"
+bus-n1467456714,bus,Thabal Petti,"bus, citywide spread"
+bus-n9865222174,bus,,"bus, citywide spread"
+bus-n9865115252,bus,,"bus, citywide spread"
+bus-n3264834152,bus,Main Road,"bus, citywide spread"
+bus-n9864935220,bus,,"bus, citywide spread"

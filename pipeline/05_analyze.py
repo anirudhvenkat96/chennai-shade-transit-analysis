@@ -1,0 +1,187 @@
+"""Score each stop's streets and record progress in the resume log.
+
+Run from the repository root:
+
+    python pipeline/05_analyze.py --city chennai --stops cities/chennai.test_stops.csv
+
+Without --stops, every stop in stations_input.geojson is analysed, in
+outputs/{city}/run/. With --stops, only the listed stops are analysed, in a
+separate run under outputs/{city}/run/test-{file name}/, so a test never mixes
+with the full run.
+
+Run the same command again to resume. Completed stops are skipped.
+
+    --new-run          archive the current run and start again. Use it once:
+                       repeating it after an interruption starts over again.
+    --repair STOP_ID   redo a completed stop whose network file is missing
+    --limit N          process at most N stops, then stop
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from pipeline.config import REPO_ROOT, ConfigError, load_config  # noqa: E402
+from pipeline.network import CityNetwork, NetworkError, graph_path  # noqa: E402
+from pipeline.runlog import (MAX_ATTEMPTS, RunLog, RunLogError,  # noqa: E402
+                             build_settings, read_stops)
+from pipeline.shade import StopAnalyser, UnsupportedMethod, check_supported  # noqa: E402
+
+
+def read_labels(path: Path) -> dict:
+    """stop_id -> display name."""
+    with open(path, encoding="utf-8") as handle:
+        return {f["properties"]["stop_id"]: f["properties"]["name"] or "(unnamed)"
+                for f in json.load(handle)["features"]}
+
+
+def read_selection(path: Path) -> list[str]:
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if "stop_id" not in (reader.fieldnames or []):
+            raise RunLogError(f"{path} needs a 'stop_id' column")
+        return [row["stop_id"].strip() for row in reader if row["stop_id"].strip()]
+
+
+def with_progress(analyser, labels: dict, total: int):
+    """Print one line for each stop as it is processed."""
+    done = 0
+
+    def process(stop: dict):
+        nonlocal done
+        done += 1
+        stop_id = stop["stop_id"]
+        print(f"[{done}/{total}] {stop_id}  {stop['mode']}  {labels[stop_id]}", flush=True)
+        started = time.monotonic()
+        try:
+            result = analyser(stop)
+        except Exception as exc:
+            print(f"    FAILED: {type(exc).__name__}: {exc}", flush=True)
+            raise
+        print(f"    {result.shade_score}% shaded ({result.segments_shaded} of "
+              f"{result.segments_total} segments, {result.segments_missing} without NDVI)  "
+              f"{time.monotonic() - started:.1f} s", flush=True)
+        return result
+
+    return process
+
+
+def print_summary(run: RunLog, labels: dict) -> None:
+    rows = run.rows()
+    progress = run.progress()
+    print(f"\nRun totals: {progress['success']} complete, {progress['failed']} failed, "
+          f"{progress['pending']} pending, of {progress['total']}")
+    by_mode = defaultdict(list)
+    for row in rows:
+        if row["status"] == "success":
+            by_mode[row["mode"]].append(row)
+    if by_mode:
+        print(f"  {'mode':<14} {'stops':>5} {'mean score':>11} {'segments':>9} "
+              f"{'without NDVI':>13}")
+        for mode, group in sorted(by_mode.items()):
+            print(f"  {mode:<14} {len(group):>5} "
+                  f"{sum(r['shade_score'] for r in group) / len(group):>10.1f}% "
+                  f"{sum(r['segments_total'] for r in group):>9} "
+                  f"{sum(r['segments_missing'] for r in group):>13}")
+    for row in rows:
+        if row["status"] == "failed":
+            print(f"  failed ({row['attempts']} attempt(s)): {row['stop_id']} "
+                  f"{labels.get(row['stop_id'], '')}: {row['error']}")
+
+
+def main(argv=None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Analyse shade around transit stops.")
+    parser.add_argument("--city", required=True)
+    parser.add_argument("--stops", type=Path,
+                        help="CSV with a stop_id column; analyse only these, in a test run")
+    parser.add_argument("--new-run", action="store_true",
+                        help="archive the current run and start again")
+    parser.add_argument("--repair", action="append", default=[], metavar="STOP_ID",
+                        help="redo a completed stop whose network file is missing")
+    parser.add_argument("--limit", type=int, help="process at most this many stops")
+    parser.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS)
+    parser.add_argument("--root", default=REPO_ROOT, help="repository root (default: this repo)")
+    args = parser.parse_args(argv)
+    if args.new_run and args.repair:
+        parser.error("--repair works on the current run, so it cannot be used with --new-run")
+    if args.limit is not None and args.limit < 0:
+        parser.error("--limit cannot be negative")
+
+    try:
+        config = load_config(args.city, args.root)
+        check_supported(config.data["walk"])
+        output = config.root / "outputs" / config.city_id
+        stations = output / "stations_input.geojson"
+        if not stations.is_file():
+            raise RunLogError(f"{stations} is missing; run pipeline/01_import_stations.py")
+        stops, labels = read_stops(stations), read_labels(stations)
+
+        base = output / "run"
+        if args.stops:
+            wanted = read_selection(args.stops)
+            unknown = sorted(set(wanted) - set(labels))
+            if unknown:
+                raise RunLogError(f"{args.stops} lists stops that are not in the input: "
+                                  f"{', '.join(unknown[:10])}")
+            stops = [s for s in stops if s["stop_id"] in set(wanted)]
+            base = base / f"test-{args.stops.stem}"
+
+        print("Loading the walk network...", flush=True)
+        started = time.monotonic()
+        network = CityNetwork.load(graph_path(config))
+        print(f"  {network.metadata['nodes']:,} nodes, map date "
+              f"{network.metadata['osm_date'] or 'current at download time'}, "
+              f"{time.monotonic() - started:.0f} s")
+        analyser = StopAnalyser(config, network)
+        settings = build_settings(config, network.fingerprint)
+        print(f"  raster {settings['raster_sha256'][:16]}")
+
+        with RunLog.open(base, settings, new_run=args.new_run) as run:
+            if run.archived_to:
+                print(f"Previous run archived to {run.archived_to}")
+            added = run.sync(stops)
+            for stop_id in args.repair:
+                run.repair(stop_id)
+                print(f"Reopened {stop_id}")
+            todo = len(run.work_list(args.max_attempts)[:args.limit])
+            print(f"Run folder {run.run_dir}")
+            print(f"{len(stops)} stops in this run ({added} new), "
+                  f"{run.progress()['success']} already complete, {todo} to process now\n")
+
+            started = time.monotonic()
+            interrupted = False
+            try:
+                run.process_pending(with_progress(analyser, labels, todo),
+                                    max_attempts=args.max_attempts, limit=args.limit)
+            except KeyboardInterrupt:
+                interrupted = True
+            elapsed = time.monotonic() - started
+
+            run.export_csv(run.run_dir / "analysis_log.csv")
+            print_summary(run, labels)
+            if todo and not interrupted:
+                print(f"Processed {todo} stop(s) in {elapsed / 60:.1f} minutes "
+                      f"({elapsed / todo:.1f} s per stop)")
+            if interrupted:
+                print("\nInterrupted. Completed stops are saved. Run the same command again "
+                      "to resume, WITHOUT --new-run.")
+                return 130
+            return 1 if run.progress()["failed"] else 0
+    except (ConfigError, NetworkError, RunLogError, UnsupportedMethod) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -377,25 +377,30 @@ Naming runs on `stops`, and `export` joins names by `stop_id`. Analysis never wr
 
 ### 4.1 Decided: a single OSMnx download for the bbox
 
-This uses the installed OSMnx 2.1.0 and the same `walk` filter as the April run. pyrosm and Geofabrik PBF files are out of scope. Keep the loader behind one function in `network.py` (`load_city_graph(cfg) -> graph`) so the source can change later.
+This uses the installed OSMnx 2.1.0 and the same `walk` filter as the April run. **Changed 2026-11-27:** a second source, a Geofabrik PBF extract read with pyrosm, was added after the Overpass download failed (4.2a). Both produce the same `walk.npz`.
 
 "Single download" means one `graph_from_bbox` call. OSMnx may split a large area into several Overpass requests internally.
 
-### 4.2 Build once
-1. Pad the bbox by `download_pad_m`.
-2. Call `ox.graph_from_bbox(bbox=(west, south, east, north), network_type="walk", retain_all=True)` once. `retain_all=True` matters: keeping only the city's largest component could discard streets that today's per-stop query keeps.
-3. Save to `data/{city}/interim/walk.graphml`, with metadata: query date, library version, bbox and filter. Reuse it unless `--refresh-network` is given.
+### 4.2 Build once (built, step 4)
+1. Pad the bbox by `download_pad_m` (1200 m, which covers the 600 m box plus OSMnx's 500 m query margin).
+2. Call `ox.graph_from_bbox(..., network_type="walk", simplify=False, retain_all=True)` once. **The graph is saved unsimplified** (changed in step 4; see 4.3).
+3. Save to `data/{city}/interim/walk.npz` as node and edge arrays, with the map date, download time, library version, bbox and a content fingerprint. Reuse it unless `--refresh-network` is given. A replaced graph is kept beside the new one.
+4. An Overpass "remark" (incomplete data) is never accepted; OSMnx would otherwise build a graph from it.
+5. `--osm-date` asks Overpass for the map as it was at that time. April's run was on 16-17 April 2026.
 
-The bbox is about 54 × 56 km. Memory use and load time for a graph that size are untested, so measure them first.
+The padded bbox is about 57 × 59 km. Download time, memory use and load time are untested.
+
+**Overpass retries (2026-11-27).** The first attempt failed: 504s, then a 502 saying the server was at capacity, and no request succeeded. Each of the 9 requests is now saved in `cache/overpass/{city}-{date}/` as soon as it succeeds, so a rerun fetches only what is missing. A 429, 5xx, network error, unreadable reply or remark is retried: 60 s, doubling, at most 15 minutes, 8 attempts (`--max-attempts`). Other 4xx replies fail at once.
+
+### 4.2a PBF source (`--source pbf`)
+- Extract: Geofabrik India **Southern Zone**, `southern-zone-260101.osm.pbf` (521 MB as listed on 2026-11-27). URL and path are in `network.pbf`. Its boundary file contains the whole Chennai bbox (checked by hand from `southern-zone.poly`).
+- No dated Southern Zone file from February to August 2026 was listed, so there is none from April. This one predates April's run by about 3.5 months.
+- pyrosm (`network_type="all"`) supplies node-to-node segments. OSMnx's own `walk` filter is then applied, and edges are built both ways with great-circle lengths, as OSMnx does.
+- Metadata records `source`, the extract date (from the file's header), file name, URL and MD5.
+- **Differences from Overpass that remain possible:** the map date, and how pyrosm reads the file. The extract has not been compared directly with an Overpass download. It has been compared with April's results on 50 stops (step 4).
 
 ### 4.3 Extract per stop (no network calls)
-**`method: bbox` (parity):**
-1. Compute the same ±600 m box around the stop with the OSMnx utility.
-2. Use a prebuilt node spatial index to select the nodes inside it.
-3. Take the induced subgraph.
-4. Keep its largest weakly connected component.
-
-This follows what `graph_from_point` does with its defaults. It will not be identical: OSMnx also downloads a margin and simplifies around each query, and OSM data has changed since April 2026.
+**`method: bbox` (parity, built):** April's `graph_from_point` took a 600 m box, kept the nodes within the box widened by 500 m, took the largest weakly connected component, **simplified that piece**, kept the nodes within the box and took the largest component again. `CityNetwork.local_graph()` repeats these steps with OSMnx's own functions on the unsimplified city graph. Simplifying the whole city first would give different segments at box edges. On the 49 matched test stops, 99.2% of April's segments are identical, with the January 2026 PBF map. Not every remaining difference has been traced to its source. Without `--osm-date`, OSM edits since April also differ.
 
 **`method: network` (decided; applied after the baseline comparison):**
 1. Find the nearest network node to the stop. This is the **stop node**.
@@ -404,13 +409,11 @@ This follows what `graph_from_point` does with its defaults. It will not be iden
 4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step 6, which still weights by segment, a short trimmed piece counts as much as a long street; step 7 corrects this.
 5. Record the snap distance for each stop, and list stops far from any node for review.
 
-**Undirected graph (decided):** convert the cached graph with `ox.convert.to_undirected` (present in OSMnx 2.1.0), so each street counts once. Parallel streets with different geometry must remain separate; test this.
+**Undirected graph (decided):** convert each stop's local graph with `ox.convert.to_undirected` (present in OSMnx 2.1.0), so each street counts once. Parallel streets with different geometry must remain separate; test this. For step 6, the local graph must be built from a piece large enough for the walk.
 
-### 4.4 Sample NDVI once per edge
-- Compute mean NDVI **once for every unique city edge**: project to the configured UTM zone, buffer 8 m, convert back to the raster's CRS, then run `zonal_stats` in batches.
-- Save the result keyed by edge `(u, v, key)`. Each stop then only looks up values.
-- Neighbouring stops share many streets, so this removes much repeated raster work. It also removes the 2 s sleep per stop, which alone is about 39 minutes over 1175 stops.
-- The cache is valid only for the same graph, raster, buffer and nodata rule. Store a fingerprint of these. The threshold is applied later, so changing it needs no resampling.
+### 4.4 Sample NDVI
+- Step 4 samples each stop's own segments, as April did: project to the configured UTM zone, buffer 8 m, convert back to EPSG:4326, then run `zonal_stats`. Because each stop's segments are simplified separately, **the city-wide edge cache planned here is not built.** Add one only if sampling proves too slow. April's 2 s sleep per stop is gone.
+- The nodata value is the config's, else the raster's, else -9999 as in April. NaN pixels are ignored.
 - For parity, keep both edge directions in run 5a. Step 5b switches to the undirected graph.
 - **Trimmed pieces** cannot use the whole-edge value. Sample their geometry separately, in one batch per stop.
 - **Missing NDVI (decided):** a segment is missing if its mean is `None` or NaN. From step 5b, leave it out of the score, including its length. Store `segments_missing` for every stop in the run log and `stations.geojson`, from the comparison run onwards. If no segment has a value, the score is empty, not 0.
@@ -584,7 +587,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 2 | `01_import_stations.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained). **Done:** 1,172 stops (1,062 bus, 36 metro, 20 MRTS, 54 suburban rail), 17 merged groups, 1 coordinate duplicate, 20 renames, 188 unnamed bus stops, 0 warnings |
 | 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Done:** 15 names missing, none extra; matched by name only. Decisions are in step 5a-plus. |
 | 3 | `pipeline/runlog.py` and its tests (`python -m unittest tests.test_runlog -v`). **Done:** 16 tests OK, none skipped (run on 2026-11-27). | The tests in 5.4 pass |
-| 4 | `04_network.py` (single download), edge NDVI sampling, `05_analyze.py` in comparison mode | About 50 fixed stops run and resume correctly |
+| 4 | `04_network.py` (single download), `network.py`, `shade.py`, `05_analyze.py` with April's method only (other method settings are refused). Test stops: `cities/chennai.test_stops.csv` (50). A test with `--stops` runs in its own folder, `run/test-{file}/`. **Done (2026-11-27):** the first Overpass download failed, so retries and a PBF source were added. On the January 2026 PBF network, 50 stops completed with 0 failed, and resume worked (10 skipped, 40 processed). `pipeline/06_compare.py` compares a run with April: 49 matched, mean absolute difference 0.09 points, all within 2; Puzhuthivakkam has no April score. Its number is the same as the planned `06_names.py` (step 8). | The 50 stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |

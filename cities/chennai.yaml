@@ -47,6 +47,12 @@ walk:
 network:
   provider: osmnx                   # one download for the whole bbox, then cached
   download_pad_m: 1200
+  pbf:                              # used by 04_network.py --source pbf
+    # Geofabrik "Southern Zone", India. A dated file, so every build reads the
+    # same data. Dated files from February to August 2026 were not listed on
+    # 2026-11-27; this is the closest one before April's run.
+    url: https://download.geofabrik.de/asia/india/southern-zone/southern-zone-260101.osm.pbf
+    path: data/chennai/raw/southern-zone-260101.osm.pbf
 
 # Sources shared by more than one mode
 sources:
