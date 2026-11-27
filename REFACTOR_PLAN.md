@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **decisions recorded (section 8) and early setup done (section 7, phase 0).** No existing code was changed, no analysis script was run, and nothing was installed. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **decisions recorded (section 8); early setup and step 1 done (section 7).** No old script was edited, no analysis script was run, and nothing was installed. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -231,7 +231,9 @@ walk:
   method: bbox                   # for the comparison; then network (decided)
   network_type: walk
   segment_buffer_m: 8
-  missing_segment: zero          # zero (current) | exclude
+  undirected: false              # then true (decided)
+  trim_at_limit: true            # network method only
+  missing_segment: zero          # then exclude (decided)
   score_weighting: segment       # for the comparison; then length (decided)
 
 network:
@@ -303,8 +305,8 @@ map:
 
 Design notes:
 - **Shared defaults** (colour ramp, clustering, delays, checkpoint size, Mapbox style) go in `pipeline/defaults.yaml`. City files can override them.
-- **Validation:** `pipeline/lib/config.py` rejects unknown keys, a malformed bbox, a missing source file and duplicate mode IDs.
-- **Dependencies:** this needs a YAML library. I did not see PyYAML in my package check, so confirm whether it is installed and add it to `environment.yml`.
+- **Validation (built):** `pipeline/config.py` reports all problems together. It rejects missing, unknown and repeated keys, bad values, a UTM zone that does not fit the bbox, missing files, conflicting station rules and bad names-CSV rows. There is no `defaults.yaml` yet, so every setting must be in the city file.
+- **Dependencies:** PyYAML is listed in `environment.yml` and must be installed before the loader can run in `chennai-shade`.
 - **Names:** all 15 metro renames, including your 4 corrections, are in `chennai.names.csv`. They are matched on mode and raw source name, because stable stop IDs do not exist yet. An override is applied first and is final.
 - **OSM tags:** the alternative queries above are untested. Compare their counts with the file sources before switching.
 
@@ -325,25 +327,24 @@ Design notes:
 │   ├── 05_analyze.py
 │   ├── 06_names.py
 │   ├── 07_export.py
-│   ├── defaults.yaml
-│   └── lib/                  # importable code (module names cannot start with a digit)
-│       ├── config.py         # load, merge defaults, validate
-│       ├── paths.py          # every path derived from city.id
-│       ├── audit.py          # input and raster checks
-│       ├── ingest.py         # load, stable IDs, clean, classify, dedupe
-│       ├── network.py        # download, cache, per-stop extraction
-│       ├── shade.py          # NDVI sampling and scoring (one implementation)
-│       ├── runlog.py         # resume state
-│       ├── export.py         # web files and summary, built from the run log
-│       └── naming/
-│           ├── resolve.py    # override (final) → name:en → name → geocode → transliterate → numbering
-│           ├── geocode.py
-│           └── scripts/tamil.py
+│   │                         # importable modules (names cannot start with a digit):
+│   ├── config.py             # exists: load and validate a city
+│   ├── paths.py              # output paths derived from city.id
+│   ├── audit.py              # input and raster checks
+│   ├── ingest.py             # load, stable IDs, clean, classify, dedupe
+│   ├── network.py            # download, cache, per-stop extraction
+│   ├── shade.py              # NDVI sampling and scoring (one implementation)
+│   ├── runlog.py             # resume state
+│   ├── export.py             # web files and summary, built from the run log
+│   └── naming/
+│       ├── resolve.py        # override (final) → name:en → name → geocode → transliterate → numbering
+│       ├── geocode.py
+│       └── scripts/tamil.py
 ├── baseline/chennai-2026-04/ # frozen April results and raster backup
 ├── data/chennai/
 │   ├── raw/              # source inputs
 │   ├── interim/          # stops.geojson, walk network, edge NDVI, geocode cache (gitignored)
-│   └── legacy/           # unused CSVs, if you want to keep them
+│   └── legacy/           # hand-cleaned GeoJSON used by old scripts, and unused CSVs
 ├── outputs/chennai/
 │   ├── web/              # city.json, stations.geojson, networks/  (tracked: Vercel needs it)
 │   ├── run/              # run.sqlite (gitignored), analysis_log.csv export
@@ -358,7 +359,7 @@ Design notes:
 └── vercel.json           # buildCommand: node web/build.js, outputDirectory: web/dist
 ```
 
-**Pipeline stages:** `01 → 07`, each run as `python pipeline/NN_name.py --city chennai`. Stage 03 is manual and is needed only when a city needs a new raster. Sections below name the library modules without the `lib/` prefix.
+**Pipeline stages:** `01 → 07`, each run as `python pipeline/NN_name.py --city chennai`. Stage 03 is manual and is needed only when a city needs a new raster. Source files in `data/chennai/raw/` keep their original names; the YAML overview in section 2 shows illustrative ones.
 
 Naming runs on `stops`, and `export` joins names by `stop_id`. Analysis never writes names into published files, so a rerun cannot undo them.
 
@@ -402,7 +403,7 @@ This follows what `graph_from_point` does with its defaults. It will not be iden
 1. Find the nearest network node to the stop. This is the **stop node**.
 2. Run `nx.single_source_dijkstra_path_length(G, stop_node, cutoff=600, weight="length")`. The 600 m is measured from the stop node, so the snap distance is not subtracted.
 3. **Trim edges at the limit.** For an edge (u, v) of length L, let `a = max(0, 600 − d(u))` and `b = max(0, 600 − d(v))`, using 0 for an unreached end. If `a + b ≥ L`, keep the whole edge. Otherwise keep the first `a` metres from u and the last `b` metres from v. Cut the geometry from the correct end.
-4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step B, which still weights by segment, a short trimmed piece counts as much as a long street; step C corrects this.
+4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step 6, which still weights by segment, a short trimmed piece counts as much as a long street; step 7 corrects this.
 5. Record the snap distance for each stop, and list stops far from any node for review.
 
 **Undirected graph (decided):** convert the cached graph with `ox.convert.to_undirected` (present in OSMnx 2.1.0), so each street counts once. Parallel streets with different geometry must remain separate; test this.
@@ -412,18 +413,18 @@ This follows what `graph_from_point` does with its defaults. It will not be iden
 - Save the result keyed by edge `(u, v, key)`. Each stop then only looks up values.
 - Neighbouring stops share many streets, so this removes much repeated raster work. It also removes the 2 s sleep per stop, which alone is about 39 minutes over 1175 stops.
 - The cache is valid only for the same graph, raster, buffer and nodata rule. Store a fingerprint of these. The threshold is applied later, so changing it needs no resampling.
-- For parity, keep both edge directions in the comparison run. Step A switches to the undirected graph.
+- For parity, keep both edge directions in run 5a. Step 5b switches to the undirected graph.
 - **Trimmed pieces** cannot use the whole-edge value. Sample their geometry separately, in one batch per stop.
-- **Missing NDVI (decided):** a segment is missing if its mean is `None` or NaN. From step A, leave it out of the score, including its length. Store `segments_missing` for every stop in the run log and `stations.geojson`, from the comparison run onwards. If no segment has a value, the score is empty, not 0.
+- **Missing NDVI (decided):** a segment is missing if its mean is `None` or NaN. From step 5b, leave it out of the score, including its length. Store `segments_missing` for every stop in the run log and `stations.geojson`, from the comparison run onwards. If no segment has a value, the score is empty, not 0.
 - Start with `all_touched=False` (the current default).
 
 ### 4.5 Baseline comparison, then method changes
 **Comparison run:** recalculate with `method: bbox` and `score_weighting: segment`, using the raster in `baseline/`, and compare with `baseline/chennai-2026-04/`. Start with about 50 fixed stops, then run all of them. Match stops by coordinates. Report the median and 95th percentile absolute differences, and inspect the worst cases. A suggested starting gate is a median under 2 points. OSM edits since April cannot be separated from code differences by this comparison alone.
 
-Then make the decided changes, **each as its own run with its own report:**
-1. **Step A:** undirected graph and exclusion of missing segments, still `bbox` + `segment`. Compare with the comparison run.
-2. **Step B:** `bbox` → trimmed `network` distance, keeping segment weighting. Compare with step A.
-3. **Step C:** `segment` → `length` weighting. Compare with step B. The score is `100 × shaded length ÷ total length`.
+The comparison run is **5a** and also keeps April's directed graph and missing = zero. Then make the decided changes, **each as its own run with its own report** (order confirmed, section 7):
+1. **5b:** undirected graph and exclusion of missing segments, still `bbox` + `segment`. Compare with 5a.
+2. **Step 6:** `bbox` → trimmed 600 m `network` distance, keeping segment weighting. Compare with 5b.
+3. **Step 7:** `segment` → `length` weighting. Compare with step 6. The score is `100 × shaded length ÷ total length`.
 
 ---
 
@@ -455,7 +456,7 @@ Rules:
 3. **Order of writes:** write the network file to a temporary file, rename it into place with `os.replace`, then commit that stop as `success`. A crash in between only repeats an unfinished stop.
 4. **Commit after every stop.** Each update replaces the single row, so no append buffer exists and duplicates are impossible.
 5. **Guard writes:** updates include `WHERE status != 'success'`.
-6. **Changed settings:** the fingerprint covers the graph, raster, threshold, distance, method, buffer, weighting and missing-segment rule. If it differs, the pipeline **stops with an explanation**. It does not mix results or reprocess silently. `--new-run` archives the old run and starts another. This is the only way to recompute completed stops, and it must be explicit.
+6. **Changed settings:** the fingerprint covers the graph, raster, threshold, distance, method, buffer, weighting, missing-segment rule, undirected setting and trimming. If it differs, the pipeline **stops with an explanation**. It does not mix results or reprocess silently. `--new-run` archives the old run and starts another. This is the only way to recompute completed stops, and it must be explicit.
 7. **Missing output:** if a `success` row has no network file, report it and require an explicit `--repair <stop_id>`.
 8. **Exports are derived:** `stations.geojson` and `analysis_log.csv` are rebuilt from the database, with all fields including `mean_ndvi`, and written atomically. Resume never reads them.
 9. **One writer:** use a lock file to block two runs for the same city.
@@ -465,7 +466,7 @@ Because `run.sqlite` is gitignored, back it up with the run if you need to resum
 
 ### 5.3 Old results (decided)
 - The April results are frozen in `baseline/chennai-2026-04/`. The new pipeline **recalculates every stop**. No old scores are imported into the run log.
-- Each run (comparison, step A, step B) is archived separately.
+- Each run (5a, 5b, 6, 7) is archived separately.
 - **Mapping for comparison:** link old numeric IDs to new IDs by mode and coordinates, using `stations.geojson`. Names have changed, so do not match on them. The 4 failed stops and the removed duplicate are not in that file. Check any rebuilt mapping against every known ID, coordinate and type before trusting it.
 - **Carry names over:** export current published names into a reviewable seed for `chennai.names.csv`. This avoids repeating the geocoding. Then review which entries are true manual overrides.
 
@@ -520,23 +521,48 @@ Because `run.sqlite` is gitignored, back it up with the run if you need to resum
 | `.gitignore`: all of `baseline/` | Done (decision 14) |
 | `cities/chennai.yaml`, `cities/chennai.names.csv` | Done |
 | `pipeline/03_ndvi_export.js` | Written; not run in Earth Engine |
-| Commit and tag the starting point, `environment.yml` | Step 1 |
+| Commit and tag the starting point, `environment.yml` | Step 1 (below) |
+
+### Step 1 status
+
+| Item | State |
+|---|---|
+| Commit on `refactor-multicity` | `bf51816` |
+| Tag `baseline-chennai-2026-04` | On `e07426b`, the last commit on `main`. Its April outputs are unchanged from `54dd1c9`, and it also has the pipeline scripts. Local, not pushed. |
+| `environment.yml` | Written; dry-run solve succeeds on this machine |
+| `pipeline/config.py` | Written; PyYAML is not yet installed in `chennai-shade` |
+| Data moved to `data/chennai/raw/` and `legacy/` | Done; contents unchanged |
+
+`paths.py` is deferred until a stage writes outputs. **The old scripts still use the previous `data/` paths, so they no longer find their inputs.** To run them as they were, check out the tag in a separate worktree and copy in the raster.
 
 The baseline folder is about 293 MB on disk and sits on the same drive as the originals. It guards against overwrites, not drive failure (see "Limits of the tag" in section 8).
+
+### Order of method changes (confirmed 2026-11-27)
+
+Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report against the previous step** (5a is compared with April). Only the listed setting changes in each, so every change in the averages can be traced to one cause. This assumes the inputs stay fixed: all four runs use the same stop list, raster and cached walk graph.
+
+| Run | `method` | `undirected` | `missing_segment` | `score_weighting` | Compared with |
+|---|---|---|---|---|---|
+| 5a | bbox | false | zero | segment | April |
+| 5b | bbox | **true** | **exclude** | segment | 5a |
+| 6 | **network** (600 m, trimmed) | true | exclude | segment | 5b |
+| 7 | network | true | exclude | **length** | 6 |
+
+5b changes two settings together, as confirmed. Its report counts the stops that had any missing segment, to help separate the two effects.
 
 ### Remaining phases
 
 | Step | Work | Done when |
 |---|---|---|
 | 1 | Commit and tag, `environment.yml`, `pipeline/config.py`; move data under `data/chennai/` and update the YAML paths | Config loads and validates |
-| 2 | `02_ingest.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained) |
-| 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Gate:** you decide what to add before step 5. |
+| 2 | `01_import_stations.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained) |
+| 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Gate:** you decide what to add before step 5a. |
 | 3 | `pipeline/runlog.py` and its tests | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), edge NDVI sampling, `05_analyze.py` in comparison mode | About 50 fixed stops run and resume correctly |
-| 5 | **Baseline comparison:** all stops, April method; report missing segments per stop | **Gate:** you accept the comparison report |
-| 6 | **Step A, data handling:** undirected graph, exclude missing segments; new run | **Gate:** you accept the step A report |
-| 7 | **Step B, walk distance:** `method: network` with trimming; new run | **Gate:** you accept the step B report |
-| 7b | **Step C, scoring:** `score_weighting: length`; new run | **Gate:** you accept the step C report |
+| 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April |
+| 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
+| 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
+| 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
 | 8 | `06_names.py`, `07_export.py` | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
@@ -571,7 +597,8 @@ Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records y
 
 ### Open items
 1. **Adambakkam:** verify whether trains stop there. OSM has a station node (`node/5311755244`, 128 m from the rail file's point) that carries both `railway=station` and `construction:railway=station`, so OSM does not settle it.
-2. **Change order:** the plan applies rows 10 and 11 as their own step (A) after the comparison and before the walk-distance step. You did not specify when, so confirm or change this before step 5.
+
+**Change order (settled 2026-11-27):** rows 10 and 11 are applied in step 5b, after the April comparison and before the walk-distance step (section 7).
 
 ### Limits of the tag
 The tag preserves files **tracked in git**. It does not include the NDVI raster. Besides the working file, the only copy I made is in `baseline/chennai-2026-04/`, on the same drive. That folder is now ignored, so `git clean -x` would delete it. **Keep a copy of the raster elsewhere.** The tag is local until pushed.

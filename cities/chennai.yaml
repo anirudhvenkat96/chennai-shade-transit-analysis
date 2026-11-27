@@ -1,6 +1,6 @@
 # Chennai city config. See REFACTOR_PLAN.md section 2.
-# No code reads this file yet.
-# Paths point at the current data files; Phase 1 moves them under data/chennai/raw/.
+# Loaded and validated by pipeline/config.py.
+# Paths are relative to the repository root.
 schema_version: 1
 
 city:
@@ -13,7 +13,7 @@ geo:
   utm_epsg: 32644
 
 ndvi:
-  path: data/chennai_ndvi_2023.tif
+  path: data/chennai/raw/chennai_ndvi_2023.tif
   threshold: 0.3                    # shaded if segment mean > threshold
   nodata: null                      # the current raster declares none
   dry_season:
@@ -32,9 +32,10 @@ walk:
   distance_m: 600
   # These values reproduce the April method for the baseline comparison.
   # Then change in this order, one run each (REFACTOR_PLAN.md section 7):
-  #   A  undirected: true, missing_segment: exclude
-  #   B  method: network          (600 m from the stop node, trimmed at the limit)
-  #   C  score_weighting: length  (weighted by street length)
+  #   5a  as set here             (April's method)
+  #   5b  undirected: true, missing_segment: exclude
+  #   6   method: network         (600 m from the stop node, trimmed at the limit)
+  #   7   score_weighting: length (weighted by street length)
   method: bbox                      # bbox | network
   score_weighting: segment          # segment | length
   undirected: false                 # true counts each street once
@@ -51,7 +52,7 @@ network:
 sources:
   rail:
     type: file
-    path: data/chennai-mrts-stops.kml
+    path: data/chennai/raw/chennai-mrts-stops.kml
     name_fields: [Name]
     id_field: null
     id_prefix: rail                 # IDs stay the same if a station changes mode
@@ -88,7 +89,7 @@ transit_modes:
     color: "#e8720c"
     source:
       type: file
-      path: data/chennai-bus-stops.geojson
+      path: data/chennai/raw/chennai-bus-stops.geojson
       name_fields: [name]
       id_field: "@id"
 
@@ -97,7 +98,7 @@ transit_modes:
     color: "#1a6fd4"
     source:
       type: file
-      path: data/chennai-metro-staions.geojson   # raw file (filename typo is in the original)
+      path: data/chennai/raw/chennai-metro-staions.geojson   # raw file (filename typo is in the original)
       name_fields: [name]
       id_field: "@id"
     clean:
