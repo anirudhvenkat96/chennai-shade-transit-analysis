@@ -320,8 +320,7 @@ Design notes:
 │   ├── chennai.yaml
 │   └── chennai.names.csv
 ├── pipeline/
-│   ├── 01_audit.py           # numbered files are thin entry points
-│   ├── 02_ingest.py          # → stops.geojson
+│   ├── 01_import_stations.py # exists: → outputs/{city}/stations_input.geojson + import_report.md
 │   ├── 03_ndvi_export.js     # exists; runs in the GEE Code Editor
 │   ├── 04_network.py         # city download and cache
 │   ├── 05_analyze.py
@@ -331,7 +330,6 @@ Design notes:
 │   ├── config.py             # exists: load and validate a city
 │   ├── paths.py              # output paths derived from city.id
 │   ├── audit.py              # input and raster checks
-│   ├── ingest.py             # load, stable IDs, clean, classify, dedupe
 │   ├── network.py            # download, cache, per-stop extraction
 │   ├── shade.py              # NDVI sampling and scoring (one implementation)
 │   ├── runlog.py             # resume state
@@ -487,7 +485,7 @@ Because `run.sqlite` is gitignored, back it up with the run if you need to resum
 | `export_networks.py` | Delete | Per-segment properties are already in `full_analysis.py`. A `--sample N --modes ...` flag replaces its sampling. Drop the ASCII-name filter. |
 | `proof_of_concept.py` | Delete | Optionally a `--debug-map <stop_id>` Folium view. Remove the runtime `pip install`. |
 | `shade_analysis.py` | Delete | "Nearest stop to a point" can become `analyze --near lon,lat --dry-run` |
-| `clean_transit.py` | Replace | Entrance filter, union-find merge, Latin-name preference, bbox clip, name deduplication and logging → `ingest.py`, driven by YAML. Note that MRTS "duplicate geometry" removal really deduplicates by name. |
+| `clean_transit.py` | Replace | Entrance filter, union-find merge, Latin-name preference, bbox clip, name deduplication and logging → `01_import_stations.py`, driven by YAML. Note that MRTS "duplicate geometry" removal really deduplicates by name. |
 | `data_audit.py` | Replace | Counts, near-duplicates, bbox and raster checks → `audit.py`. Use NaN-safe statistics and `utm_epsg`. |
 | `rename_metro.py` | Delete after ingest works | Mappings are **already migrated** to `chennai.names.csv`, with your corrections. The script still holds the old names, so do not run it. |
 | `_probe.py` | Delete | Only the "inspect columns and sample names" idea → `audit.py`. Its paths are stale. |
@@ -495,7 +493,7 @@ Because `run.sqlite` is gitignored, back it up with the run if you need to resum
 | `second_pass_names.py` | Delete | Zoom fallback and reject rules → `geocode.py`. The hardcoded list becomes "whatever is still unresolved". |
 | `apply_names.py` | Delete | Suffix stripping, transliteration and duplicate numbering → `resolve.py`. Number only geocoded names, in stable ID order. Official station names that repeat across modes (such as Washermanpet) stay unnumbered. |
 | `transliterate_names.py` | Delete | One Tamil mapping, including visarga → `naming/scripts/tamil.py`. Try `name:en` first, since transliteration gives rough spellings. |
-| `deduplicate.py` | Delete | Coordinate deduplication → `ingest.py`, **before** analysis. Log deduplication is not needed with a primary key. Nothing should delete network files after the fact; `export.py` publishes only referenced files. |
+| `deduplicate.py` | Delete | Coordinate deduplication → `01_import_stations.py`, **before** analysis. Log deduplication is not needed with a primary key. Nothing should delete network files after the fact; `export.py` publishes only referenced files. |
 | `test_env.py` | Delete | An environment and output check can go in `audit.py` or `tests/` |
 | `build.js`, `index.template.html` | Move to `web/` and parameterise | See section 3 |
 
@@ -539,7 +537,7 @@ The baseline folder is about 293 MB on disk and sits on the same drive as the or
 
 ### Order of method changes (confirmed 2026-11-27)
 
-Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report against the previous step** (5a is compared with April). Only the listed setting changes in each, so every change in the averages can be traced to one cause. This assumes the inputs stay fixed: all four runs use the same stop list, raster and cached walk graph.
+Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report against the previous step** (5a is compared with April). Only the listed setting changes in each, so every change in the averages can be traced to one cause. All four runs use the same raster and cached walk graph. The stop list changes only once, in step 5a-plus (below), between 5a and 5b.
 
 | Run | `method` | `undirected` | `missing_segment` | `score_weighting` | Compared with |
 |---|---|---|---|---|---|
@@ -550,20 +548,40 @@ Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report again
 
 5b changes two settings together, as confirmed. Its report counts the stops that had any missing segment, to help separate the two effects.
 
+### Step 5a-plus: station additions (decided 2026-11-27, not implemented)
+
+Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. **Do not change the config, names or stops before 5a is accepted.**
+
+1. **Add 14 metro stations.** Basis: `outputs/chennai/metro_coverage_report.md`.
+   - Green Line (4): Shenoy Nagar, Anna Nagar East, Anna Nagar Tower, Thirumangalam.
+   - Yellow Line, opened October 2026 (10): Poonamallee Bypass, Poonamallee Bus stand, Poonamallee Government Hospital, Karayanchavadi, Kumananchavadi, Kattupakkam, Iyappanthangal, Thelliyaragaram, Porur Bypass, Porur Junction.
+2. **Coordinates** come from OpenStreetMap **station** nodes. Cite the node ID and retrieval date for each. Flag any station whose node is tagged as under construction, or that has no station node.
+3. **Wimco Nagar Depot** is included as a passenger station, through an exception to the `depot` filter in the config. The loader and import need a new setting for this. The raw file already has it (`node/9857416360`).
+4. **Vadapalani** stays one stop until the Corridor 4 section there opens. **To check:** CMRL press release 66/2026 says Yellow Line service from 11 October 2026 runs to "Corridor 4 Vadapalani Metro", so that platform appears to be open already. Confirm what "opens" refers to before this step.
+5. **Names:** `stop_name` holds the short display name. A new `official_name` field holds CMRL's official long name. Use CMRL spellings where they differ in substance: **Washermenpet, New Washermenpet, Thiruvotriyur, Thiruvottriyur Theradi, Sir Thiyagaraya College**. Keep **High Court** as the display name.
+   - This replaces the current overrides that give Thiruvottiyur and Thyagaraya College.
+   - It applies to metro only. The suburban rail station Washermanpet is not covered.
+   - `stations_input.geojson` currently calls the display field `name`; rename it to `stop_name` in this step.
+
+With 15 stations added, metro goes from 36 to 51 and the total from 1,172 to 1,187, if every station can be placed and none shares coordinates with another stop.
+
+**Run order (proposed):** compute the added stops with 5a's settings, in the same run, so results for existing stops do not change. 5b and later then use the larger stop list, and each comparison with the previous step covers the same stops. The added stops have no April score.
+
 ### Remaining phases
 
 | Step | Work | Done when |
 |---|---|---|
 | 1 | Commit and tag, `environment.yml`, `pipeline/config.py`; move data under `data/chennai/` and update the YAML paths | Config loads and validates |
-| 2 | `01_import_stations.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained) |
-| 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Gate:** you decide what to add before step 5a. |
+| 2 | `01_import_stations.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained). **Done:** 1,172 stops (1,062 bus, 36 metro, 20 MRTS, 54 suburban rail), 17 merged groups, 1 coordinate duplicate, 20 renames, 188 unnamed bus stops, 0 warnings |
+| 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Done:** 15 names missing, none extra; matched by name only. Decisions are in step 5a-plus. |
 | 3 | `pipeline/runlog.py` and its tests | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), edge NDVI sampling, `05_analyze.py` in comparison mode | About 50 fixed stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April |
+| 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
-| 8 | `06_names.py`, `07_export.py` | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
 | 11 | Add a second city using only YAML and data | No code changes needed |
@@ -592,6 +610,11 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 12 | Metro coverage | Add a step that checks metro stops against the official CMRL station list, including any stretches opened in 2026, and flags missing stations such as Shenoy Nagar. | 7, step 2b |
 | 13 | Spelling | In the names file: Parktown → Park Town; Tiruvelikeni → Thiruvallikeni; Mundakanni Amman Koil → Mundakakanni Amman Koil; Kasturiba Nagar → Kasturba Nagar; Charrjage Works → Carriage Works. | `chennai.names.csv` |
 | 14 | Baseline | `baseline/` is entirely gitignored and not committed. The git tag `baseline-chennai-2026-04` preserves the April outputs. | 7, phase 0 |
+| 15 | Station additions (2026-11-27) | Add the 4 missing Green Line and 10 Yellow Line stations after 5a, with cited OSM station nodes. | 7, step 5a-plus |
+| 16 | Wimco Nagar Depot (2026-11-27) | Include it, through an exception to the `depot` filter. | 7, step 5a-plus |
+| 17 | Vadapalani (2026-11-27) | One stop until the Corridor 4 section opens (see the note in step 5a-plus). | 7, step 5a-plus |
+| 18 | Metro display names (2026-11-27) | Short names in `stop_name`, CMRL long names in `official_name`; CMRL spellings where substantive; keep High Court. | 7, step 5a-plus |
+| 19 | Unnamed bus stops (2026-11-27) | `name:en` first, then reverse geocoding. | 7, step 8 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
