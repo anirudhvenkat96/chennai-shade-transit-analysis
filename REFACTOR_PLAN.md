@@ -345,7 +345,7 @@ Design notes:
 │   └── legacy/           # hand-cleaned GeoJSON used by old scripts, and unused CSVs
 ├── outputs/chennai/
 │   ├── web/              # city.json, stations.geojson, networks/  (tracked: Vercel needs it)
-│   ├── run/              # run.sqlite (gitignored), analysis_log.csv export
+│   ├── run/              # gitignored: run.lock, current/ (run.sqlite, networks/), archive/
 │   └── reports/          # audit, cleaning, summary
 ├── web/
 │   ├── index.template.html
@@ -441,8 +441,17 @@ The comparison run is **5a** and also keeps April's directed graph and missing =
 - Network files are named `{stop_id}.geojson`.
 
 ### 5.2 Run log: SQLite (standard library), one row per stop
+
+Built in `pipeline/runlog.py`. Each run is one folder, `outputs/{city}/run/current/`, holding `run.sqlite` and its own `networks/`. A new run moves the whole folder to `run/archive/`, so it cannot overwrite an earlier run's network files. `export` later copies published files to `web/`.
+
+- A stop that was **in progress** at an interruption is processed again from the start. A **completed** stop never is.
+- Besides changed settings, a run refuses a stop that moved, changed mode or disappeared from the input. New stops are added as pending.
+- The lock is an operating-system lock, so a killed process does not leave it held.
+- `ANALYSIS_VERSION` is part of the fingerprint. Raise it when a code change alters results.
+- `--new-run` and `--repair` will be options of `05_analyze.py` (step 4). **Pass `--new-run` only once:** repeating it when restarting an interrupted run archives the partial run and starts again.
+
 ```
-run_meta(fingerprint, config_json, created_at)
+run_meta(fingerprint, settings_json, created_at)
 stops(stop_id TEXT PRIMARY KEY, mode, lon, lat, status, attempts,
       shade_score, mean_ndvi, segments_total, segments_shaded, segments_missing,
       network_file, error, updated_at)
@@ -460,7 +469,7 @@ Rules:
 9. **One writer:** use a lock file to block two runs for the same city.
 10. **Progress:** count it from database totals. The current counter counts completed stops twice (`full_analysis.py:145, 218`).
 
-Because `run.sqlite` is gitignored, back it up with the run if you need to resume on another machine. The exported CSV is a report, not resume state.
+Because the `run/` folder is gitignored, back it up with the run if you need to resume on another machine. The exported CSV is a report, not resume state.
 
 ### 5.3 Old results (decided)
 - The April results are frozen in `baseline/chennai-2026-04/`. The new pipeline **recalculates every stop**. No old scores are imported into the run log.
@@ -557,15 +566,15 @@ Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. **Do
    - Yellow Line, opened October 2026 (10): Poonamallee Bypass, Poonamallee Bus stand, Poonamallee Government Hospital, Karayanchavadi, Kumananchavadi, Kattupakkam, Iyappanthangal, Thelliyaragaram, Porur Bypass, Porur Junction.
 2. **Coordinates** come from OpenStreetMap **station** nodes. Cite the node ID and retrieval date for each. Flag any station whose node is tagged as under construction, or that has no station node.
 3. **Wimco Nagar Depot** is included as a passenger station, through an exception to the `depot` filter in the config. The loader and import need a new setting for this. The raw file already has it (`node/9857416360`).
-4. **Vadapalani** stays one stop until the Corridor 4 section there opens. **To check:** CMRL press release 66/2026 says Yellow Line service from 11 October 2026 runs to "Corridor 4 Vadapalani Metro", so that platform appears to be open already. Confirm what "opens" refers to before this step.
+4. **Vadapalani (confirmed 2026-11-27):** the Yellow Line (Corridor 4) opened on 11 October 2026 with 11 stations from Poonamallee Bypass to Vadapalani. The stations between Porur Junction and Vadapalani are not open. Treat Vadapalani as **one interchange stop** serving the Green and Yellow lines, with a `lines` field listing both. It is the existing stop, so it adds nothing to the count.
 5. **Names:** `stop_name` holds the short display name. A new `official_name` field holds CMRL's official long name. Use CMRL spellings where they differ in substance: **Washermenpet, New Washermenpet, Thiruvotriyur, Thiruvottriyur Theradi, Sir Thiyagaraya College**. Keep **High Court** as the display name.
    - This replaces the current overrides that give Thiruvottiyur and Thyagaraya College.
    - It applies to metro only. The suburban rail station Washermanpet is not covered.
    - `stations_input.geojson` currently calls the display field `name`; rename it to `stop_name` in this step.
 
-With 15 stations added, metro goes from 36 to 51 and the total from 1,172 to 1,187, if every station can be placed and none shares coordinates with another stop.
+With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the total goes from 1,172 to 1,187, if every station can be placed and none shares coordinates with another stop.
 
-**Run order (proposed):** compute the added stops with 5a's settings, in the same run, so results for existing stops do not change. 5b and later then use the larger stop list, and each comparison with the previous step covers the same stops. The added stops have no April score.
+**Run order (confirmed 2026-11-27):** after you accept the April comparison, add the 15 stations **to the 5a run, with the same settings**, so results for existing stops do not change. 5a-plus, 5b and later runs share the larger stop list. The added stops have no April score.
 
 ### Remaining phases
 
@@ -574,7 +583,7 @@ With 15 stations added, metro goes from 36 to 51 and the total from 1,172 to 1,1
 | 1 | Commit and tag, `environment.yml`, `pipeline/config.py`; move data under `data/chennai/` and update the YAML paths | Config loads and validates |
 | 2 | `01_import_stations.py`: stable IDs, cleaning, rail rules, deduplication | 1063 bus, 36 metro, 20 MRTS, 54 suburban rail; 3 rail stations excluded (1173 before coordinate deduplication; every later difference explained). **Done:** 1,172 stops (1,062 bus, 36 metro, 20 MRTS, 54 suburban rail), 17 merged groups, 1 coordinate duplicate, 20 renames, 188 unnamed bus stops, 0 warnings |
 | 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Done:** 15 names missing, none extra; matched by name only. Decisions are in step 5a-plus. |
-| 3 | `pipeline/runlog.py` and its tests | The tests in 5.4 pass |
+| 3 | `pipeline/runlog.py` and its tests (`python -m unittest tests.test_runlog -v`). **Done:** 16 tests OK, none skipped (run on 2026-11-27). | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), edge NDVI sampling, `05_analyze.py` in comparison mode | About 50 fixed stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags |
@@ -612,9 +621,10 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 14 | Baseline | `baseline/` is entirely gitignored and not committed. The git tag `baseline-chennai-2026-04` preserves the April outputs. | 7, phase 0 |
 | 15 | Station additions (2026-11-27) | Add the 4 missing Green Line and 10 Yellow Line stations after 5a, with cited OSM station nodes. | 7, step 5a-plus |
 | 16 | Wimco Nagar Depot (2026-11-27) | Include it, through an exception to the `depot` filter. | 7, step 5a-plus |
-| 17 | Vadapalani (2026-11-27) | One stop until the Corridor 4 section opens (see the note in step 5a-plus). | 7, step 5a-plus |
+| 17 | Vadapalani (confirmed 2026-11-27) | The Yellow Line opened on 11 October 2026 (11 stations, Poonamallee Bypass to Vadapalani); the stations between Porur Junction and Vadapalani are not open. One interchange stop with a `lines` field listing Green and Yellow. Metro total after 5a-plus: 51. | 7, step 5a-plus |
 | 18 | Metro display names (2026-11-27) | Short names in `stop_name`, CMRL long names in `official_name`; CMRL spellings where substantive; keep High Court. | 7, step 5a-plus |
 | 19 | Unnamed bus stops (2026-11-27) | `name:en` first, then reverse geocoding. | 7, step 8 |
+| 20 | Timing of new stations (confirmed 2026-11-27) | Add the 15 stations to the 5a run, with the same settings, after the April comparison is accepted. 5a-plus, 5b and later share the larger stop list. | 7, step 5a-plus |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
