@@ -1,0 +1,61 @@
+stop_id,reading,flag,suggestion,settled_name,settled_reasons
+bus-n10291068729,,likely typo,Thirumangalam,,
+bus-n10893145245,,"possible typo; I am not certain, so check it",Moolakothalam,,
+bus-n11228615338,,,,"Near Ottiambakkam Road, Sithalapakkam",generic English name ignored (Bus Stop)
+bus-n11953087586,,likely typo,Madhavaram Roundtana,,
+bus-n11953087587,,likely typo,Madhavaram Roundtana,,
+bus-n11953087588,,likely typo,Kathirvedu Bypass,,
+bus-n12167706507,,,,Near Anna Nagar,no road name in the lookup; area only
+bus-n1453592060,,"possible typo (arisi means rice); I am not certain, so check it",Arisi Mandi,,
+bus-n1676252666,,,,"Near North Usman Road, Kodambakkam","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n2376817233,,likely typo,Kumaran Kundram,,
+bus-n2489157878,,,,Near Royapuram,no road name in the lookup; area only
+bus-n2495414567,Pesin Bridge,"different meaning: the English tag adds 'Railway Station', which the Tamil does not say",Basin Bridge,,
+bus-n2587520213,,,,Adyar Depot,English name tag differs (Adyar Depot Bus Stand)
+bus-n3016141194,,likely typo,Christ King Convent,,
+bus-n319473140,Paandhiyan Saalai (lookup result),the road's usual English name is Pantheon Road,Near Pantheon Road,,
+bus-n3215416374,,likely typo,Adyar Signal,,
+bus-n3216991543,,likely typo,Income Tax Office,,
+bus-n3217004939,,,,Adyar Depot,English name tag differs (Adyar Depot Bus Stand)
+bus-n3247421163,,,,Vettuvankeni,English name tag differs (Neelankarai)
+bus-n3262996627,,,,Gandhinagar,English name tag differs (Adyar Bus Stand)
+bus-n3263015762,,,,Halcyon Technologies,English name tag differs (T.Nagar)
+bus-n3264827350,Kaattuppaakkam,,,Kattupakkam,"one local name has several English spellings (Kaatupakkam, Kattupakkam)"
+bus-n3264828694,Ayyappanthaangal,likely typo: the Tamil has a double p,Ayyappanthangal,,
+bus-n3264883515,Chinna Malai Little Mount Metro,"the English tag drops 'Metro', which the current name has",Little Mount Metro,,
+bus-n360807238,,,,Near Teynampet,no road name in the lookup; area only
+bus-n370969649,Kaattuppaakkam,likely typo in the English tag,Kattupakkam,,
+bus-n370969652,,,,"Near Mount - Poonamallee - Avadi Road, Valasaravakkam","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n370969655,Ayyappanthaangal,likely typo: the Tamil has a double p,Ayyappanthangal,,
+bus-n370969664,Porur,,,Porur,English name borrowed from another stop with the same local name
+bus-n370969668,,,,"Near Mount - Poonamallee - Avadi Road, Valasaravakkam","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n370969686,,,,"Near Mount - Poonamallee - Avadi Road, Valasaravakkam","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n370969689,,,,Near Valasaravakkam,no road name in the lookup; area only
+bus-n410293823,,,,"Near North Usman Road, Kodambakkam","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n410293824,,,,"Near North Usman Road, Teynampet","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n410613378,,,,"Near RK Mutt Road, Teynampet","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n418116041,,,,"Near RK Mutt Road, Adyar","locality is an administrative zone, which may be wider than the neighbourhood"
+bus-n4402620433,Sozhinganallur,spelt unlike the other Sholinganallur stops,Sholinganallur,,
+bus-n4411849791,,likely typo,Jayanthi Theatre,,
+bus-n4411855089,,,,"Near Mount - Poonamallee - Avadi Road, Manapakkam",generic English name ignored (Main Road)
+bus-n4666745989,Kavul Bajaar,"different meaning: the Tamil says Kavul Bazaar, the English tag says Pizhichalur Police Booth",Cowl Bazaar,,
+bus-n4758897023,,likely typo,Gnayuru Outer Ring Road,,
+bus-n4758901321,,abbreviation; 'Hd' as High is my guess,Sothupakkam High Road,,
+bus-n5258976322,,,,Near Agaramthen - Kovilanchery Road,generic English name ignored (Bus stop)
+bus-n5259058521,Sadaiyappar Kovil,the English tag says Sadaiyappan; the Tamil says Sadaiyappar,Sadaiyappar Temple,,
+bus-n5259141322,,likely typo,Ambedkar Nagar,,
+bus-n5338612406,,,,Anna Nagar Roundtana,English name tag differs (Anna Nagar Roundabout)
+bus-n5338614518,,,,Ayyappan Kovil,English name tag differs (Ayyappan Temple)
+bus-n5338616524,,,,Ayyappan Kovil,English name tag differs (Ayyappan Temple)
+bus-n5356742026,Aayiram Vilakku,,,,
+bus-n5631301421,,,,Adyar,English name tag differs (Adyar Bus Stand)
+bus-n6031412486,"Arasu Pokkuvarathu Kazhagam Vizhuppuram, Kanchipuram Mandalam, Thaambaram Perundhu Nilaiyam","typos in the English tag, which also drops 'Government' (arasu). 'Tambaram Bus Station' would be a short alternative","Government Transport Corporation Villupuram, Kanchipuram Zone, Tambaram Bus Station",,
+bus-n675752169,,,,Near Perambur,no road name in the lookup; area only
+bus-n7169419214,,likely typo,St Thomas Hospital,,
+bus-n8976358611,,likely typo,Britannia Bus Stop,,
+bus-n9331603402,,likely typo,Anakaputhur Ambedkar Silai,,
+bus-n9370309976,,likely typo,Mogappair Junction,,
+bus-n9402032624,,likely typo,Gowrivakkam,,
+bus-n9514055804,,,,Near Pazhavanthangal,no road name in the lookup; area only
+bus-n9894539902,,,,Anna Nagar Roundtana,English name tag differs (Anna Nagar Roundabout)
+rail-g164189d95e,,likely typo,Minjur,,

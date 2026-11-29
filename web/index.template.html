@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__PAGE_TITLE__</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f0ede8;
+      overflow: hidden;
+    }
+
+    #map { position: absolute; inset: 0; }
+
+    /* ── Shared panel style ───────────────────────────────────── */
+    .panel {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.08);
+      padding: 14px 16px;
+      z-index: 10;
+    }
+
+    /* ── Title panel — top left ───────────────────────────────── */
+    #title-panel {
+      top: 16px;
+      left: 16px;
+      max-width: 310px;
+      max-height: calc(100vh - 250px);
+      min-height: 90px;
+      overflow-y: auto;
+    }
+
+    #title-panel h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: -0.2px;
+      line-height: 1.3;
+    }
+
+    #title-panel p {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* ── Legend panel — bottom left ──────────────────────────── */
+    #legend-panel {
+      bottom: 36px;
+      left: 16px;
+      min-width: 200px;
+    }
+
+    #legend-panel .legend-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    .gradient-bar {
+      height: 10px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+
+    .gradient-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #888;
+    }
+
+    .legend-divider {
+      border: none;
+      border-top: 1px solid #ebebeb;
+      margin: 10px 0;
+    }
+
+    .transit-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px 3px 7px;
+      border-radius: 20px;
+      color: #fff;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+    }
+
+    /* ── Street line key ─────────────────────────────────────── */
+    .line-key {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 10px;
+      color: #666;
+      margin-top: 9px;
+    }
+
+    .line-key span::before {
+      content: '';
+      display: inline-block;
+      width: 14px;
+      height: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+      background: var(--line);
+    }
+
+    #legend-panel { max-width: 280px; }
+
+    /* ── City summary and method ─────────────────────────────── */
+    #title-panel details {
+      margin-top: 10px;
+      border-top: 1px solid #ebebeb;
+      padding-top: 8px;
+    }
+
+    #title-panel summary {
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+    }
+
+    .stat-headline { display: flex; align-items: baseline; gap: 7px; margin-top: 7px; }
+    .stat-number { font-size: 22px; font-weight: 800; color: #1a1a1a; }
+    .stat-note { font-size: 11px; color: #777; line-height: 1.45; }
+
+    .stat-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; color: #444; }
+    .stat-table td { padding: 2px 0; vertical-align: top; }
+    .stat-table td.num { text-align: right; white-space: nowrap; padding-left: 8px; font-weight: 700; }
+    .stat-table td.count { text-align: right; white-space: nowrap; color: #999; padding-left: 8px; }
+
+    .stat-heading {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-top: 9px;
+    }
+
+    #headline { margin-top: 8px; }
+
+    #method-body p, #method-body li { font-size: 11px; color: #555; line-height: 1.5; margin-top: 6px; }
+    #method-body ul { padding-left: 15px; }
+
+    /* ── Info panel — top right ───────────────────────────────── */
+    #info-panel {
+      top: 16px;
+      right: 16px;
+      width: 230px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    #info-panel.visible { opacity: 1; }
+
+    #info-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    #info-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      line-height: 1.3;
+      flex: 1;
+    }
+
+    #info-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .info-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 3px;
+    }
+
+    #info-score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    #info-score {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    #info-ndvi {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .info-bar-track {
+      height: 7px;
+      background: #f0f0f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    #info-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease, background 0.4s ease;
+    }
+
+    #info-desc {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    #info-meaning, .popup-meaning {
+      font-size: 11px;
+      color: #444;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    #info-lines, .popup-lines { font-size: 11px; color: #666; margin-bottom: 8px; }
+
+    .caveat {
+      font-size: 11px;
+      color: #8a5300;
+      background: #fff4dc;
+      border-radius: 6px;
+      padding: 5px 8px;
+      line-height: 1.4;
+      margin: 0 0 8px;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* ── Mapbox popup overrides ───────────────────────────────── */
+    .mapboxgl-popup-content {
+      padding: 14px 16px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      min-width: 185px;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mapboxgl-popup-tip { display: none; }
+
+    .popup-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 7px;
+      line-height: 1.3;
+    }
+
+    .popup-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 20px;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .popup-score-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 3px;
+    }
+
+    .popup-score-value {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .popup-bar-track {
+      background: #f0f0f0;
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+      margin-bottom: 9px;
+    }
+
+    .popup-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .popup-hint {
+      font-size: 10px;
+      color: #aaa;
+      font-style: italic;
+    }
+
+    /* ── Cluster label ───────────────────────────────────────── */
+    .cluster-tooltip {
+      pointer-events: none;
+    }
+
+    /* ── Zoom hint ────────────────────────────────────────────── */
+    #zoom-hint {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    #zoom-hint.visible { opacity: 1; }
+
+    /* Where height or width is short, an opened summary may use the whole height. */
+    @media (max-width: 700px), (max-height: 560px) {
+      #title-panel:has(details[open]) { max-height: calc(100vh - 32px); z-index: 15; }
+    }
+
+    /* ── Narrow screens ──────────────────────────────────────── */
+    @media (max-width: 700px) {
+      #title-panel { right: 16px; max-width: none; }
+
+      /* The stop's details are a sheet along the bottom, clear of the title. */
+      #info-panel {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 55vh;
+        overflow-y: auto;
+        border-radius: 14px 14px 0 0;
+        z-index: 20;
+      }
+
+      /* While a stop is selected the title panel stays short. */
+      body.stop-selected #title-panel details { display: none; }
+
+      #zoom-hint { z-index: 30; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <!-- Title, city summary and method -->
+  <div class="panel" id="title-panel">
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+    <div id="headline"></div>
+    <details id="details-panel">
+      <summary>Averages, rankings and method</summary>
+      <div id="stats-body"></div>
+      <div class="stat-heading">Method</div>
+      <div id="method-body"></div>
+    </details>
+  </div>
+
+  <!-- Legend -->
+  <div class="panel" id="legend-panel">
+    <div class="legend-title">Shade Score</div>
+    <div class="gradient-bar" id="gradient-bar"></div>
+    <div class="gradient-labels">
+      <span>0%</span>
+      <span>25%</span>
+      <span>50%</span>
+      <span>75%</span>
+      <span>100%</span>
+    </div>
+    <hr class="legend-divider">
+    <div class="transit-badges" id="mode-badges"></div>
+    <div class="line-key" id="line-key"></div>
+  </div>
+
+  <!-- Info panel -->
+  <div class="panel" id="info-panel">
+    <div id="info-header">
+      <div id="info-name">—</div>
+      <div id="info-badge"></div>
+    </div>
+    <div id="info-lines" hidden></div>
+    <div class="info-label">Shade Score</div>
+    <div id="info-score-row">
+      <span id="info-score">—</span>
+      <span id="info-ndvi"></span>
+    </div>
+    <div class="info-bar-track">
+      <div id="info-bar-fill" style="width:0%"></div>
+    </div>
+    <div id="info-meaning"></div>
+    <div class="caveat" id="info-caveat" hidden></div>
+    <div id="info-desc">Hover a station to explore</div>
+  </div>
+
+  <!-- Zoom hint -->
+  <div id="zoom-hint">Zoom in past level 12 to see street networks</div>
+
+  <script>
+    mapboxgl.accessToken = 'YOUR_MAPBOX_TOKEN';
+    const CITY = '__CITY__';
+    const DATA = `data/${CITY}`;
+
+    // The shade colours, defined once: a score below a limit gets its colour.
+    const SHADE_STEPS = [[15, '#cc3300'], [30, '#e87020'], [50, '#f0b429'], [70, '#78b56a']];
+    const SHADE_TOP = '#2d7a3a';
+    const NO_DATA = '#8c8c8c';
+    const STREET_SHADED = SHADE_TOP;
+    const STREET_UNSHADED = SHADE_STEPS[0][1];
+    const CAVEAT = 'limited walkable network nearby, score less reliable';
+
+    let summary = null;
+    let modes = {};
+    let map = null;
+    let popup = null;
+    let networkMinZoom = 12;
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function hasScore(score) {
+      return score !== null && score !== undefined;
+    }
+
+    function shadeColor(score) {
+      if (!hasScore(score)) return NO_DATA;
+      const step = SHADE_STEPS.find(([limit]) => score < limit);
+      return step ? step[1] : SHADE_TOP;
+    }
+
+    // The same colours as a Mapbox expression. A value below 0 means no score.
+    function shadeExpression(value) {
+      const steps = ['step', value, NO_DATA, 0, SHADE_STEPS[0][1]];
+      SHADE_STEPS.forEach(([limit], i) => {
+        steps.push(limit, i + 1 < SHADE_STEPS.length ? SHADE_STEPS[i + 1][1] : SHADE_TOP);
+      });
+      return steps;
+    }
+
+    // Names come from OpenStreetMap, so they are never trusted as HTML.
+    function escapeHTML(text) {
+      return String(text).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function percent(score) {
+      return hasScore(score) ? `${Number(score).toFixed(1)}%` : '—';
+    }
+
+    function modeOf(type) {
+      return modes[type] || { label: type, color: NO_DATA };
+    }
+
+    // Mapbox hands back a hovered point's list properties as JSON text.
+    function linesText(lines) {
+      const list = typeof lines === 'string' ? JSON.parse(lines) : lines;
+      if (!list || !list.length) return '';
+      return `${list.join(' and ')} ${list.length > 1 ? 'lines' : 'line'}`;
+    }
+
+    function meaning(score) {
+      const distance = `${summary.walk_distance_m}m`;
+      return hasScore(score)
+        ? `${percent(score)} of walkable street length within a ${distance} walk is shaded`
+        : `No street within a ${distance} walk could be scored`;
+    }
+
+    function streetCount(count) {
+      return `${count} scored ${count === 1 ? 'street' : 'streets'}`;
+    }
+
+    // ── Panels filled from the summary ─────────────────────────────────────
+    function fillTitle() {
+      document.getElementById('title').textContent = summary.map.title;
+      document.getElementById('subtitle').textContent = summary.map.subtitle;
+    }
+
+    function fillLegend() {
+      const colours = [...SHADE_STEPS.map(([, colour]) => colour), SHADE_TOP];
+      document.getElementById('gradient-bar').style.background =
+        `linear-gradient(to right, ${colours.join(', ')})`;
+      document.getElementById('mode-badges').innerHTML = summary.modes.map(mode =>
+        `<div class="badge" style="background:${escapeHTML(mode.color)}"><div class="badge-dot"></div>${
+          escapeHTML(mode.label)}</div>`).join('');
+      document.getElementById('line-key').innerHTML = [
+        [STREET_SHADED, 'shaded street'], [STREET_UNSHADED, 'not shaded'], [NO_DATA, 'no data'],
+      ].map(([colour, label]) => `<span style="--line:${colour}">${label}</span>`).join('');
+    }
+
+    function rankingTable(ranking) {
+      const rows = ranking.stops.map(stop => `<tr><td>${escapeHTML(stop.stop_name)}
+        <span class="stat-note">${escapeHTML(modeOf(stop.transit_type).label)}</span></td>
+        <td class="num">${percent(stop.shade_score)}</td></tr>`).join('');
+      if (!ranking.stops.length) return '';
+      const last = ranking.stops[ranking.stops.length - 1].shade_score;
+      const listed = ranking.stops.filter(stop => stop.shade_score === last).length;
+      const tie = ranking.stops_at_last_score > listed
+        ? `<div class="stat-note">${ranking.stops_at_last_score} stops share ${percent(last)}.</div>` : '';
+      return `<table class="stat-table">${rows}</table>${tie}`;
+    }
+
+    function fillStats() {
+      const n = value => Number(value).toLocaleString('en-US');
+      const byMode = summary.modes.map(mode => `<tr><td>${escapeHTML(mode.label)}</td>
+        <td class="count">${n(mode.stops)} stops</td>
+        <td class="num">${percent(mode.mean_score)}</td></tr>`).join('');
+      // Always shown. The rest waits for a click.
+      document.getElementById('headline').innerHTML = `
+        <div class="stat-headline"><span class="stat-number">${percent(summary.mean_score)}</span>
+          <span class="stat-note">mean shade score · ${n(summary.stops)} stops</span></div>`;
+      document.getElementById('stats-body').innerHTML = `
+        <div class="stat-note" style="margin-top:7px">The mean covers ${n(summary.counted)} of ${n(summary.stops)} stops.
+          ${n(summary.held_out)} with limited walkable network nearby are left out of
+          averages and rankings.</div>
+        <table class="stat-table">${byMode}</table>
+        <div class="stat-heading">Shadiest stops</div>${rankingTable(summary.shadiest)}
+        <div class="stat-heading">Least shaded stops</div>${rankingTable(summary.least_shaded)}`;
+    }
+
+    function fillMethod() {
+      const method = summary.method;
+      document.getElementById('method-body').innerHTML = `
+        <p><strong>${escapeHTML(method.summary)}.</strong></p>
+        <ul>${method.points.map(point => `<li>${escapeHTML(point)}</li>`).join('')}</ul>
+        <p>${escapeHTML(method.credits)}</p>`;
+    }
+
+    // ── State ──────────────────────────────────────────────────────────────
+    const networkCache  = {};
+    let activeKey       = null;
+    let fadeTimeout     = null;
+
+    // ── Network helpers ────────────────────────────────────────────────────
+    async function fetchNetwork(stopId) {
+      if (networkCache[stopId]) return networkCache[stopId];
+      const res = await fetch(`${DATA}/networks/${encodeURIComponent(stopId)}.geojson`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      networkCache[stopId] = data;
+      return data;
+    }
+
+    function removeNetworkLayer(immediate = false) {
+      clearTimeout(fadeTimeout);
+      if (immediate) {
+        if (map.getLayer('network-lines')) map.removeLayer('network-lines');
+        if (map.getSource('network-src'))  map.removeSource('network-src');
+        return;
+      }
+      if (map.getLayer('network-lines')) {
+        map.setPaintProperty('network-lines', 'line-opacity', 0);
+        fadeTimeout = setTimeout(() => {
+          if (map.getLayer('network-lines')) map.removeLayer('network-lines');
+          if (map.getSource('network-src'))  map.removeSource('network-src');
+        }, 350);
+      }
+    }
+
+    async function showNetworkForFeature(feature) {
+      if (map.getZoom() < networkMinZoom) {
+        document.getElementById('zoom-hint').classList.add('visible');
+        setTimeout(() => document.getElementById('zoom-hint').classList.remove('visible'), 2500);
+        return;
+      }
+
+      const key = feature.properties.stop_id;
+      if (activeKey === key) return;
+      activeKey = key;
+
+      // Remove existing immediately before adding new
+      clearTimeout(fadeTimeout);
+      if (map.getLayer('network-lines')) map.removeLayer('network-lines');
+      if (map.getSource('network-src'))  map.removeSource('network-src');
+
+      try {
+        const data = await fetchNetwork(key);
+        if (activeKey !== key) return; // hovered away during fetch
+
+        map.addSource('network-src', { type: 'geojson', data });
+
+        map.addLayer({
+          id: 'network-lines',
+          type: 'line',
+          source: 'network-src',
+          paint: {
+            // s: 1 shaded, 0 not shaded, null no NDVI
+            'line-color': ['match', ['coalesce', ['get', 's'], -1],
+              1, STREET_SHADED, 0, STREET_UNSHADED, NO_DATA],
+            'line-width': 3,
+            'line-opacity': 0,
+            'line-opacity-transition': { duration: 300, delay: 0 },
+          },
+        }, 'clusters'); // insert beneath cluster and station layers
+
+        // Trigger fade-in on next frame
+        requestAnimationFrame(() => {
+          if (map.getLayer('network-lines')) {
+            map.setPaintProperty('network-lines', 'line-opacity', 1);
+          }
+        });
+
+      } catch (err) {
+        console.warn('Network load failed:', err);
+        if (activeKey === key) {
+          activeKey = null;
+          document.getElementById('info-desc').textContent = 'Street network could not be loaded';
+        }
+      }
+    }
+
+    // ── Info panel ─────────────────────────────────────────────────────────
+    function updateInfoPanel(props) {
+      const { stop_name, transit_type, shade_score, mean_ndvi, scored_segments, held_out } = props;
+      const scolor = shadeColor(shade_score);
+      const mode   = modeOf(transit_type);
+      const lines  = linesText(props.lines);
+      const byId   = id => document.getElementById(id);
+
+      byId('info-name').textContent  = stop_name;
+      byId('info-badge').textContent = mode.label;
+      byId('info-badge').style.background = mode.color;
+      byId('info-lines').textContent = lines;
+      byId('info-lines').hidden = !lines;
+      byId('info-score').textContent = percent(shade_score);
+      byId('info-score').style.color = scolor;
+      byId('info-bar-fill').style.width      = `${hasScore(shade_score) ? shade_score : 0}%`;
+      byId('info-bar-fill').style.background = scolor;
+      byId('info-ndvi').textContent =
+        mean_ndvi != null ? `NDVI ${Number(mean_ndvi).toFixed(3)}` : '';
+      byId('info-meaning').textContent = meaning(shade_score);
+      byId('info-caveat').textContent = CAVEAT;
+      byId('info-caveat').hidden = !held_out;
+      byId('info-desc').textContent = streetCount(scored_segments);
+
+      byId('info-panel').classList.add('visible');
+      document.body.classList.add('stop-selected');
+    }
+
+    function clearInfoPanel() {
+      document.getElementById('info-panel').classList.remove('visible');
+      document.body.classList.remove('stop-selected');
+    }
+
+    // ── Popup builder ──────────────────────────────────────────────────────
+    function buildPopupHTML(props) {
+      const { stop_name, transit_type, shade_score, scored_segments, held_out } = props;
+      const scolor = shadeColor(shade_score);
+      const mode   = modeOf(transit_type);
+      const lines  = linesText(props.lines);
+
+      return `
+        <div class="popup-name">${escapeHTML(stop_name)}</div>
+        <span class="popup-badge" style="background:${escapeHTML(mode.color)}">${escapeHTML(mode.label)}</span>
+        ${lines ? `<div class="popup-lines">${escapeHTML(lines)}</div>` : ''}
+        <div class="popup-score-label">Shade Score</div>
+        <div class="popup-score-value" style="color:${scolor}">${percent(shade_score)}</div>
+        <div class="popup-bar-track">
+          <div class="popup-bar-fill" style="width:${hasScore(shade_score) ? Number(shade_score) : 0}%;background:${scolor}"></div>
+        </div>
+        <div class="popup-meaning">${escapeHTML(meaning(shade_score))}</div>
+        <div class="popup-meaning">${escapeHTML(streetCount(Number(scored_segments)))}</div>
+        ${held_out ? `<div class="caveat">${CAVEAT}</div>` : ''}
+        <div class="popup-hint">hover to see walking network</div>
+      `;
+    }
+
+    // ── Map layers ─────────────────────────────────────────────────────────
+    function addLayers() {
+
+      // ── Station source (clustering enabled below zoom 13) ───────────────
+      map.addSource('stations', {
+        type: 'geojson',
+        data: `${DATA}/stations.geojson`,
+        cluster: true,
+        clusterMaxZoom: 12,   // clusters dissolve at zoom 13+
+        clusterRadius: 50,
+        // Held-out and unscored stops are left out of a cluster's mean.
+        clusterProperties: {
+          'shade_sum': ['+', ['case', ['any', ['get', 'held_out'],
+            ['==', ['typeof', ['get', 'shade_score']], 'null']], 0,
+            ['coalesce', ['get', 'shade_score'], 0]]],
+          'shade_count': ['+', ['case', ['any', ['get', 'held_out'],
+            ['==', ['typeof', ['get', 'shade_score']], 'null']], 0, 1]],
+        },
+      });
+
+      // ── Cluster circles ──────────────────────────────────────────────────
+      map.addLayer({
+        id: 'clusters',
+        type: 'circle',
+        source: 'stations',
+        filter: ['has', 'point_count'],
+        paint: {
+          // radius scales with number of stops inside
+          'circle-radius': [
+            'step', ['get', 'point_count'],
+            18,  10,
+            24,  50,
+            30, 200,
+            38,
+          ],
+          // colour = mean shade score of the counted stops (grey if none)
+          'circle-color': shadeExpression(
+            ['case', ['>', ['get', 'shade_count'], 0],
+              ['/', ['get', 'shade_sum'], ['max', ['get', 'shade_count'], 1]], -1]),
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#ffffff',
+          'circle-opacity': 0.88,
+        },
+      });
+
+      // ── Cluster stop-count label ─────────────────────────────────────────
+      map.addLayer({
+        id: 'cluster-count',
+        type: 'symbol',
+        source: 'stations',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': '{point_count_abbreviated}',
+          'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+          'text-size': 13,
+          'text-allow-overlap': true,
+        },
+        paint: {
+          'text-color': '#ffffff',
+        },
+      });
+
+      // ── Individual stop dots (unclustered only) ──────────────────────────
+      map.addLayer({
+        id: 'stations-layer',
+        type: 'circle',
+        source: 'stations',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-radius': [
+            'interpolate', ['linear'], ['zoom'],
+            10, 6,
+            14, 10,
+          ],
+          'circle-color': shadeExpression(['coalesce', ['get', 'shade_score'], -1]),
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      // ── Click cluster → zoom in to expand ───────────────────────────────
+      map.on('click', 'clusters', async (e) => {
+        const features  = map.queryRenderedFeatures(e.point, { layers: ['clusters'] });
+        if (!features.length) return;
+        const clusterId = features[0].properties.cluster_id;
+        try {
+          const zoom = await map.getSource('stations').getClusterExpansionZoom(clusterId);
+          map.easeTo({ center: features[0].geometry.coordinates, zoom });
+        } catch (err) {
+          console.warn('Cluster expand failed:', err);
+        }
+      });
+
+      map.on('mouseenter', 'clusters', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'clusters', () => {
+        map.getCanvas().style.cursor = '';
+      });
+
+      // ── Hover individual stop: show popup + network ──────────────────────
+      map.on('mouseenter', 'stations-layer', async (e) => {
+        map.getCanvas().style.cursor = 'pointer';
+        const feature = e.features[0];
+        const coords  = feature.geometry.coordinates.slice();
+
+        popup
+          .setLngLat(coords)
+          .setHTML(buildPopupHTML(feature.properties))
+          .addTo(map);
+
+        updateInfoPanel(feature.properties);
+
+        await showNetworkForFeature(feature);
+      });
+
+      map.on('mouseleave', 'stations-layer', () => {
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+        activeKey = null;
+        clearInfoPanel();
+        removeNetworkLayer();
+      });
+    }
+
+    // ── Start ──────────────────────────────────────────────────────────────
+    function startMap() {
+      map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/light-v11',
+        center: summary.map.center,
+        zoom: summary.map.zoom,
+        pitchWithRotate: false,
+      });
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+      popup = new mapboxgl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: [0, -4],
+        maxWidth: '240px',
+      });
+      map.on('load', addLayers);
+
+      // ── Handle zoom changes ──────────────────────────────────────────────
+      map.on('zoom', () => {
+        if (map.getZoom() < networkMinZoom && map.getLayer('network-lines')) {
+          removeNetworkLayer(true);
+          activeKey = null;
+        }
+      });
+    }
+
+    async function start() {
+      const res = await fetch(`${DATA}/summary.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      summary = await res.json();
+      modes = Object.fromEntries(summary.modes.map(mode => [mode.id, mode]));
+      networkMinZoom = summary.map.network_min_zoom;
+      document.getElementById('zoom-hint').textContent =
+        `Zoom in past level ${networkMinZoom} to see street networks`;
+      fillTitle();
+      fillLegend();
+      fillStats();
+      fillMethod();
+      startMap();
+    }
+
+    start().catch(err => {
+      console.error(err);
+      document.getElementById('title').textContent = 'The map data could not be loaded';
+    });
+  </script>
+</body>
+</html>
