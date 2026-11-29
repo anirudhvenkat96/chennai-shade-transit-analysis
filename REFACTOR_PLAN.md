@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, run 5a accepted, 5a-plus complete, and 5b prepared but not yet run (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -661,20 +661,36 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 - **Caveat:** Yellow Line scores use January 2026 streets and 2023 NDVI, both from before these stations opened (11 October 2026). Later changes around them are not reflected.
 - These are 5a-method scores (April's method). Steps 5b, 6 and 7 change the method.
 
-### Step 5b: prepared 2026-11-29, not yet run
+### Step 5b: accepted 2026-11-29
+
+#### Result
+
+Report: `outputs/chennai/comparison/5b_vs_5a.md`, comparing the 5b run with 5a (with 5a-plus), archived as `run/archive/20261127125525-5c36e31c`. 5b completed all 1,179 stops with 0 failed.
+
+| Measure (stops scored in both runs) | 5a | 5b |
+|---|---|---|
+| Stops compared | 1,179 | 1,179 |
+| Stops with the same score (largest difference 0.00) | | 1,179 |
+| Mean score | 27.26% | 27.26% |
+| Segments (summed over stops) | 780,470 | 390,235 |
+| Distinct streets (summed over stops) | 390,235 | 390,235 |
+
+- No street is in only one of the runs, and no shared street differs in NDVI or shaded status.
+- No segment in either run lacks NDVI, so the missing-segment rule changed nothing.
+- The 8 IITM stops were removed, as intended.
+
+**April's segment counts were doubled; its percentages were correct in that respect.** April used the directed graph. Checked on 2026-11-29 in April's 1,173 saved network files: all 387,916 streets (counted per file) are saved exactly twice (775,832 segments), and the two copies never differ in NDVI or shaded status. Counting each street once changes no file's percentage. The "N of M street segments" counts, which the live map still shows, are therefore twice the number of streets. This says nothing about April's other flaws, such as the square study area and disconnected fragments.
+
+#### Design
 
 - **Changes from 5a:** `walk.undirected: true` and `walk.missing_segment: exclude`. April's `bbox` method and segment weighting are unchanged. The stop list drops the 8 IITM stops (1,179 stops).
 - **Undirected:** `ox.convert.to_undirected` on each stop's local graph (`pipeline/shade.py`). Tests with made-up streets cover two-way streets, loops and parallel streets with different geometry (`tests/test_shade.py`).
 - **Exclude:** a segment without NDVI is left out of the score and the mean. `segments_total` still counts every segment, and `segments_missing` those left out. If none has a value, the score and mean are empty. In the network file such a segment has a null `mean_ndvi` and is grey (`#8c8c8c`); the colour is provisional until step 9.
 - **`ANALYSIS_VERSION` is unchanged:** the two settings are part of the run's fingerprint, and the 5a settings still give April's method.
 - **Comparison:** `06_compare.py --against <run folder>` matches by `stop_id`, lists removed, added and unscored stops separately, and checks whether both runs used the same streets with the same NDVI. It has no pass rule.
-- **The 5a run** (with 5a-plus) moves to `outputs/chennai/run/archive/20261127125525-5c36e31c/` when 5b starts with `--new-run`.
+- **The 5a run** (with 5a-plus) moved to `outputs/chennai/run/archive/20261127125525-5c36e31c/` when 5b started with `--new-run`.
 
-**What to expect (from the saved 5a files, 1,183 stops):** every street is saved as exactly 2 segments (390,367 streets), the 2 copies never differ in NDVI, and no segment lacks NDVI. So if each street is kept exactly once, 5b should give **every compared stop the same score as 5a, with half the segments**, and the missing-segment rule should have no effect. A different score, or a street in only one run, should be explained before 5b is accepted.
-
-**Not verified before the run:**
-- The undirected conversion on the real walk network. A geometry-only check of all 1,179 stops was stopped on 2026-11-29 because the computer was critically low on memory, and gave no result. The 5b comparison covers the same question.
-- The April comparison after these script changes, on real data (stopped for the same reason). The run-to-run comparison did run on real saved results: the current run against the 5a backup gave 1,168 matched stops with the same score, no differing streets and 15 added stops.
+**Run folders:** the archive also holds `20261129073450-5ae9e28b`, an earlier complete 5b run (13:04 to 14:12 IST on 2026-11-29). It was archived when a run with the same settings started at 16:18. Its settings, its 1,179 result rows (ignoring `updated_at`) and its 1,179 network files are identical to the current run's.
 
 ### Remaining phases
 
@@ -687,7 +703,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 4 | `04_network.py` (single download), `network.py`, `shade.py`, `05_analyze.py` with April's method only (other method settings are refused). Test stops: `cities/chennai.test_stops.csv` (50). A test with `--stops` runs in its own folder, `run/test-{file}/`. **Done (2026-11-27):** the first Overpass download failed, so retries and a PBF source were added. On the January 2026 PBF network, 50 stops completed with 0 failed, and resume worked (10 skipped, 40 processed). `pipeline/06_compare.py` compares a run with April: 49 matched, mean absolute difference 0.09 points, all within 2; Puzhuthivakkam has no April score. Its number is the same as the planned `06_names.py` (step 8). | The 50 stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; imported and run (1,183 complete, 4 failed, of 1,187) |
-| 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
+| 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
 | 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
@@ -730,6 +746,7 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 23 | Disconnected fragments (2026-11-29) | Fix in step 6: start from the stop's nearest walk node; report the distances to the start node and to the nearest scored street; flag either over 100 m. | 4.3 |
 | 24 | Live map (2026-11-29) | It shows April's results, including the misleading scores from this flaw, until step 9. | 7 |
 | 25 | 5a-plus stations (2026-11-29) | All 15 approved, with outline centres for the four Green Line stations; Vadapalani one stop with lines Green and Yellow; "Bus Stand". The 10 Yellow Line stations are newer in OSM than the January extract, so their scores use January streets and 2023 NDVI. | 7, step 5a-plus |
+| 26 | 5b (2026-11-29) | Accepted. April's percentages were unaffected by the doubled directed segments; its segment counts were doubled. | 7, step 5b |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

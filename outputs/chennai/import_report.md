@@ -4,11 +4,11 @@
 
 | Mode | Stops | Renamed | Unnamed |
 | --- | --- | --- | --- |
-| bus | 1062 | 0 | 188 |
+| bus | 1054 | 0 | 180 |
 | metro | 51 | 17 | 0 |
 | mrts | 20 | 4 | 0 |
 | suburban_rail | 54 | 1 | 0 |
-| **total** | 1187 | 22 | 188 |
+| **total** | 1179 | 22 | 180 |
 
 ## Warnings
 
@@ -122,6 +122,21 @@ For `exclude`, the result is the ID the stop would have had.
 | rail | exclude | THILAI GANGA NAGAR | rail-g2a8b70190e | Excluded by decision |
 | rail | add | Puzhuthivakkam | mrts | MRTS extension open since March 2026 |
 
+## Excluded stops
+
+Listed in `exclude_stops` in the config and removed last, so the steps per source above still include them.
+
+| Mode | ID | Name | Lon | Lat | Reason |
+| --- | --- | --- | --- | --- | --- |
+| bus | bus-n4384940991 | (unnamed) | 80.2391518 | 12.9985806 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384940992 | (unnamed) | 80.2394049 | 12.9991260 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384979890 | (unnamed) | 80.2359191 | 12.9960586 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384980791 | (unnamed) | 80.2337735 | 12.9920732 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384985391 | (unnamed) | 80.2336686 | 12.9921946 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384995091 | (unnamed) | 80.2362203 | 12.9961354 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384996591 | (unnamed) | 80.2343355 | 12.9939545 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4385029489 | (unnamed) | 80.2347372 | 12.9941561 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+
 ## Flagged stations
 
 | ID | Station | OSM object | Lon | Lat | Flag |
@@ -166,7 +181,7 @@ For `exclude`, the result is the ID the stop would have had.
 
 ## Unnamed stops
 
-188 stops have no name. 37 of them have a `name:en` tag. The import leaves `stop_name` empty; naming is a later step.
+180 stops have no name. 29 of them have a `name:en` tag. The import leaves `stop_name` empty; naming is a later step.
 
 | Mode | ID | Lon | Lat | name:en |
 | --- | --- | --- | --- | --- |
@@ -253,17 +268,9 @@ For `exclude`, the result is the ID the stop would have had.
 | bus | bus-n4221545249 | 80.196009 | 13.001675 |  |
 | bus | bus-n4221545250 | 80.196085 | 13.001732 |  |
 | bus | bus-n4221545251 | 80.196162 | 13.001783 |  |
-| bus | bus-n4384940991 | 80.239152 | 12.998581 | Vanavani |
-| bus | bus-n4384940992 | 80.239405 | 12.999126 | Vanavani |
-| bus | bus-n4384979890 | 80.235919 | 12.996059 | E1 bus stop |
-| bus | bus-n4384980791 | 80.233773 | 12.992073 | Gajendra Circle |
-| bus | bus-n4384985391 | 80.233669 | 12.992195 | Gajendra Circle |
-| bus | bus-n4384995091 | 80.236220 | 12.996135 | E1 bus stop |
 | bus | bus-n4384995092 | 80.240212 | 13.002684 | MOH bus stop |
-| bus | bus-n4384996591 | 80.234336 | 12.993954 | Post office bus stop |
 | bus | bus-n4385019891 | 80.240068 | 13.002553 | MOH bus stop |
 | bus | bus-n4385019892 | 80.241377 | 13.003812 | D Type bus stop |
-| bus | bus-n4385029489 | 80.234737 | 12.994156 | Post office bus stop |
 | bus | bus-n4385062589 | 80.233011 | 12.991191 | Admin bus stop |
 | bus | bus-n4385062689 | 80.232117 | 12.991087 | Admin bus stop |
 | bus | bus-n4411849791 | 80.193512 | 13.014377 | Jaynthi Theatre |
