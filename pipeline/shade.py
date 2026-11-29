@@ -1,13 +1,15 @@
 """NDVI sampling and shade scoring for one stop.
 
-Only April 2026's method is built so far:
+Built so far:
 
-    walk.method            bbox      (network: step 6)
-    walk.undirected        false     (true: step 5b)
-    walk.missing_segment   zero      (exclude: step 5b)
-    walk.score_weighting   segment   (length: step 7)
+    walk.method            bbox              (network: step 6)
+    walk.undirected        false or true     true counts each street once (step 5b)
+    walk.missing_segment   zero or exclude   exclude leaves a segment without NDVI
+                                             out of the score (step 5b)
+    walk.score_weighting   segment           (length: step 7)
 
-Other values are refused, so a run can never claim a method it did not use.
+April 2026, and run 5a, used bbox, false, zero and segment. Other values are
+refused, so a run can never claim a method it did not use.
 """
 
 from __future__ import annotations
@@ -24,15 +26,15 @@ from pipeline.runlog import StopResult
 
 SHADED_COLOUR = "#2d7a3a"
 UNSHADED_COLOUR = "#cc3300"
+NO_DATA_COLOUR = "#8c8c8c"      # segments left out of the score (`exclude` only)
 # Passed when neither the config nor the raster declares a nodata value, as in
 # April. NDVI lies between -1 and 1, so no real pixel has this value. NaN
 # pixels are ignored by rasterstats whatever the value.
 FALLBACK_NODATA = -9999
 
-APRIL_METHOD = {"method": "bbox", "undirected": False,
-                "missing_segment": "zero", "score_weighting": "segment"}
-BUILT_IN_STEP = {"method": "step 6", "undirected": "step 5b",
-                 "missing_segment": "step 5b", "score_weighting": "step 7"}
+SUPPORTED = {"method": ("bbox",), "undirected": (False, True),
+             "missing_segment": ("zero", "exclude"), "score_weighting": ("segment",)}
+BUILT_IN_STEP = {"method": "step 6", "score_weighting": "step 7"}
 
 
 class UnsupportedMethod(Exception):
@@ -40,8 +42,9 @@ class UnsupportedMethod(Exception):
 
 
 def check_supported(walk: dict) -> None:
-    wrong = [f"  walk.{key} = {walk[key]!r} (only {value!r} until {BUILT_IN_STEP[key]})"
-             for key, value in APRIL_METHOD.items() if walk[key] != value]
+    wrong = [f"  walk.{key} = {walk[key]!r} (only "
+             f"{' or '.join(repr(v) for v in allowed)} until {BUILT_IN_STEP.get(key, 'later')})"
+             for key, allowed in SUPPORTED.items() if walk[key] not in allowed]
     if wrong:
         raise UnsupportedMethod("these method settings are not built yet:\n" + "\n".join(wrong))
 
@@ -67,21 +70,60 @@ def sample_mean_ndvi(lines, raster_path, utm_epsg: int, buffer_m: float, nodata)
     return [None if s["mean"] is None or math.isnan(s["mean"]) else s["mean"] for s in stats]
 
 
-def score_april(values: list, threshold: float) -> dict:
-    """April's score: the share of segments above the threshold.
+def score_segments(values: list, threshold: float, missing_segment: str) -> dict:
+    """The score: the share of segments above the threshold.
 
-    A segment without a value counts as 0.0, in the score and in the mean.
+    A segment without a value (None) is either counted as 0.0, in the score and
+    in the mean ("zero", April's method), or left out of both ("exclude").
+    segments_total counts every segment either way, so under "exclude" the score
+    is a share of segments_total - segments_missing. If no segment is left, the
+    score and the mean are None, not 0.
     """
-    filled = [0.0 if v is None else v for v in values]
-    shaded = sum(1 for v in filled if v > threshold)
-    total = len(filled)
+    missing = sum(1 for v in values if v is None)
+    if missing_segment == "zero":
+        scored = [0.0 if v is None else v for v in values]
+        empty = 0.0                      # April's result for a stop with no segments
+    elif missing_segment == "exclude":
+        scored = [v for v in values if v is not None]
+        empty = None
+    else:
+        raise UnsupportedMethod(f"unknown missing_segment {missing_segment!r}")
+    shaded = sum(1 for v in scored if v > threshold)
     return {
-        "shade_score": round(shaded / total * 100, 1) if total else 0.0,
-        "mean_ndvi": round(float(np.mean(filled)), 4) if total else 0.0,
-        "segments_total": total,
+        "shade_score": round(shaded / len(scored) * 100, 1) if scored else empty,
+        "mean_ndvi": round(float(np.mean(scored)), 4) if scored else empty,
+        "segments_total": len(values),
         "segments_shaded": int(shaded),
-        "segments_missing": sum(1 for v in values if v is None),
+        "segments_missing": missing,
     }
+
+
+def street_segments(graph, undirected: bool):
+    """The segments to score, as a GeoDataFrame.
+
+    The walk graph holds both directions of a street. Directed (April and 5a),
+    each direction is a segment. Undirected, OSMnx merges two edges between the
+    same nodes when they have the same OSM way IDs and the same geometry in
+    either direction, so each street counts once and parallel streets with
+    different geometry stay separate.
+    """
+    if undirected:
+        graph = ox.convert.to_undirected(graph)
+    return ox.convert.graph_to_gdfs(graph, nodes=False)
+
+
+def segment_feature(geometry, value, threshold: float, missing_segment: str) -> dict:
+    """One segment of a stop's network file."""
+    if value is None and missing_segment == "exclude":
+        properties = {"segment_colour": NO_DATA_COLOUR, "mean_ndvi": None,
+                      "is_shaded": False, "ndvi_missing": True}
+    else:
+        filled = 0.0 if value is None else value
+        shaded = bool(filled > threshold)
+        properties = {"segment_colour": SHADED_COLOUR if shaded else UNSHADED_COLOUR,
+                      "mean_ndvi": round(float(filled), 4), "is_shaded": shaded,
+                      "ndvi_missing": value is None}
+    return {"type": "Feature", "geometry": mapping(geometry), "properties": properties}
 
 
 class StopAnalyser:
@@ -93,29 +135,17 @@ class StopAnalyser:
         self.walk = config.data["walk"]
         self.utm_epsg = config.data["geo"]["utm_epsg"]
         self.threshold = config.data["ndvi"]["threshold"]
+        self.undirected = self.walk["undirected"]
+        self.missing_segment = self.walk["missing_segment"]
         self.raster = config.path(config.data["ndvi"]["path"])
         self.nodata = raster_nodata(self.raster, config.data["ndvi"]["nodata"])
 
     def __call__(self, stop: dict) -> StopResult:
         graph = self.network.local_graph(stop["lat"], stop["lon"], self.walk["distance_m"])
-        # Both directions of a street are separate segments, as in April.
-        edges = ox.convert.graph_to_gdfs(graph, nodes=False)
+        edges = street_segments(graph, self.undirected)
         values = sample_mean_ndvi(edges.geometry, self.raster, self.utm_epsg,
                                   self.walk["segment_buffer_m"], self.nodata)
-
-        features = []
-        for geometry, value in zip(edges.geometry, values):
-            filled = 0.0 if value is None else value
-            shaded = bool(filled > self.threshold)
-            features.append({
-                "type": "Feature",
-                "geometry": mapping(geometry),
-                "properties": {
-                    "segment_colour": SHADED_COLOUR if shaded else UNSHADED_COLOUR,
-                    "mean_ndvi": round(float(filled), 4),
-                    "is_shaded": shaded,
-                    "ndvi_missing": value is None,
-                },
-            })
+        features = [segment_feature(geometry, value, self.threshold, self.missing_segment)
+                    for geometry, value in zip(edges.geometry, values)]
         return StopResult(network={"type": "FeatureCollection", "features": features},
-                          **score_april(values, self.threshold))
+                          **score_segments(values, self.threshold, self.missing_segment))

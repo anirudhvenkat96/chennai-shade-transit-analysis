@@ -66,7 +66,9 @@ def with_progress(analyser, labels: dict, total: int):
         except Exception as exc:
             print(f"    FAILED: {type(exc).__name__}: {exc}", flush=True)
             raise
-        print(f"    {result.shade_score}% shaded ({result.segments_shaded} of "
+        score = ("no score" if result.shade_score is None
+                 else f"{result.shade_score}% shaded")
+        print(f"    {score} ({result.segments_shaded} of "
               f"{result.segments_total} segments, {result.segments_missing} without NDVI)  "
               f"{time.monotonic() - started:.1f} s", flush=True)
         return result
@@ -87,10 +89,16 @@ def print_summary(run: RunLog, labels: dict) -> None:
         print(f"  {'mode':<14} {'stops':>5} {'mean score':>11} {'segments':>9} "
               f"{'without NDVI':>13}")
         for mode, group in sorted(by_mode.items()):
-            print(f"  {mode:<14} {len(group):>5} "
-                  f"{sum(r['shade_score'] for r in group) / len(group):>10.1f}% "
+            # With missing_segment: exclude, a stop with no NDVI at all has no score.
+            scores = [r["shade_score"] for r in group if r["shade_score"] is not None]
+            mean = f"{sum(scores) / len(scores):>10.1f}%" if scores else f"{'none':>11}"
+            print(f"  {mode:<14} {len(group):>5} {mean} "
                   f"{sum(r['segments_total'] for r in group):>9} "
                   f"{sum(r['segments_missing'] for r in group):>13}")
+        complete = [r for group in by_mode.values() for r in group]
+        print(f"  stops with any segment without NDVI: "
+              f"{sum(r['segments_missing'] > 0 for r in complete)}; stops without a score: "
+              f"{sum(r['shade_score'] is None for r in complete)}")
     for row in rows:
         if row["status"] == "failed":
             print(f"  failed ({row['attempts']} attempt(s)): {row['stop_id']} "
@@ -144,6 +152,8 @@ def main(argv=None) -> int:
               f"{network.metadata['osm_date'] or 'current at download time'}, "
               f"{time.monotonic() - started:.0f} s")
         analyser = StopAnalyser(config, network)
+        print("  method " + ", ".join(f"{key}={config.data['walk'][key]}" for key in (
+            "method", "undirected", "missing_segment", "score_weighting")))
         settings = build_settings(config, network.fingerprint)
         print(f"  raster {settings['raster_sha256'][:16]}")
 

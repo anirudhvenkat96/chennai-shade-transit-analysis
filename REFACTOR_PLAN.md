@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, run 5a accepted and 5a-plus complete; 5b is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, run 5a accepted, 5a-plus complete, and 5b prepared but not yet run (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -660,6 +660,21 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 - Wimco Nagar Depot, the 15th added station, scores 7.7%.
 - **Caveat:** Yellow Line scores use January 2026 streets and 2023 NDVI, both from before these stations opened (11 October 2026). Later changes around them are not reflected.
 - These are 5a-method scores (April's method). Steps 5b, 6 and 7 change the method.
+
+### Step 5b: prepared 2026-11-29, not yet run
+
+- **Changes from 5a:** `walk.undirected: true` and `walk.missing_segment: exclude`. April's `bbox` method and segment weighting are unchanged. The stop list drops the 8 IITM stops (1,179 stops).
+- **Undirected:** `ox.convert.to_undirected` on each stop's local graph (`pipeline/shade.py`). Tests with made-up streets cover two-way streets, loops and parallel streets with different geometry (`tests/test_shade.py`).
+- **Exclude:** a segment without NDVI is left out of the score and the mean. `segments_total` still counts every segment, and `segments_missing` those left out. If none has a value, the score and mean are empty. In the network file such a segment has a null `mean_ndvi` and is grey (`#8c8c8c`); the colour is provisional until step 9.
+- **`ANALYSIS_VERSION` is unchanged:** the two settings are part of the run's fingerprint, and the 5a settings still give April's method.
+- **Comparison:** `06_compare.py --against <run folder>` matches by `stop_id`, lists removed, added and unscored stops separately, and checks whether both runs used the same streets with the same NDVI. It has no pass rule.
+- **The 5a run** (with 5a-plus) moves to `outputs/chennai/run/archive/20261127125525-5c36e31c/` when 5b starts with `--new-run`.
+
+**What to expect (from the saved 5a files, 1,183 stops):** every street is saved as exactly 2 segments (390,367 streets), the 2 copies never differ in NDVI, and no segment lacks NDVI. So if each street is kept exactly once, 5b should give **every compared stop the same score as 5a, with half the segments**, and the missing-segment rule should have no effect. A different score, or a street in only one run, should be explained before 5b is accepted.
+
+**Not verified before the run:**
+- The undirected conversion on the real walk network. A geometry-only check of all 1,179 stops was stopped on 2026-11-29 because the computer was critically low on memory, and gave no result. The 5b comparison covers the same question.
+- The April comparison after these script changes, on real data (stopped for the same reason). The run-to-run comparison did run on real saved results: the current run against the 5a backup gave 1,168 matched stops with the same score, no differing streets and 15 added stops.
 
 ### Remaining phases
 

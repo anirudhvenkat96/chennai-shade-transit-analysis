@@ -1,14 +1,25 @@
-"""Compare a run's shade scores with the April 2026 results.
+"""Compare the current run with the April 2026 results, or with an earlier run.
 
 Run from the repository root:
 
     python pipeline/06_compare.py --city chennai --stops cities/chennai.test_stops.csv \\
         --baseline baseline/chennai-2026-04 --out outputs/chennai/comparison/test_vs_april.md
 
+    python pipeline/06_compare.py --city chennai \\
+        --against outputs/chennai/run/archive/{folder} \\
+        --out outputs/chennai/comparison/5b_vs_5a.md
+
 Leave out --stops to compare the full run. The script only reads existing
 outputs and writes the report.
 
-Stop IDs changed, so stops are matched by mode and nearest coordinates, one to
+Against an earlier run (--against, a folder holding run.sqlite), stops are
+matched by stop_id, and a matched stop must have the same mode and coordinates.
+Stops in only one of the runs are listed separately and left out of every
+summary. For each matched stop, the saved segments are also compared as streets:
+geometry, ignoring direction. This shows whether the two runs used the same
+streets and gave each the same NDVI.
+
+April comparison: stop IDs changed, so stops are matched by mode and nearest coordinates, one to
 one, within 30 m. April had no suburban_rail mode: its mrts stops include the
 suburban stations.
 
@@ -58,6 +69,7 @@ APRIL_MODE = {"bus": "bus", "metro": "metro", "mrts": "mrts", "suburban_rail": "
 COORD_DECIMALS = 7          # OSM's own precision
 COVER_M = 2                 # a segment this close to the other run's lines is covered
 COVER_SHARE = 0.95
+NDVI_SAME = 0.0001          # saved NDVI has four decimals
 EDGE_BAND_M = 100           # "near the edge" of the stop's box
 WITHIN = (1, 2, 5)
 LARGEST = 5
@@ -109,8 +121,19 @@ def read_segments(path: Path) -> list[dict]:
         features = json.load(handle)["features"]
     return [{"points": tuple((round(x, COORD_DECIMALS), round(y, COORD_DECIMALS))
                              for x, y, *_ in f["geometry"]["coordinates"]),
-             "ndvi": f["properties"]["mean_ndvi"],
+             "ndvi": f["properties"]["mean_ndvi"],           # None under `exclude`
+             "missing": bool(f["properties"].get("ndvi_missing", False)),
              "shaded": bool(f["properties"]["is_shaded"])} for f in features]
+
+
+def check_score(stop_id: str, label: str, score: float, saved: list[dict],
+                missing_segment: str) -> None:
+    """The saved score must be the one its network file gives."""
+    scored = [s for s in saved if not (missing_segment == "exclude" and s["missing"])]
+    from_file = round(100 * sum(s["shaded"] for s in scored) / len(scored), 1) if scored else 0.0
+    if abs(from_file - score) > 0.051:
+        raise CompareError(f"{stop_id}: the {label} network file gives "
+                           f"{from_file}%, but the saved score is {score}%")
 
 
 def match_stops(new: list[dict], april: list[dict]) -> tuple[dict, dict]:
@@ -235,8 +258,10 @@ def explain(old: list[dict], new: list[dict], centre: tuple, distance_m: float,
     old_only, new_only = only_in(old, new), only_in(new, old)
 
     ndvi_by_shape = {s["points"]: s["ndvi"] for s in new}
+    skip = set(old_only)
     ndvi_gaps = [abs(s["ndvi"] - ndvi_by_shape[s["points"]])
-                 for i, s in enumerate(old) if i not in set(old_only)]
+                 for i, s in enumerate(old)
+                 if i not in skip and None not in (s["ndvi"], ndvi_by_shape[s["points"]])]
 
     old_lines, new_lines = to_metric(old, epsg), to_metric(new, epsg)
     groups = {("april", name): [] for name in APRIL_ONLY}
@@ -386,6 +411,10 @@ def build_report(context: dict, rows: list[dict], skipped: list[tuple],
            f"Matched by mode and nearest coordinates within {MATCH_M} m, one to one. "
            "April's `mrts` includes suburban rail, so new `suburban_rail` stops are matched "
            "against April `mrts`. Differences are new minus April, in percentage points.",
+           *(["", "**This run counts each street once, but April counted each direction. "
+              "The segment counts and the reasons below assume both count the same way; "
+              "compare with the earlier run (--against) instead.**"]
+             if context.get("undirected") else []),
            "", "## Summary", ""]
     modes = sorted({r["mode"] for r in rows})
     out += table(["Mode", "Matched", "Mean abs diff", "Median abs diff", "95th pct abs diff",
@@ -442,12 +471,215 @@ def build_report(context: dict, rows: list[dict], skipped: list[tuple],
     return "\n".join(out) + "\n"
 
 
+# ── Against an earlier run ──────────────────────────────────────────────────
+
+def by_street(segments: list[dict]) -> dict:
+    """Geometry ignoring direction -> the segments that have it."""
+    streets = {}
+    for segment in segments:
+        key = min(segment["points"], segment["points"][::-1])
+        streets.setdefault(key, []).append(segment)
+    return streets
+
+
+def compare_streets(old: list[dict], new: list[dict]) -> dict:
+    a, b = by_street(old), by_street(new)
+    shared = a.keys() & b.keys()
+    gaps, ndvi_changed, shade_changed = [0.0], 0, 0
+    for key in shared:
+        values = [s["ndvi"] for s in (*a[key], *b[key]) if not s["missing"]]
+        gap = max(values) - min(values) if values else 0.0
+        gaps.append(gap)
+        availability = {s["missing"] for s in (*a[key], *b[key])}
+        ndvi_changed += gap > NDVI_SAME + 1e-9 or len(availability) > 1
+        shade_changed += {s["shaded"] for s in a[key]} != {s["shaded"] for s in b[key]}
+    return {"old_streets": len(a), "new_streets": len(b),
+            "only_old": len(a) - len(shared), "only_new": len(b) - len(shared),
+            "old_repeated": sum(len(v) > 1 for v in a.values()),
+            "new_repeated": sum(len(v) > 1 for v in b.values()),
+            "ndvi_changed": ndvi_changed, "ndvi_gap": max(gaps),
+            "shade_changed": shade_changed}
+
+
+def scored(stop: dict) -> bool:
+    return stop["status"] == "success" and stop["shade_score"] is not None
+
+
+def state(stop: dict) -> str:
+    if scored(stop):
+        return f"{stop['shade_score']}%"
+    if stop["status"] == "success":
+        return "no score (no segment has NDVI)"
+    return f"{stop['status']}: {stop['error']}" if stop["error"] else stop["status"]
+
+
+def compare_runs(new_dir: Path, old_dir: Path) -> dict:
+    """Match two runs by stop_id. Reads both and writes nothing."""
+    if new_dir.resolve() == old_dir.resolve():
+        raise CompareError("--against is the current run itself")
+    new = {s["stop_id"]: s for s in read_run(new_dir)}
+    old = {s["stop_id"]: s for s in read_run(old_dir)}
+    settings = {"old": run_settings(old_dir), "new": run_settings(new_dir)}
+    shared = sorted(new.keys() & old.keys())
+    changed = [i for i in shared if new[i]["mode"] != old[i]["mode"]
+               or abs(new[i]["lon"] - old[i]["lon"]) > 1e-9
+               or abs(new[i]["lat"] - old[i]["lat"]) > 1e-9]
+    if changed:
+        raise CompareError(f"{len(changed)} stop(s) have the same ID but another mode or "
+                           f"position: {', '.join(changed[:10])}")
+
+    rows, not_compared = [], []
+    for stop_id in shared:
+        a, b = old[stop_id], new[stop_id]
+        if not (scored(a) and scored(b)):
+            not_compared.append((a, b))
+            continue
+        files = {}
+        for side, run_dir, stop in (("old", old_dir, a), ("new", new_dir, b)):
+            files[side] = read_segments(run_dir / "networks" / stop["network_file"])
+            check_score(stop_id, side, stop["shade_score"], files[side],
+                        settings[side].get("missing_segment", "zero"))
+        rows.append({
+            "stop_id": stop_id, "mode": b["mode"],
+            "old_score": a["shade_score"], "new_score": b["shade_score"],
+            "difference": round(b["shade_score"] - a["shade_score"], 1),
+            "old_segments": a["segments_total"], "new_segments": b["segments_total"],
+            "old_missing": a["segments_missing"], "new_missing": b["segments_missing"],
+            **compare_streets(files["old"], files["new"])})
+    return {"rows": rows, "not_compared": not_compared, "settings": settings,
+            "removed": [old[i] for i in sorted(old.keys() - new.keys())],
+            "added": [new[i] for i in sorted(new.keys() - old.keys())],
+            "counts": {side: Counter(s["status"] for s in stops.values())
+                       for side, stops in (("old", old), ("new", new))}}
+
+
+def run_summary_row(label: str, rows: list[dict]) -> list:
+    if not rows:
+        return [label, 0, *[""] * (7 + len(WITHIN))]
+    base = summary_row(label, rows)
+    return [*base[:2], sum(r["difference"] == 0 for r in rows), *base[2:],
+            f"{max(abs(r['difference']) for r in rows):.1f}",
+            f"{statistics.mean(r['old_score'] for r in rows):.2f}",
+            f"{statistics.mean(r['new_score'] for r in rows):.2f}"]
+
+
+def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -> str:
+    rows = result["rows"]
+    old, new = result["settings"]["old"], result["settings"]["new"]
+    name = lambda stop_id: labels.get(stop_id, "(not in the current stop list)")
+    out = [f"# {context['title']}", "",
+           f"- New run: `{context['run']}`",
+           f"- Earlier run: `{context['against']}`"]
+    for side, label in (("new", "New run"), ("old", "Earlier run")):
+        counts = result["counts"][side]
+        out.append(f"- {label}: {sum(counts.values()):,} stops, {counts['success']:,} complete, "
+                   f"{counts['failed']} failed, {counts['pending']} pending")
+    if result["counts"]["new"]["pending"] or result["counts"]["old"]["pending"]:
+        out += ["", "**Warning: a run has pending stops, so this comparison is incomplete.**"]
+    out += ["", "Matched by `stop_id`; matched stops have the same mode and coordinates. "
+            "Differences are new minus earlier, in percentage points.", "",
+            "## Settings that differ", ""]
+    differing = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
+    out += table(["Setting", "Earlier", "New"],
+                 [[k, old.get(k, "(not set)"), new.get(k, "(not set)")] for k in differing]
+                 ) if differing else ["None."]
+    inputs = [k for k in ("graph", "raster_sha256") if k in differing]
+    if inputs:
+        out += ["", f"**Warning: the runs used different inputs ({', '.join(inputs)}), so the "
+                "differences do not come from method settings alone.**"]
+
+    out += ["", "## Summary (stops scored in both runs)", ""]
+    headers = ["Group", "Stops", "Same score", "Mean abs diff", "Median abs diff",
+               "95th pct abs diff", "Mean signed diff", *[f"Within {n}" for n in WITHIN],
+               "Largest abs diff", "Mean score, earlier", "Mean score, new"]
+    out += table(headers, [run_summary_row("All", rows),
+                           *[run_summary_row(m, [r for r in rows if r["mode"] == m])
+                             for m in sorted({r["mode"] for r in rows})]])
+
+    total = lambda key: sum(r[key] for r in rows)
+    stops_with = lambda key: sum(r[key] > 0 for r in rows)
+    out += ["", "## Segments and streets", "",
+            "A street is a segment's geometry, ignoring direction. These totals add up the "
+            "compared stops, so a street near two stops counts twice.", ""]
+    out += table(["Measure", "Earlier", "New"], [
+        ["Segments", f"{total('old_segments'):,}", f"{total('new_segments'):,}"],
+        ["Streets", f"{total('old_streets'):,}", f"{total('new_streets'):,}"],
+        ["Streets saved as more than one segment",
+         f"{total('old_repeated'):,}", f"{total('new_repeated'):,}"]])
+    out += [""]
+    out += table(["Check", "Streets", "Stops affected"], [
+        ["Only in the earlier run", total("only_old"), stops_with("only_old")],
+        ["Only in the new run", total("only_new"), stops_with("only_new")],
+        [f"In both, NDVI differs by more than {NDVI_SAME} or only one has a value",
+         total("ndvi_changed"), stops_with("ndvi_changed")],
+        ["In both, shaded status differs", total("shade_changed"),
+         stops_with("shade_changed")]])
+    out += ["", f"Largest NDVI difference on a street both runs have: "
+            f"{max((r['ndvi_gap'] for r in rows), default=0):.4f}."]
+
+    out += ["", "## Missing NDVI", ""]
+    out += table(["Measure (compared stops)", "Earlier", "New"], [
+        ["Stops with any segment without NDVI", stops_with("old_missing"),
+         stops_with("new_missing")],
+        ["Segments without NDVI", total("old_missing"), total("new_missing")]])
+    out += ["", "Stops are split by whether either run found a segment without NDVI. Without "
+            "one, the missing-segment rule cannot have changed the score.", ""]
+    has_missing = lambda r: r["old_missing"] + r["new_missing"] > 0
+    out += table(headers, [
+        run_summary_row("With missing NDVI", [r for r in rows if has_missing(r)]),
+        run_summary_row("Without", [r for r in rows if not has_missing(r)])])
+
+    ranked = sorted((r for r in rows if r["difference"] != 0),
+                    key=lambda r: (-abs(r["difference"]), r["stop_id"]))
+    out += ["", f"## {LARGEST} largest differences", ""]
+    if ranked:
+        out += table(["Stop", "ID", "Mode", "Earlier", "New", "Diff", "Segments",
+                      "Without NDVI", "Streets only earlier", "Streets only new",
+                      "Streets with changed shading"],
+                     [[name(r["stop_id"]), f"`{r['stop_id']}`", r["mode"], r["old_score"],
+                       r["new_score"], f"{r['difference']:+.1f}",
+                       f"{r['old_segments']} → {r['new_segments']}",
+                       f"{r['old_missing']} → {r['new_missing']}", r["only_old"],
+                       r["only_new"], r["shade_changed"]] for r in ranked[:LARGEST]])
+        out += ["", f"{len(ranked)} stop(s) have a different score."]
+    else:
+        out += ["Every compared stop has the same score."]
+
+    out += ["", "## Removed stops (in the earlier run only; not in any summary)", ""]
+    out += table(["ID", "Mode", "Earlier result", "Earlier segments", "Why removed"],
+                 [[f"`{s['stop_id']}`", s["mode"], state(s),
+                   s["segments_total"] if s["status"] == "success" else "",
+                   reasons.get(s["stop_id"], "not listed in exclude_stops")]
+                  for s in result["removed"]]) if result["removed"] else ["None."]
+    out += ["", "## Added stops (in the new run only; not in any summary)", ""]
+    out += table(["Stop", "ID", "Mode", "New result"],
+                 [[name(s["stop_id"]), f"`{s['stop_id']}`", s["mode"], state(s)]
+                  for s in result["added"]]) if result["added"] else ["None."]
+    out += ["", "## In both runs but not compared", ""]
+    out += table(["Stop", "ID", "Mode", "Earlier result", "New result"],
+                 [[name(a["stop_id"]), f"`{a['stop_id']}`", a["mode"], state(a), state(b)]
+                  for a, b in result["not_compared"]]
+                 ) if result["not_compared"] else ["None."]
+
+    out += ["", "## Every compared stop", ""]
+    out += table(["Stop", "ID", "Mode", "Earlier score", "New score", "Diff",
+                  "Earlier segments", "New segments", "Earlier without NDVI",
+                  "New without NDVI"],
+                 [[name(r["stop_id"]), f"`{r['stop_id']}`", r["mode"], r["old_score"],
+                   r["new_score"], f"{r['difference']:+.1f}", r["old_segments"],
+                   r["new_segments"], r["old_missing"], r["new_missing"]]
+                  for r in sorted(rows, key=lambda r: (r["mode"], name(r["stop_id"]),
+                                                       r["stop_id"]))])
+    return "\n".join(out) + "\n"
+
+
 # ── Run ─────────────────────────────────────────────────────────────────────
 
 def compare(config, run_dir: Path, baseline: Path, city: CityEdges, labels: dict):
     april = read_april(baseline)
     new = read_run(run_dir)
-    done = [s for s in new if s["status"] == "success"]
+    done = [s for s in new if scored(s)]
+    missing_segment = run_settings(run_dir).get("missing_segment", "zero")
     matches, unmatched = match_stops(done, april)
     distance_m = config.data["walk"]["distance_m"]
     epsg = config.data["geo"]["utm_epsg"]
@@ -459,12 +691,8 @@ def compare(config, run_dir: Path, baseline: Path, city: CityEdges, labels: dict
         old_stop, distance = matches[stop["stop_id"]]
         old = read_segments(old_stop["network"])
         segments = read_segments(run_dir / "networks" / stop["network_file"])
-        for label, score, saved in (("April", old_stop["score"], old),
-                                    ("new", stop["shade_score"], segments)):
-            from_file = round(100 * sum(s["shaded"] for s in saved) / len(saved), 1)
-            if abs(from_file - score) > 0.051:
-                raise CompareError(f"{stop['stop_id']}: the {label} network file gives "
-                                   f"{from_file}%, but the saved score is {score}%")
+        check_score(stop["stop_id"], "April", old_stop["score"], old, "zero")
+        check_score(stop["stop_id"], "new", stop["shade_score"], segments, missing_segment)
         why = explain(old, segments, old_stop["xy"], distance_m, epsg, city)
         rows.append({
             "stop_id": stop["stop_id"], "name": labels.get(stop["stop_id"], "(unnamed)"),
@@ -477,7 +705,7 @@ def compare(config, run_dir: Path, baseline: Path, city: CityEdges, labels: dict
         })
 
     skipped = [(labels.get(s["stop_id"], "(unnamed)"), s["stop_id"], s["mode"],
-                s["shade_score"] if s["status"] == "success" else s["status"],
+                state(s) if s["status"] == "success" else s["status"],
                 s["segments_total"] if s["status"] == "success" else "",
                 unmatched.get(s["stop_id"], f"not scored: {s['error'] or s['status']}"))
                for s in new if s["stop_id"] not in matches]
@@ -489,10 +717,14 @@ def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Compare a run with the April results.")
+    parser = argparse.ArgumentParser(
+        description="Compare a run with the April results or with an earlier run.")
     parser.add_argument("--city", required=True)
     parser.add_argument("--stops", type=Path, help="compare the test run made with this file")
-    parser.add_argument("--baseline", type=Path, required=True)
+    other = parser.add_mutually_exclusive_group(required=True)
+    other.add_argument("--baseline", type=Path, help="folder with the April results")
+    other.add_argument("--against", type=Path,
+                       help="folder of an earlier run (it holds run.sqlite); match by stop_id")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--root", default=REPO_ROOT, help="repository root (default: this repo)")
     args = parser.parse_args(argv)
@@ -504,6 +736,32 @@ def main(argv=None) -> int:
         if args.stops:
             base = base / f"test-{args.stops.stem}"
         run_dir = base / "current"
+        with open(output / "stations_input.geojson", encoding="utf-8") as handle:
+            labels = {f["properties"]["stop_id"]: f["properties"]["stop_name"] or "(unnamed)"
+                      for f in json.load(handle)["features"]}
+        out = args.out if args.out.is_absolute() else config.root / args.out
+
+        if args.against:
+            against = (args.against if args.against.is_absolute()
+                       else config.root / args.against)
+            for folder in (run_dir, against):
+                if not (folder / "run.sqlite").is_file():
+                    raise CompareError(f"no run at {folder}")
+            result = compare_runs(run_dir, against)
+            if not result["rows"]:
+                raise CompareError("no stop is scored in both runs")
+            reasons = {r["stop_id"]: r["reason"]
+                       for r in config.data.get("exclude_stops", [])}
+            context = {"title": "Run compared with an earlier run",
+                       "run": run_dir.relative_to(config.root).as_posix(),
+                       "against": args.against.as_posix()}
+            report = build_run_report(context, result, labels, reasons)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(report, encoding="utf-8", newline="\n")
+            print(report.split("## Every compared stop")[0])
+            print(f"Report written to {out}")
+            return 0
+
         baseline = args.baseline if args.baseline.is_absolute() else config.root / args.baseline
         settings = run_settings(run_dir) if (run_dir / "run.sqlite").is_file() else None
         network = CityNetwork.load(graph_path(config))
@@ -511,9 +769,6 @@ def main(argv=None) -> int:
             raise CompareError(f"no run at {run_dir}")
         if settings["graph"] != network.fingerprint:
             raise CompareError("the saved walk network is not the one this run used")
-        with open(output / "stations_input.geojson", encoding="utf-8") as handle:
-            labels = {f["properties"]["stop_id"]: f["properties"]["stop_name"] or "(unnamed)"
-                      for f in json.load(handle)["features"]}
         rows, skipped, april_left = compare(config, run_dir, baseline, CityEdges(network), labels)
         if not rows:
             raise CompareError("no stop could be matched with April")
@@ -529,14 +784,15 @@ def main(argv=None) -> int:
             "map": (f"{meta.get('source', 'overpass')} "
                     f"{meta.get('extract_file', '')}, map date {meta['osm_date'] or 'current'}; "
                     "April queried Overpass on 16-17 April 2026"),
+            "undirected": settings["undirected"],
             "raster": settings["raster_sha256"],
             "april_raster": file_sha256(april_raster) if april_raster.is_file() else "not found",
-            "method": ", ".join(f"{k} = {config.data['walk'][k]}" for k in (
+            "method": ", ".join(f"{k} = {settings[k]:g}" if isinstance(settings[k], float)
+                                else f"{k} = {settings[k]}" for k in (
                 "method", "distance_m", "undirected", "missing_segment", "score_weighting")),
         }
         # In a test run, most April stops are absent on purpose.
         report = build_report(context, rows, skipped, None if args.stops else april_left)
-        out = args.out if args.out.is_absolute() else config.root / args.out
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(report, encoding="utf-8", newline="\n")
     except (ConfigError, NetworkError, CompareError) as exc:
