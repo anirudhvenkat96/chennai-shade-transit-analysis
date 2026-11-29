@@ -101,6 +101,9 @@ def with_progress(analyser, labels: dict, total: int):
             raise
         score = ("no score" if result.shade_score is None
                  else f"{result.shade_score}% shaded")
+        reference = (result.diagnostics or {}).get("segment_score")
+        if reference is not None:
+            score += f", {reference}% by segment count"
         print(f"    {score} ({result.segments_shaded} of "
               f"{result.segments_total} segments, {result.segments_missing} without NDVI)  "
               f"{time.monotonic() - started:.1f} s", flush=True)
@@ -134,6 +137,12 @@ def print_summary(run: RunLog, labels: dict) -> None:
                    if r["shade_score"] is not None and not is_held_out(r)]
         if counted:
             print(f"  city-wide mean: {sum(counted) / len(counted):.1f}% over {len(counted)} stops")
+        by_segment = [json.loads(r.get("diagnostics") or "{}").get("segment_score")
+                      for r in complete if not is_held_out(r)]
+        by_segment = [s for s in by_segment if s is not None]
+        if by_segment:
+            print(f"  city-wide mean by segment count (reference): "
+                  f"{sum(by_segment) / len(by_segment):.1f}% over {len(by_segment)} stops")
         print(f"  held out of averages and rankings ({HELD_OUT_FLAG}): "
               f"{sum(map(is_held_out, complete))} stop(s); their scores are kept")
         print(f"  stops with any segment without NDVI: "

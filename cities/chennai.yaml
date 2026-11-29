@@ -35,9 +35,9 @@ walk:
   #   5b  undirected: true, missing_segment: exclude (as set here)
   #   6   method: network         (as set here: 600 m from the nearest street,
   #                                trimmed at the limit; docs/step6_design.md)
-  #   7   score_weighting: length (weighted by street length)
+  #   7   score_weighting: length (as set here: weighted by reached street length)
   method: network                   # bbox | network
-  score_weighting: segment          # segment | length
+  score_weighting: length           # segment | length (length needs method network)
   undirected: true                  # true counts each street once
   trim_at_limit: true               # network method only: keep the reachable part
   missing_segment: exclude          # zero | exclude; missing counts are always reported

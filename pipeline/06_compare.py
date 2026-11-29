@@ -14,8 +14,8 @@ outputs and writes the report. With --stops and --against, only the stops of
 the test run are compared.
 
 If the new run used the network method (step 6), a trimmed street is matched by
-its whole geometry. Its NDVI comes from the reached part, so it is counted
-apart from the NDVI check. The report then also lists lengths and flags. The
+its whole geometry. Its NDVI comes from the reached part. It is checked only if
+both runs reached the same part; otherwise it is counted apart. The report then also lists lengths and flags. The
 April comparison cannot read such a run.
 
 A stop flagged limited_walk_network in either run is held out of the summary,
@@ -143,15 +143,20 @@ def read_segments(path: Path) -> list[dict]:
             "shaded": bool(properties["is_shaded"]),
             # Step 6 only: which whole street this is, and whether it was cut.
             "street_key": properties.get("street_key"),
-            "trimmed": bool(properties.get("trimmed", False))})
+            "trimmed": bool(properties.get("trimmed", False)),
+            "length": properties.get("length_reached_m"),
+            "intervals": properties.get("intervals_m")})
     return segments
 
 
 def check_score(stop_id: str, label: str, score: float, saved: list[dict],
-                missing_segment: str) -> None:
+                missing_segment: str, weighting: str = "segment") -> None:
     """The saved score must be the one its network file gives."""
     scored = [s for s in saved if not (missing_segment == "exclude" and s["missing"])]
-    from_file = round(100 * sum(s["shaded"] for s in scored) / len(scored), 1) if scored else 0.0
+    weight = (lambda s: s["length"]) if weighting == "length" else (lambda s: 1)
+    total = sum(map(weight, scored))
+    from_file = (round(100 * sum(weight(s) for s in scored if s["shaded"]) / total, 1)
+                 if total else 0.0)
     if abs(from_file - score) > 0.051:
         raise CompareError(f"{stop_id}: the {label} network file gives "
                            f"{from_file}%, but the saved score is {score}%")
@@ -506,7 +511,13 @@ def by_street(segments: list[dict]) -> dict:
 def compare_streets(old: list[dict], new: list[dict]) -> dict:
     a, b = by_street(old), by_street(new)
     shared = a.keys() & b.keys()
-    cut = {key for key in shared if any(s.get("trimmed") for s in (*a[key], *b[key]))}
+    def part(segments):                     # None if the file does not record it
+        return sorted(repr(s.get("intervals")) for s in segments)
+
+    cut = {key for key in shared
+           if any(s.get("trimmed") for s in (*a[key], *b[key]))
+           and (part(a[key]) != part(b[key])
+                or any(s.get("intervals") is None for s in (*a[key], *b[key])))}
     gaps, ndvi_changed, shade_changed = [0.0], 0, 0
     for key in shared:
         if key in cut:          # its NDVI comes from part of the street
@@ -568,7 +579,8 @@ def compare_runs(new_dir: Path, old_dir: Path, only_new_stops: bool = False) -> 
         for side, run_dir, stop in (("old", old_dir, a), ("new", new_dir, b)):
             files[side] = read_segments(run_dir / "networks" / stop["network_file"])
             check_score(stop_id, side, stop["shade_score"], files[side],
-                        settings[side].get("missing_segment", "zero"))
+                        settings[side].get("missing_segment", "zero"),
+                        settings[side].get("score_weighting", "segment"))
         rows.append({
             "stop_id": stop_id, "mode": b["mode"],
             "old_score": a["shade_score"], "new_score": b["shade_score"],
@@ -605,7 +617,7 @@ def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
     found = list(walks.values())
     total = lambda key: sum(d[key] for d in found)
     out = ["", "## Walk distance (new run)", "",
-           f"- Streets in both runs but trimmed in the new one: "
+           f"- Streets in both runs, trimmed, whose reached part differs or is not recorded: "
            f"{sum(r['shared_trimmed'] for r in rows):,}. Their NDVI is not part of the NDVI "
            "check above.",
            f"- Over the new run's stops: {total('streets_trimmed'):,} trimmed streets, "
@@ -622,6 +634,23 @@ def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
     out += ["", "### Flagged stops", ""]
     out += table(["Stop", "ID", "Flags", "Snap (m)", "Nearest scored (m)", "Reached (m)",
                   "Farthest walk (m)"], flagged) if flagged else ["None."]
+    return out
+
+
+def weighting_section(result: dict, rows: list[dict], name) -> list[str]:
+    """If only the weighting changed, each stop's segment-count score in the new
+    run is the earlier run's score."""
+    found = [(r, result["walks"].get(r["stop_id"], {}).get("segment_score")) for r in rows]
+    differ = [(r, s) for r, s in found if s != r["old_score"]]
+    out = ["", "## Score weighting", "",
+           f"The new score is weighted by reached street length. Its secondary segment-count "
+           f"score equals the earlier run's score for **{len(rows) - len(differ):,} of "
+           f"{len(rows):,}** compared stops (held-out stops included)."]
+    if differ:
+        out += ["", "**These differ, so something besides the weighting changed:**", ""]
+        out += table(["Stop", "ID", "Earlier score", "New segment-count score"],
+                     [[name(r["stop_id"]), f"`{r['stop_id']}`", r["old_score"], s]
+                      for r, s in differ])
     return out
 
 
@@ -685,6 +714,9 @@ def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -
             f"{max((r['ndvi_gap'] for r in rows), default=0):.4f}."]
     if result["walks"]:
         out += walk_section(result["walks"], rows, name)
+
+    if (old.get("score_weighting"), new.get("score_weighting")) == ("segment", "length"):
+        out += weighting_section(result, rows, name)
 
     out += ["", "## Missing NDVI", ""]
     out += table(["Measure (compared stops)", "Earlier", "New"], [

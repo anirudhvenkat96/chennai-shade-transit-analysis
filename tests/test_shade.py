@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.config import CityConfig  # noqa: E402
 from pipeline.shade import (NO_DATA_COLOUR, StopAnalyser, UnsupportedMethod,  # noqa: E402
-                            check_supported, score_segments, street_segments)
+                            check_supported, score_by_length, score_segments,
+                            street_segments)
 
 
 def walk(**changes) -> dict:
@@ -39,12 +40,15 @@ class SupportedMethodTest(unittest.TestCase):
             for missing in ("zero", "exclude"):
                 check_supported(walk(undirected=undirected, missing_segment=missing))
 
-    def test_later_steps_are_refused(self):
-        for key, value, step in [("score_weighting", "length", "step 7")]:
-            with self.subTest(setting=key):
-                with self.assertRaises(UnsupportedMethod) as caught:
-                    check_supported(walk(**{key: value}))
-                self.assertIn(step, str(caught.exception))
+    def test_length_weighting_needs_the_network_method(self):
+        with self.assertRaisesRegex(UnsupportedMethod, "needs the network method"):
+            check_supported(walk(score_weighting="length"))
+        check_supported(walk(score_weighting="length", method="network", trim_at_limit=True,
+                             snap={}, limited_walk={}))
+
+    def test_unknown_weighting_is_refused(self):
+        with self.assertRaises(UnsupportedMethod):
+            check_supported(walk(score_weighting="area"))
 
 
 class ScoreTest(unittest.TestCase):
@@ -73,6 +77,36 @@ class ScoreTest(unittest.TestCase):
 
     def test_a_threshold_value_is_not_shaded(self):
         self.assertEqual(score_segments([0.3], 0.3, "exclude")["shade_score"], 0.0)
+
+
+class ScoreByLengthTest(unittest.TestCase):
+    LENGTHS = [300.0, 100.0, 100.0, 500.0]
+    VALUES = [0.1, 0.5, 0.4, None]
+
+    def score(self, missing):
+        return score_by_length(self.LENGTHS, self.VALUES, 0.3, missing)
+
+    def test_exclude_leaves_a_missing_street_and_its_length_out(self):
+        self.assertEqual(self.score("exclude"), (40.0, 500.0))      # 200 of 500 m
+
+    def test_zero_counts_a_missing_street_as_unshaded(self):
+        self.assertEqual(self.score("zero"), (20.0, 1000.0))
+
+    def test_one_long_street_outweighs_two_short_ones(self):
+        by_count = score_segments(self.VALUES[:3], 0.3, "exclude")["shade_score"]
+        by_length, _ = score_by_length(self.LENGTHS[:3], self.VALUES[:3], 0.3, "exclude")
+        self.assertEqual((by_count, by_length), (66.7, 40.0))
+
+    def test_a_threshold_value_is_not_shaded(self):
+        self.assertEqual(score_by_length([10.0], [0.3], 0.3, "exclude"), (0.0, 10.0))
+
+    def test_nothing_to_score_gives_no_score_not_zero(self):
+        self.assertEqual(score_by_length([10.0], [None], 0.3, "exclude"), (None, 0.0))
+        self.assertEqual(score_by_length([], [], 0.3, "exclude"), (None, 0.0))
+
+    def test_lengths_and_values_must_pair_up(self):
+        with self.assertRaises(ValueError):
+            score_by_length([10.0], [0.5, 0.5], 0.3, "exclude")
 
 
 # ── Undirected streets ──────────────────────────────────────────────────────

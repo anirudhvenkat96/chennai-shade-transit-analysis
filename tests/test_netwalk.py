@@ -144,7 +144,8 @@ class HeldOutSummaryTest(unittest.TestCase):
                               diagnostics=dict.fromkeys(FLAGS, False) | dict.fromkeys(
                                   ("snap_m", "nearest_scored_m", "length_reached_m",
                                    "max_reached_m", "streets_trimmed", "streets_under_10m"), 1)
-                              | {"limited_walk_network": i in held})
+                              | {"limited_walk_network": i in held,
+                                 "segment_score": scores[i] / 2})
 
         with RunLog.open(self.tmp / name, {"method": "bbox", "run": name}) as run:
             run.sync(stops)
@@ -161,6 +162,8 @@ class HeldOutSummaryTest(unittest.TestCase):
             self.assertEqual(run.row("bus-a")["shade_score"], 100.0)      # still saved
         text = output.getvalue()
         self.assertIn("city-wide mean: 0.0% over 2 stops", text)
+        # The reference mean holds out the same stop: bus-a's 50.0 is not in it.
+        self.assertIn("city-wide mean by segment count (reference): 0.0% over 2 stops", text)
         self.assertRegex(text, r"bus\s+3\s+1\s+0\.0%")
         self.assertIn("held out of averages and rankings (limited_walk_network): 1 stop(s)", text)
 
@@ -560,9 +563,9 @@ class NdviTest(unittest.TestCase):
                 "ndvi": {"path": "ndvi.tif", "threshold": 0.3, "nodata": None}}
         return CityConfig(self.tmp, self.tmp / "city.yaml", data, ())
 
-    def analyse(self, ways, point, tags=None):
+    def analyse(self, ways, point, tags=None, **walk_changes):
         network, way_tags = town(ways, tags)
-        analyser = StopAnalyser(self.config(), network, way_tags)
+        analyser = StopAnalyser(self.config(**walk_changes), network, way_tags)
         lon, lat = at(*point)
         return analyser({"stop_id": "bus-n1", "lon": lon, "lat": lat}), network
 
@@ -588,6 +591,35 @@ class NdviTest(unittest.TestCase):
         self.assertAlmostEqual(d["nearest_scored_m"], d["snap_m"], delta=0.2)
         self.assertGreater(d["length_shaded_m"], 100)
         self.assertEqual(check_stop(result.network["features"], d, network, 600), [])
+
+    # Way 2 is 1500 m long but only 120 m of it is within reach, and only it is green.
+    TRIMMED = {1: [(0, 0), (500, 0)], 2: [(500, 0), (2000, 0)], 3: [(500, 0), (500, 30)]}
+
+    def test_length_weighting_uses_the_reached_length_after_trimming(self):
+        self.raster(green_from_east=520)
+        result, _ = self.analyse(self.TRIMMED, (20, 5), score_weighting="length")
+        d = result.diagnostics
+        self.assertAlmostEqual(d["length_scored_m"], 650, delta=1)      # 500 + 120 + 30
+        self.assertAlmostEqual(d["length_shaded_m"], 120, delta=1)
+        self.assertAlmostEqual(result.shade_score, 100 * 120 / 650, delta=0.2)
+        # By full length it would be about 74%.
+        self.assertEqual(d["segment_score"], 33.3)
+        saved = result.network["features"]
+        from_file = (100 * sum(f["properties"]["length_reached_m"] for f in saved
+                               if f["properties"]["is_shaded"])
+                     / sum(f["properties"]["length_reached_m"] for f in saved))
+        self.assertAlmostEqual(result.shade_score, from_file, delta=0.051)
+
+    def test_weighting_changes_the_score_and_nothing_else(self):
+        self.raster(green_from_east=520)
+        by_count, _ = self.analyse(self.TRIMMED, (20, 5))
+        by_length, _ = self.analyse(self.TRIMMED, (20, 5), score_weighting="length")
+        self.assertNotEqual(by_count.shade_score, by_length.shade_score)
+        self.assertEqual(by_count.network, by_length.network)
+        self.assertEqual(by_count.diagnostics, by_length.diagnostics)   # flags included
+        self.assertEqual(by_length.diagnostics["segment_score"], by_count.shade_score)
+        for field in ("mean_ndvi", "segments_total", "segments_shaded", "segments_missing"):
+            self.assertEqual(getattr(by_count, field), getattr(by_length, field), field)
 
     def test_only_flagged_stops_get_a_review_file(self):
         self.raster(green_from_east=0)
@@ -747,10 +779,12 @@ class CommandTest(unittest.TestCase):
         compare = importlib.import_module("pipeline.06_compare").main
         stops = str(self.root / "cities/some.test.csv")
 
+        self.assertIn("score_weighting: length ", self.yaml)
+        by_segment = self.yaml.replace("score_weighting: length ", "score_weighting: segment")
         self.write("cities/chennai.yaml",
-                   self.yaml.replace("method: network  ", "method: bbox     "))
+                   by_segment.replace("method: network  ", "method: bbox     "))
         self.command(analyse, "--stops", stops)
-        self.write("cities/chennai.yaml", self.yaml)
+        self.write("cities/chennai.yaml", by_segment)
 
         first = self.command(analyse, "--stops", stops, "--new-run", "--limit", "1")
         self.assertIn("1 to process now", first)
@@ -774,6 +808,23 @@ class CommandTest(unittest.TestCase):
         self.assertIn("**1 stop(s) held out**", text)    # bus-n1 had no 5b score
         removed = text.split("## Removed stops")[1].split("## Added stops")[0]
         self.assertIn("None.", removed)
+
+        # Step 7: a new run weighted by length, compared with the step 6 style run.
+        self.write("cities/chennai.yaml", self.yaml)
+        weighted = self.command(analyse, "--stops", stops, "--new-run")
+        self.assertIn("% by segment count", weighted)
+        def settings(folder):
+            return importlib.import_module("pipeline.06_compare").run_settings(folder)
+        segment_run = next(f for f in (run / "archive").iterdir()
+                           if settings(f)["method"] == "network")
+        self.command(compare, "--stops", stops, "--against", str(segment_run),
+                     "--out", str(report))
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("| score_weighting | segment | length |", text)
+        self.assertIn("equals the earlier run's score for **2 of 2**", text)
+        self.assertNotIn("something besides the weighting", text)
+        self.assertIn("reached part differs or is not recorded: 0.", text)
+        self.assertIn("| Only in the new run | 0 | 0 |", text)
 
         # Fixtures have their own folder and never touch the full run.
         gone = str(self.root / "cities/gone.csv")

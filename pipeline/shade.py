@@ -7,7 +7,9 @@ Built so far:
     walk.undirected        false or true     true counts each street once (step 5b)
     walk.missing_segment   zero or exclude   exclude leaves a segment without NDVI
                                              out of the score (step 5b)
-    walk.score_weighting   segment           (length: step 7)
+    walk.score_weighting   segment or length  length weights each street by its reached
+                                             length (step 7); it needs the network
+                                             method
 
 April 2026, and run 5a, used bbox, false, zero and segment. Other values are
 refused, so a run can never claim a method it did not use.
@@ -38,8 +40,7 @@ FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side", "level_r
          HELD_OUT_FLAG)
 
 SUPPORTED = {"method": ("bbox", "network"), "undirected": (False, True),
-             "missing_segment": ("zero", "exclude"), "score_weighting": ("segment",)}
-BUILT_IN_STEP = {"score_weighting": "step 7"}
+             "missing_segment": ("zero", "exclude"), "score_weighting": ("segment", "length")}
 
 
 class UnsupportedMethod(Exception):
@@ -55,8 +56,10 @@ def is_limited(length_reached_m: float, scored_segments: int, rules: dict) -> bo
 
 def check_supported(walk: dict) -> None:
     wrong = [f"  walk.{key} = {walk[key]!r} (only "
-             f"{' or '.join(repr(v) for v in allowed)} until {BUILT_IN_STEP.get(key, 'later')})"
+             f"{' or '.join(repr(v) for v in allowed)})"
              for key, allowed in SUPPORTED.items() if walk[key] not in allowed]
+    if walk["score_weighting"] == "length" and walk["method"] != "network":
+        wrong.append("  walk.score_weighting 'length' needs the network method")
     if walk["method"] == "network":
         wrong += [f"  walk.{key} must be true with the network method"
                   for key in ("undirected", "trim_at_limit") if walk.get(key) is not True]
@@ -115,6 +118,26 @@ def score_segments(values: list, threshold: float, missing_segment: str) -> dict
     }
 
 
+def score_by_length(lengths: list, values: list, threshold: float,
+                    missing_segment: str) -> tuple[float | None, float]:
+    """(score, scored metres): the share of street LENGTH above the threshold.
+
+    `lengths` are the reached lengths, in the same order as `values`. A street
+    without a value is left out with its length ("exclude"), or counts as
+    unshaded ("zero"). With no length left to score, the score is None.
+    """
+    if missing_segment not in ("zero", "exclude"):
+        raise UnsupportedMethod(f"unknown missing_segment {missing_segment!r}")
+    total = shaded = 0.0
+    for length, value in zip(lengths, values, strict=True):
+        if value is None and missing_segment == "exclude":
+            continue
+        total += length
+        if value is not None and value > threshold:
+            shaded += length
+    return (round(shaded / total * 100, 1) if total else None), total
+
+
 def street_segments(graph, undirected: bool):
     """The segments to score, as a GeoDataFrame.
 
@@ -154,6 +177,7 @@ class StopAnalyser:
         self.threshold = config.data["ndvi"]["threshold"]
         self.undirected = self.walk["undirected"]
         self.missing_segment = self.walk["missing_segment"]
+        self.weighting = self.walk["score_weighting"]
         self.raster = config.path(config.data["ndvi"]["path"])
         self.nodata = raster_nodata(self.raster, config.data["ndvi"]["nodata"])
         self.walker = None
@@ -204,16 +228,25 @@ class StopAnalyser:
                                        if v is not None or self.missing_segment == "zero"])
         flag_m = self.walk["snap"]["flag_distance_m"]
         scores = score_segments(values, self.threshold, self.missing_segment)
+        segment_score = scores["shade_score"]
+        lengths = [s.length_reached for s in walk.streets]
+        length_score, scored_m = score_by_length(lengths, values, self.threshold,
+                                                 self.missing_segment)
+        if self.weighting == "length":
+            scores["shade_score"] = length_score
         counted = len(values) - (scores["segments_missing"]
                                  if self.missing_segment == "exclude" else 0)
         diagnostics = {
             **walk.diagnostics,
             "nearest_scored_m": None if scored is None else round(scored, 1),
             "far_scored": scored is None or scored > flag_m,
-            # Not used for the score until step 7.
+            # Reached length that has a score, and its shaded part.
+            "length_scored_m": round(scored_m, 1),
             "length_shaded_m": round(sum(
-                f["properties"]["length_reached_m"] for f in features
+                length for length, f in zip(lengths, features)
                 if f["properties"]["is_shaded"]), 1),
+            # The share of streets, not of length: step 6's score, kept for reference.
+            "segment_score": segment_score,
             HELD_OUT_FLAG: is_limited(walk.diagnostics["length_reached_m"], counted,
                                       self.walk["limited_walk"]),
         }

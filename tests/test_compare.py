@@ -161,6 +161,42 @@ class CompareRunsTest(unittest.TestCase):
         with self.assertRaises(comparison.CompareError):
             comparison.compare_runs(old, old)
 
+    def test_a_saved_score_is_checked_by_its_own_weighting(self):
+        saved = [{"missing": False, "shaded": True, "length": 100.0},
+                 {"missing": False, "shaded": False, "length": 300.0}]
+        comparison.check_score("bus-a", "new", 25.0, saved, "exclude", "length")
+        comparison.check_score("bus-a", "old", 50.0, saved, "exclude", "segment")
+        for score, weighting in ((50.0, "length"), (25.0, "segment")):
+            with self.subTest(weighting=weighting), self.assertRaises(comparison.CompareError):
+                comparison.check_score("bus-a", "new", score, saved, "exclude", weighting)
+
+    def test_a_trimmed_street_is_checked_only_when_the_same_part_was_reached(self):
+        def street(ndvi, intervals):
+            return {"points": ((80.2, 13.0), (80.21, 13.0)), "ndvi": ndvi, "missing": False,
+                    "shaded": ndvi > 0.3, "trimmed": True, "intervals": intervals}
+
+        for new, apart, changed in [(street(0.5, [[0, 10]]), 0, 0),
+                                    (street(0.6, [[0, 10]]), 0, 1),
+                                    (street(0.6, [[0, 20]]), 1, 0),
+                                    (street(0.6, None), 1, 0)]:
+            with self.subTest(new=new):
+                row = comparison.compare_streets([street(0.5, [[0, 10]])], [new])
+                self.assertEqual((row["shared_trimmed"], row["ndvi_changed"]), (apart, changed))
+
+    def test_a_changed_segment_score_is_called_out(self):
+        found = comparison.compare_runs(*self.pair())
+        found["settings"]["old"] = {**SETTINGS, "score_weighting": "segment"}
+        found["settings"]["new"] = {**NEW_SETTINGS, "score_weighting": "length"}
+        walk = {key: 1 for key in ("snap_m", "nearest_scored_m", "length_reached_m",
+                                   "max_reached_m", "streets_trimmed", "streets_under_10m")}
+        found["walks"] = {"bus-same": {**walk, "segment_score": 50.0},
+                          "bus-gap": {**walk, "segment_score": 99.0}}
+        text = comparison.build_run_report(
+            {"title": "T", "run": "new", "against": "old"}, found, {}, {})
+        self.assertIn("equals the earlier run's score for **1 of 2**", text)
+        self.assertIn("something besides the weighting", text)
+        self.assertIn("| `bus-gap` | 50.0 | 99.0 |", text)
+
     def test_comparing_changes_neither_run(self):
         new, old = self.pair()
         before = [(folder / "run.sqlite").read_bytes() for folder in (new, old)]
