@@ -20,6 +20,7 @@ PORUR = "போரூர்"
 RULES = {
     "local_script": {"id": "tamil", "unicode_range": [0x0B80, 0x0BFF]},
     "generic_names": ["bus stop", "main road"],
+    "generic_format": "{name}, {locality}",
     "title_case": {"acronyms": ["ITC", "TCS", "CLRI", "IT", "ORR", "HM"],
                    "lowercase_words": ["of", "or", "e"]},
     "max_name_length": 40,
@@ -97,6 +98,52 @@ class OrderTest(unittest.TestCase):
         apart = unicodedata.normalize("NFD", PORUR)
         self.assertNotEqual(apart, PORUR)
         self.assertEqual(transliterate(apart, "tamil"), transliterate(PORUR, "tamil"))
+
+
+class GenericNameTest(unittest.TestCase):
+    def test_a_generic_name_gets_the_saved_locality(self):
+        stops = [stop("bus-a", "Bus stop"), stop("bus-b", "Main Road")]
+        results = run(stops, [lookup("bus-a", "Gandhi Road, Kotturpuram"),
+                              lookup("bus-b", "X Road", "X Road, Nazarathpet, India")])
+        self.assertEqual([results[i].name for i in ("bus-a", "bus-b")],
+                         ["Bus Stop, Kotturpuram", "Main Road, Nazarathpet"])
+        self.assertEqual([r.reasons for r in results.values()], [[], []])
+
+    def test_a_zone_used_as_the_locality_is_flagged(self):
+        item = run([stop("bus-a", "Bus Stop")],
+                   [lookup("bus-a", "X Road, Zone 9 Teynampet")])["bus-a"]
+        self.assertEqual(item.name, "Bus Stop, Teynampet")
+        self.assertIn("administrative zone", item.reasons[0])
+
+    def test_a_neighbourhood_in_the_address_is_preferred_to_a_zone(self):
+        for detail, name in [
+                ("X Road, Abhiramapuram, Ward 123, Zone 9 Teynampet, Chennai",
+                 "Bus Stop, Abhiramapuram"),
+                # Nothing before the ward and zone: the city after them is no help.
+                ("X Road, Ward 123, Zone 9 Teynampet, Chennai", "Bus Stop, Teynampet")]:
+            with self.subTest(detail=detail):
+                item = run([stop("bus-a", "Bus Stop")],
+                           [lookup("bus-a", "X Road, Zone 9 Teynampet", detail)])["bus-a"]
+                self.assertEqual(item.name, name)
+                self.assertEqual(bool(item.reasons), name.endswith("Teynampet"))
+
+    def test_without_a_locality_the_name_is_kept_and_flagged(self):
+        for cache in ([], [lookup("bus-a", "Lonely Road")]):
+            with self.subTest(cache=cache):
+                item = run([stop("bus-a", "Bus Stop")], cache)["bus-a"]
+                self.assertEqual(item.name, "Bus Stop")
+                self.assertIn("generic", item.reasons[0])
+
+    def test_other_names_and_overrides_are_left_alone(self):
+        stops = [stop("bus-a", "Camp Road Bus Stop"), stop("bus-b", "Bus Stop")]
+        results = run(stops, [lookup(i, "Y Road, Adyar") for i in ("bus-a", "bus-b")],
+                      [NameOverride("bus", "", "Bus Stop", "", "bus-b")])
+        self.assertEqual([results[i].name for i in ("bus-a", "bus-b")],
+                         ["Camp Road Bus Stop", "Bus Stop"])
+
+    def test_a_generic_name_is_one_that_needs_a_lookup(self):
+        self.assertTrue(naming.needs_lookup(stop("bus-a", "BUS STOP"), RULES))
+        self.assertFalse(naming.needs_lookup(stop("bus-a", "Adyar"), RULES))
 
 
 class LookupNameTest(unittest.TestCase):
@@ -288,12 +335,17 @@ class ChennaiTest(unittest.TestCase):
             with self.subTest(stop_id=stop_id):
                 self.assertEqual(names[stop_id], name)
 
-    def test_only_the_three_unapproved_names_are_still_flagged(self):
+    def test_only_the_unapproved_names_and_a_zone_only_one_are_flagged(self):
         flagged = {r.stop_id: r.name for r in self.results if r.reasons}
         self.assertEqual(flagged, {
             "bus-n1453592060": "Arsasi Mandi",
             "bus-n10893145245": "Moolakkothanam",
-            "bus-n4758901321": "Sothupakkam Hd Rd"})
+            "bus-n4758901321": "Sothupakkam Hd Rd",
+            "bus-n6518468529": "Bus Stop, Anna Nagar"})
+
+    def test_no_name_is_only_a_generic_one(self):
+        self.assertEqual([r.name for r in self.results
+                          if naming.is_generic(r.name, self.rules)], [])
 
 
 if __name__ == "__main__":

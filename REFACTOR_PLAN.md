@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Step 8 is accepted. Step 9 (export and web map) is built; its preview awaits your approval (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Steps 1 to 9 are done and accepted; the new map is released from `main` (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -869,12 +869,33 @@ Report: `outputs/chennai/comparison/7_vs_6.md`, against accepted step 6 (`run/ar
 
 With one more correction: "Ashoknagar Moffussil" → "Ashok Nagar Mofussil" (override).
 
-### Step 9, export and web map: built 2026-11-29; preview awaiting approval
+### Step 9, export and web map: build notes (2026-11-29)
 
 - **Export:** `python pipeline/08_export.py --city chennai` writes `web/dist/data/chennai/`: `stations.geojson`, one `networks/{stop_id}.geojson` per stop (`s`: 1 shaded, 0 not, null no NDVI; `m`: reached metres) and `summary.json`. It refuses an unfinished run, other settings or inputs, or stops that differ from the stop list or names. The folder is **tracked**, because Vercel cannot run the pipeline. This replaces `outputs/{city}/web/` in section 3.
 - **Figures:** `mean_ndvi` is weighted by reached length (decision 43); NDVI to 3 decimals, street lines to 5. Held-out stops are in no mean, ranking or cluster colour. City mean 26.12% over 1,159 stops, as accepted at step 7. About 30 MB of network files.
 - **Web:** the template and `build.js` are in `web/`; `vercel.json` publishes only `web/dist`. `web/dist/index.html` is built with the token and is not tracked. The build refuses a token that does not start with `pk.`. Names are escaped and the stray fence is gone (section 0.2, items 7–9). The shade colours are defined once; the legend keeps its gradient. There was no stats panel before, so "City summary" is new, in the title panel with "Method".
 - **Checked:** all 176 tests pass. The page was run in headless Edge with a stand-in for Mapbox GL JS on the real data: panels, popups, network loading and escaping. **The basemap, map styling and cluster behaviour need the real preview.**
+
+### Step 9: accepted 2026-11-29
+
+You checked the preview: basemap, clusters, legend, summary panel, hover networks, popups and caveats all work.
+
+| Final Chennai figures | Stops | Mean score |
+|---|---|---|
+| City | 1,165 (6 held out) | **26.1%** |
+| Bus | 1,040 | 26.4% |
+| Metro | 51 | 18.3% |
+| MRTS | 20 | 31.6% |
+| Suburban rail | 54 | 25.9% |
+
+Means leave out the 6 held-out stops.
+
+**Final fixes before going live:**
+
+- **Generic names:** a stop named like one of `naming.generic_names` gets the locality from its saved lookup (`naming.generic_format`, "Bus Stop, Kotturpuram"). A neighbourhood listed in the address ahead of the ward or zone is preferred to the zone. The 7 such stops had no saved lookup, so 7 new Nominatim lookups were made with `--geocode` and cached. Six got a neighbourhood or suburb; "Bus Stop, Anna Nagar" has only a zone and is flagged. Their earlier "settled" records were removed. **4 stops are now flagged.**
+- **Title panel:** it shows the city mean and stop count; averages, rankings and method open on a click.
+- **Narrow screens (700 px or less):** the stop panel is a sheet along the bottom, and the title panel stays short while a stop is selected. Checked for overlap in headless Edge at 320×568, 390×780, 640×360, 701×700 and 1280×860, with a stand-in map.
+- **Release:** the previous live `main` is tagged `pre-refactor-live`; `refactor-multicity` is merged into `main`.
 
 ### Remaining phases
 
@@ -890,8 +911,8 @@ With one more correction: "Ashoknagar Moffussil" → "Ashok Nagar Mofussil" (ove
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. **Done: accepted 2026-11-29** (1,165 stops; city mean 24.49% with 6 held out) |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6. **Done: accepted 2026-11-29** (city mean 26.12% with 6 held out) |
-| 8 | `07_names.py` (**accepted 2026-11-29**); `08_export.py` is built with step 9. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
-| 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment. Built; awaiting approval |
+| 8 | `07_names.py` (**accepted 2026-11-29**); `08_export.py` was built with step 9. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment. **Done: accepted 2026-11-29** |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
 | 11 | Add a second city using only YAML and data | No code changes needed |
 
@@ -955,6 +976,8 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 48 | Names review (2026-11-29) | Approve all suggestions except rows 16, 28 and 29; "Tambaram Bus Station"; "Mofussil". Capitals come from a title-case rule, not overrides. "Keep" rows are settled. | 7, step 8 |
 | 49 | Step 8 (2026-11-29) | Accepted, with "Ashok Nagar Mofussil". | 7, step 8 accepted |
 | 50 | Step 9 (2026-11-29) | Export to `web/dist/data/{city}/` and publish only `web/dist`. Show held-out stops with a caveat. | 7, step 9 |
+| 51 | Generic names (2026-11-29) | Add the saved lookup's locality to a generic name. | 7, step 9 accepted |
+| 52 | Step 9 (2026-11-29) | Accepted. Collapse the summary to its headline; keep the stop panel clear of the title on phones. Tag the old live `main` and release. | 7, step 9 accepted |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
@@ -1047,6 +1070,6 @@ Non-blocking issues are noted here from 2026-11-29 on, and not fixed straight aw
 | P9 | 2026-11-29 | The spot-check map panel labels the two runs "Step 6" and "5b" whatever they are, so it would mislabel a step 7 comparison. |
 | P10 | 2026-11-29 | **Decided 2026-11-29 (decision 43):** weight it by reached length in the export. The run log's value stays the plain mean over streets. |
 | P11 | 2026-11-29 | Network files give reached lengths to 0.01 m, so the comparison needs a rounding tolerance for length-weighted scores. Saving exact lengths would need a new run; consider it with the next change that needs one. |
-| P12 | 2026-11-29 | Clicking a cluster may not zoom: the page awaits `getClusterExpansionZoom`, which I believe takes a callback in Mapbox GL JS 3. Unchanged from the old page and not verified; try it on the preview. |
-| P13 | 2026-11-29 | On a narrow phone screen the info panel covers the title panel, as before. |
+| P12 | 2026-11-29 | **Closed 2026-11-29:** you reported that clusters work on the preview. Was: clicking a cluster may not zoom: the page awaits `getClusterExpansionZoom`, which I believe takes a callback in Mapbox GL JS 3. Unchanged from the old page and not verified; try it on the preview. |
+| P13 | 2026-11-29 | **Fixed 2026-11-29** (bottom sheet). Was: on a narrow phone screen the info panel covered the title panel. |
 | P14 | 2026-11-29 | The old April web data (`outputs/networks/`, about 164 MB) and old scripts are still tracked. They are no longer published. |

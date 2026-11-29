@@ -1,6 +1,6 @@
 # Stop names: Chennai
 
-1165 stops. 3 are flagged for review; 36 more were accepted as they are (settled). Suggestions are not applied: an approved one is added to the names CSV.
+1165 stops. 4 are flagged for review; 29 more were accepted as they are (settled). Suggestions are not applied: an approved one is added to the names CSV.
 
 ## Where the names come from
 
@@ -55,3 +55,4 @@
 | `bus-n10893145245` | Moolakkothanam | — | Moolakkothanam | possible typo; I am not certain, so check it | Moolakothalam |
 | `bus-n1453592060` | Arsasi Mandi | — | Arsasi Mandi | possible typo (arisi means rice); I am not certain, so check it | Arisi Mandi |
 | `bus-n4758901321` | (unnamed) | — | Sothupakkam Hd Rd | abbreviation; 'Hd' as High is my guess | Sothupakkam High Road |
+| `bus-n6518468529` | Bus Stop | — | Bus Stop, Anna Nagar | locality is an administrative zone, which may be wider than the neighbourhood | Keep proposed |

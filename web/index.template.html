@@ -169,6 +169,8 @@
       margin-top: 9px;
     }
 
+    #headline { margin-top: 8px; }
+
     #method-body p, #method-body li { font-size: 11px; color: #555; line-height: 1.5; margin-top: 6px; }
     #method-body ul { padding-left: 15px; }
 
@@ -370,6 +372,34 @@
     }
 
     #zoom-hint.visible { opacity: 1; }
+
+    /* Where height or width is short, an opened summary may use the whole height. */
+    @media (max-width: 700px), (max-height: 560px) {
+      #title-panel:has(details[open]) { max-height: calc(100vh - 32px); z-index: 15; }
+    }
+
+    /* ── Narrow screens ──────────────────────────────────────── */
+    @media (max-width: 700px) {
+      #title-panel { right: 16px; max-width: none; }
+
+      /* The stop's details are a sheet along the bottom, clear of the title. */
+      #info-panel {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 55vh;
+        overflow-y: auto;
+        border-radius: 14px 14px 0 0;
+        z-index: 20;
+      }
+
+      /* While a stop is selected the title panel stays short. */
+      body.stop-selected #title-panel details { display: none; }
+
+      #zoom-hint { z-index: 30; }
+    }
   </style>
 </head>
 <body>
@@ -380,12 +410,11 @@
   <div class="panel" id="title-panel">
     <h1 id="title"></h1>
     <p id="subtitle"></p>
-    <details id="stats-panel">
-      <summary>City summary</summary>
+    <div id="headline"></div>
+    <details id="details-panel">
+      <summary>Averages, rankings and method</summary>
       <div id="stats-body"></div>
-    </details>
-    <details id="method-panel">
-      <summary>Method</summary>
+      <div class="stat-heading">Method</div>
       <div id="method-body"></div>
     </details>
   </div>
@@ -535,18 +564,17 @@
       const byMode = summary.modes.map(mode => `<tr><td>${escapeHTML(mode.label)}</td>
         <td class="count">${n(mode.stops)} stops</td>
         <td class="num">${percent(mode.mean_score)}</td></tr>`).join('');
-      document.getElementById('stats-body').innerHTML = `
+      // Always shown. The rest waits for a click.
+      document.getElementById('headline').innerHTML = `
         <div class="stat-headline"><span class="stat-number">${percent(summary.mean_score)}</span>
-          <span class="stat-note">mean shade score</span></div>
-        <div class="stat-note">Over ${n(summary.counted)} of ${n(summary.stops)} stops.
+          <span class="stat-note">mean shade score · ${n(summary.stops)} stops</span></div>`;
+      document.getElementById('stats-body').innerHTML = `
+        <div class="stat-note" style="margin-top:7px">The mean covers ${n(summary.counted)} of ${n(summary.stops)} stops.
           ${n(summary.held_out)} with limited walkable network nearby are left out of
           averages and rankings.</div>
         <table class="stat-table">${byMode}</table>
         <div class="stat-heading">Shadiest stops</div>${rankingTable(summary.shadiest)}
         <div class="stat-heading">Least shaded stops</div>${rankingTable(summary.least_shaded)}`;
-      // Open from the start only where there is room for it.
-      document.getElementById('stats-panel').open =
-        window.innerWidth >= 700 && window.innerHeight >= 760;
     }
 
     function fillMethod() {
@@ -665,10 +693,12 @@
       byId('info-desc').textContent = streetCount(scored_segments);
 
       byId('info-panel').classList.add('visible');
+      document.body.classList.add('stop-selected');
     }
 
     function clearInfoPanel() {
       document.getElementById('info-panel').classList.remove('visible');
+      document.body.classList.remove('stop-selected');
     }
 
     // ── Popup builder ──────────────────────────────────────────────────────

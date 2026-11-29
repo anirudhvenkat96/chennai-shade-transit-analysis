@@ -13,6 +13,10 @@ Looked-up names are never numbered. Where two share a road name, the lookup's
 locality is added if it tells them apart. Names that are still the same stay the
 same: stop_id keeps the stops distinct.
 
+A generic name ("Bus Stop") does not say where a stop is, so the locality from
+the stop's saved lookup is added to it. This applies to any source but an
+override.
+
 Every name except an override is then put in title case by the config's rule.
 
 Review notes (readings, extra flags and suggested names) are written by hand.
@@ -158,8 +162,9 @@ def cached_for(stop: dict, cache: dict) -> dict | None:
 
 
 def parse_lookup(row: dict, rules: dict) -> dict:
-    """Split a saved lookup into the road (or None), the area to fall back on, the
-    suburb its label keeps, and a locality for telling repeats apart."""
+    """Split a saved lookup into the road (or None), the suburb its label keeps,
+    a locality (a place name, and whether it is an administrative area), and the
+    neighbourhood its address names ahead of any ward or zone (or None)."""
     geocode = rules["reverse_geocode"]
 
     def rejected(part: str) -> bool:
@@ -194,7 +199,18 @@ def parse_lookup(row: dict, rules: dict) -> dict:
 
     locality = first_place(label[1:]) or first_place(detail[1:])
     suburb = next((p for p in label[1:2] if not rejected(p) and not admin_name(p)), None)
-    return {"road": road, "locality": locality, "suburb": suburb}
+    # Only a part followed by a ward or zone counts: later parts are wider areas,
+    # such as the city.
+    neighbourhood = None
+    candidate = None
+    for part in detail[1:]:
+        if rejected(part) or admin_name(part):
+            neighbourhood = candidate
+            break
+        if candidate is None and not (road and same_text(part, road)):
+            candidate = part
+    return {"road": road, "locality": locality, "suburb": suburb,
+            "neighbourhood": neighbourhood}
 
 
 def with_place(road: str, place: str | None) -> str:
@@ -250,6 +266,10 @@ def look_up(stop: dict, rules: dict, fetch=nominatim, wait=time.sleep) -> dict |
 # ── The rules ───────────────────────────────────────────────────────────────
 
 def needs_lookup(stop: dict, rules: dict) -> bool:
+    """True if naming the stop uses an address: it has no usable name, or its
+    name is generic."""
+    if is_generic(stop["source_name"], rules):
+        return True
     english = stop["name_en"]
     return not stop["source_name"] and (
         not english or is_generic(english, rules) or in_script(english, rules["local_script"]))
@@ -275,7 +295,7 @@ def resolve(stops: list[dict], overrides, cache: dict, notes: dict, rules: dict)
             if not is_generic(english_of(stop), rules):
                 spellings[squash(stop["source_name"])][english_of(stop)] += 1
 
-    results, geocoded = [], {}
+    results, geocoded, generic = [], {}, {}
     for stop in sorted(stops, key=lambda s: s["stop_id"]):
         source, english = squash(stop["source_name"]), english_of(stop)
         item = Named(stop["stop_id"], stop["mode"], stop["stop_name"] or "", "", "")
@@ -291,7 +311,8 @@ def resolve(stops: list[dict], overrides, cache: dict, notes: dict, rules: dict)
         if source and not local:
             item.name, item.source = source, "name"
             if is_generic(source, rules):
-                item.reasons.append("the name is generic")
+                row = cached_for(stop, cache) if rules["reverse_geocode"]["enabled"] else None
+                generic[item.stop_id] = parse_lookup(row, rules) if row else None
             if english and not same_text(english, source):
                 item.reasons.append(f"English name tag differs ({english})")
         elif usable:
@@ -318,6 +339,7 @@ def resolve(stops: list[dict], overrides, cache: dict, notes: dict, rules: dict)
                 geocoded[item.stop_id] = parse_lookup(row, rules)
 
     _name_lookups(results, geocoded, rules)
+    _place_generic_names(results, generic, rules)
 
     for item in results:
         if item.source != "override" and item.name:
@@ -354,6 +376,28 @@ def _settle(item: Named, note: dict) -> None:
         item.reasons.append(f"the name changed since it was settled (was {note['settled_name']})")
     elif "; ".join(item.reasons) == note["settled_reasons"]:
         item.reasons, item.suggestion, item.settled = [], "", True
+
+
+def _place_generic_names(results: list[Named], generic: dict, rules: dict) -> None:
+    """Add the saved locality to each generic name."""
+    for item in results:
+        if item.stop_id not in generic:
+            continue
+        parsed = generic[item.stop_id]
+        locality = parsed and parsed["locality"]
+        if not locality:
+            item.reasons.append("the name is generic, and no saved lookup gives a locality")
+            continue
+        place, administrative = locality
+        if administrative and parsed["neighbourhood"]:
+            place, administrative = parsed["neighbourhood"], False
+        if in_script(place, rules["local_script"]):
+            place = transliterate(place, rules["local_script"]["id"])
+            item.reasons.append("the locality is in the local script; transliterated")
+        if administrative:
+            item.reasons.append("locality is an administrative zone, which may be wider "
+                                "than the neighbourhood")
+        item.name = rules["generic_format"].format(name=item.name, locality=place)
 
 
 def _name_lookups(results: list[Named], geocoded: dict, rules: dict) -> None:

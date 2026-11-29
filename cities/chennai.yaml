@@ -290,7 +290,10 @@ naming:
   local_script:                     # null if names are already in Latin letters
     id: tamil                       # the transliterator, used only as a last resort
     unicode_range: [0x0B80, 0x0BFF]
-  generic_names: [bus stop, main road]  # an English name tag like these is ignored
+  # An English name tag like these is ignored. A stop named like these gets the
+  # locality from its saved lookup.
+  generic_names: [bus stop, main road]
+  generic_format: "{name}, {locality}"
   title_case:                       # applied to every name except an override
     acronyms: [ITC, TCS, ESI, CLRI, DRJ, CSI, MGR, SRS, HM, TVS, IT, ECR, RK, GST, ORR, MTC, IIT]
     lowercase_words: [of, and, or, the, e]  # stay lowercase after the first word

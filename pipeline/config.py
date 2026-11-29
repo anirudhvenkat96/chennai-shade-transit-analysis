@@ -484,6 +484,10 @@ def _check_local_script(v, naming: dict) -> None:
 def _check_naming(v, naming: dict) -> Path | None:
     _check_local_script(v, naming)
     v.field(naming, "generic_names", "naming", _is_text_list, "a list of text values")
+    v.field(naming, "generic_format", "naming",
+            lambda x: _is_text(x) and x.count("{name}") == 1 and x.count("{locality}") == 1
+            and x.count("{") == 2 and x.count("}") == 2,
+            "text with one {name} and one {locality}")
     title = v.section(naming, "title_case", "naming.title_case",
                       required=("acronyms", "lowercase_words"))
     for key in ("acronyms", "lowercase_words"):
@@ -590,7 +594,7 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
             _check_station_rules(v, name, source, users[name], bbox)
 
     naming = v.section(top, "naming", "naming", required=(
-        "local_script", "generic_names", "title_case", "max_name_length", "overrides",
+        "local_script", "generic_names", "generic_format", "title_case", "max_name_length", "overrides",
         "review_notes", "reverse_geocode"))
     names_path = _check_naming(v, naming)
 
