@@ -34,8 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline.config import REPO_ROOT, ConfigError, load_config  # noqa: E402
 from pipeline.network import CityNetwork, NetworkError, graph_path  # noqa: E402
 from pipeline.resources import describe_peak  # noqa: E402
-from pipeline.runlog import (MAX_ATTEMPTS, RunLog, RunLogError,  # noqa: E402
-                             build_settings, read_stops)
+from pipeline.runlog import (HELD_OUT_FLAG, MAX_ATTEMPTS, RunLog,  # noqa: E402
+                             RunLogError, build_settings, is_held_out, read_stops)
 from pipeline.shade import (FLAGS, StopAnalyser, UnsupportedMethod,  # noqa: E402
                             check_supported)
 from pipeline.waytags import WayTags, way_tags_path  # noqa: E402
@@ -76,9 +76,9 @@ def print_diagnostics(rows: list, labels: dict) -> None:
         return
     print("\nStep 6 flags (a stop can have several):")
     for flag in FLAGS:
-        print(f"  {flag:<20} {sum(d[flag] for _, d in found)}")
+        print(f"  {flag:<20} {sum(bool(d.get(flag)) for _, d in found)}")
     for row, d in found:
-        raised = [flag for flag in FLAGS if d[flag]]
+        raised = [flag for flag in FLAGS if d.get(flag)]
         if raised:
             print(f"  {row['stop_id']} {labels.get(row['stop_id'], '')}: {', '.join(raised)} "
                   f"(snap {d['snap_m']} m, nearest scored {d['nearest_scored_m']} m)")
@@ -119,16 +119,23 @@ def print_summary(run: RunLog, labels: dict) -> None:
         if row["status"] == "success":
             by_mode[row["mode"]].append(row)
     if by_mode:
-        print(f"  {'mode':<14} {'stops':>5} {'mean score':>11} {'segments':>9} "
+        print(f"  {'mode':<14} {'stops':>5} {'held out':>8} {'mean score':>11} {'segments':>9} "
               f"{'without NDVI':>13}")
         for mode, group in sorted(by_mode.items()):
             # With missing_segment: exclude, a stop with no NDVI at all has no score.
-            scores = [r["shade_score"] for r in group if r["shade_score"] is not None]
+            scores = [r["shade_score"] for r in group
+                      if r["shade_score"] is not None and not is_held_out(r)]
             mean = f"{sum(scores) / len(scores):>10.1f}%" if scores else f"{'none':>11}"
-            print(f"  {mode:<14} {len(group):>5} {mean} "
+            print(f"  {mode:<14} {len(group):>5} {sum(map(is_held_out, group)):>8} {mean} "
                   f"{sum(r['segments_total'] for r in group):>9} "
                   f"{sum(r['segments_missing'] for r in group):>13}")
         complete = [r for group in by_mode.values() for r in group]
+        counted = [r["shade_score"] for r in complete
+                   if r["shade_score"] is not None and not is_held_out(r)]
+        if counted:
+            print(f"  city-wide mean: {sum(counted) / len(counted):.1f}% over {len(counted)} stops")
+        print(f"  held out of averages and rankings ({HELD_OUT_FLAG}): "
+              f"{sum(map(is_held_out, complete))} stop(s); their scores are kept")
         print(f"  stops with any segment without NDVI: "
               f"{sum(r['segments_missing'] > 0 for r in complete)}; stops without a score: "
               f"{sum(r['shade_score'] is None for r in complete)}")

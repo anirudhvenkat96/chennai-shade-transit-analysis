@@ -321,7 +321,8 @@ class ChangedSettingsTest(TempRunTest):
             "walk": {"distance_m": 600, "method": "bbox", "network_type": "walk",
                      "segment_buffer_m": 8, "score_weighting": "segment",
                      "missing_segment": "zero", "undirected": False, "trim_at_limit": True,
-                     "snap": {"max_m": 500}},
+                     "snap": {"max_m": 500},
+                     "limited_walk": {"min_length_m": 2000, "min_scored_segments": 10}},
         }
         config = CityConfig(self.tmp, self.tmp / "city.yaml", data, ())
         original = build_settings(config, "graph-1")

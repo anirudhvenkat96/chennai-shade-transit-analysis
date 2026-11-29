@@ -24,7 +24,7 @@ import rasterio
 import rasterstats
 from shapely.geometry import mapping
 
-from pipeline.runlog import StopResult
+from pipeline.runlog import HELD_OUT_FLAG, StopResult
 
 SHADED_COLOUR = "#2d7a3a"
 UNSHADED_COLOUR = "#cc3300"
@@ -34,7 +34,8 @@ NO_DATA_COLOUR = "#8c8c8c"      # segments left out of the score (`exclude` only
 # pixels are ignored by rasterstats whatever the value.
 FALLBACK_NODATA = -9999
 # Step 6 diagnostics that mark a stop for review. They never change a score.
-FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side", "level_rule_applied")
+FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side", "level_rule_applied",
+         HELD_OUT_FLAG)
 
 SUPPORTED = {"method": ("bbox", "network"), "undirected": (False, True),
              "missing_segment": ("zero", "exclude"), "score_weighting": ("segment",)}
@@ -45,6 +46,13 @@ class UnsupportedMethod(Exception):
     """The config asks for a method that is not built yet."""
 
 
+def is_limited(length_reached_m: float, scored_segments: int, rules: dict) -> bool:
+    """True if a stop has too little walk network for averages and rankings.
+    Its score is still kept and published, with a caveat."""
+    return (length_reached_m < rules["min_length_m"]
+            or scored_segments < rules["min_scored_segments"])
+
+
 def check_supported(walk: dict) -> None:
     wrong = [f"  walk.{key} = {walk[key]!r} (only "
              f"{' or '.join(repr(v) for v in allowed)} until {BUILT_IN_STEP.get(key, 'later')})"
@@ -52,8 +60,8 @@ def check_supported(walk: dict) -> None:
     if walk["method"] == "network":
         wrong += [f"  walk.{key} must be true with the network method"
                   for key in ("undirected", "trim_at_limit") if walk.get(key) is not True]
-        if "snap" not in walk:
-            wrong.append("  walk.snap is needed with the network method")
+        wrong += [f"  walk.{key} is needed with the network method"
+                  for key in ("snap", "limited_walk") if key not in walk]
     if wrong:
         raise UnsupportedMethod("these method settings are not built yet:\n" + "\n".join(wrong))
 
@@ -195,6 +203,9 @@ class StopAnalyser:
             stop["lat"], stop["lon"], [g for g, v in zip(lines, values)
                                        if v is not None or self.missing_segment == "zero"])
         flag_m = self.walk["snap"]["flag_distance_m"]
+        scores = score_segments(values, self.threshold, self.missing_segment)
+        counted = len(values) - (scores["segments_missing"]
+                                 if self.missing_segment == "exclude" else 0)
         diagnostics = {
             **walk.diagnostics,
             "nearest_scored_m": None if scored is None else round(scored, 1),
@@ -203,11 +214,12 @@ class StopAnalyser:
             "length_shaded_m": round(sum(
                 f["properties"]["length_reached_m"] for f in features
                 if f["properties"]["is_shaded"]), 1),
+            HELD_OUT_FLAG: is_limited(walk.diagnostics["length_reached_m"], counted,
+                                      self.walk["limited_walk"]),
         }
         review = None
         if any(diagnostics[flag] for flag in FLAGS):
             review = {"type": "FeatureCollection", "features": walk.review + [
                 {**f, "properties": {"kind": "reached", **f["properties"]}} for f in features]}
         return StopResult(network={"type": "FeatureCollection", "features": features},
-                          diagnostics=diagnostics, review=review,
-                          **score_segments(values, self.threshold, self.missing_segment))
+                          diagnostics=diagnostics, review=review, **scores)

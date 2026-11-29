@@ -160,23 +160,25 @@ class ExcludedChennaiStopsTest(unittest.TestCase):
                                     4384995092, 4385019891, 4385019892, 5632367706,
                                     330780591, 2245351858, 330780587)}
     GATE = {"bus-n5631301422", "bus-n325191941"}       # on the main road: kept
+    COLLEGE = {"bus-n12076683371"}                    # Panimalar Engineering College
 
-    def test_exactly_the_campus_shuttle_stops_are_excluded(self):
+    def test_exactly_the_campus_stops_are_excluded(self):
         if not (REPO_ROOT / "data/chennai/raw/chennai_ndvi_2023.tif").is_file():
             self.skipTest("the Chennai NDVI raster is not present, so the config cannot load")
         stops, report = importer.import_stations(load_config("chennai"))
-        excluded = self.IITM | self.UNTAGGED | self.CAMPUS
+        excluded = self.IITM | self.UNTAGGED | self.CAMPUS | self.COLLEGE
         self.assertEqual({s.stop_id for s, _ in report.removed}, excluded)
-        self.assertEqual(len(report.removed), 21)
+        self.assertEqual(len(report.removed), 22)
         self.assertFalse(excluded & {s.stop_id for s in stops})
         self.assertLessEqual(self.GATE, {s.stop_id for s in stops})
-        self.assertEqual(len(stops), 1166)
-        self.assertEqual(sum(s.mode == "bus" for s in stops), 1041)
+        self.assertEqual(len(stops), 1165)
+        self.assertEqual(sum(s.mode == "bus" for s in stops), 1040)
         for stop, why in report.removed:
             self.assertEqual(stop.mode, "bus")
             tagged = stop.stop_id in self.IITM
             expected = ("IITM Transport Cell" if tagged else
                         "operator tag missing" if stop.stop_id in self.UNTAGGED else
+                        "Panimalar" if stop.stop_id in self.COLLEGE else
                         "not served by MTC buses")
             self.assertIn(expected, why)
             self.assertEqual("iitm transport cell" in

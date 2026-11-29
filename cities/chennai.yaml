@@ -50,6 +50,9 @@ walk:
     ambiguous_walk_m: 150           # ... and flag one that is a longer walk than this
     ambiguous_min_snap_m: 5         # a stop nearer its street than this is clearly on it
     min_piece_m: 1                  # shorter trimmed pieces are rounding noise
+  limited_walk:                     # network method only. A stop under either limit is
+    min_length_m: 2000              # flagged limited_walk_network: its score is published
+    min_scored_segments: 10         # with a caveat, but left out of averages and rankings
 
 network:
   provider: osmnx                   # one download for the whole bbox, then cached
@@ -112,6 +115,8 @@ exclude_stops:
     reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
   - stop_id: bus-n330780587
     reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n12076683371
+    reason: College campus stop, inside Panimalar Engineering College
 
 # Sources shared by more than one mode
 sources:

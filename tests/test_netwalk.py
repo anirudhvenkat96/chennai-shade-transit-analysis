@@ -34,7 +34,8 @@ from shapely.geometry import LineString
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline import netcheck, runlog  # noqa: E402
-from pipeline.config import CityConfig, _check_snap, _Validator  # noqa: E402
+from pipeline.config import (CityConfig, _check_limited_walk,  # noqa: E402
+                             _check_snap, _Validator)
 from pipeline.netcheck import check_stop  # noqa: E402
 from pipeline.netwalk import (NetworkWalker, farthest_walk, is_whole,  # noqa: E402
                               reached_intervals, street_key, window_streets)
@@ -42,7 +43,8 @@ from pipeline.network import (ARRAYS, CityNetwork, NetworkError,  # noqa: E402
                               arrays_fingerprint, save_graph)
 from pipeline.pbf import arrays_from_segments, walk_filter_clauses  # noqa: E402
 from pipeline.runlog import RunLog, StopResult, build_settings  # noqa: E402
-from pipeline.shade import StopAnalyser, UnsupportedMethod, check_supported  # noqa: E402
+from pipeline.shade import (FLAGS, StopAnalyser, UnsupportedMethod,  # noqa: E402
+                            check_supported, is_limited)
 from pipeline.waytags import TAGS, WayTags, is_off_ground, table_from_ways  # noqa: E402
 
 LON0, LAT0 = 80.2, 13.0
@@ -90,6 +92,97 @@ def walk_from(w: NetworkWalker, east: float, north: float, **options):
 
 def reached_ways(walk) -> set:
     return {way for street in walk.streets for way in street.osmids}
+
+
+LIMITED = {"min_length_m": 2000, "min_scored_segments": 10}
+
+
+def comb() -> dict:
+    """A long street with a side street every 100 m: well over both limits."""
+    ways = {1: [(x, 0) for x in range(-800, 801, 100)]}
+    ways.update({10 + i: [(x, 0), (x, 150)] for i, x in enumerate(range(-500, 501, 100))})
+    return ways
+
+
+class LimitedWalkTest(unittest.TestCase):
+    def test_either_limit_flags_and_the_limits_themselves_do_not(self):
+        for length, segments, limited in [(2000, 10, False), (1999.9, 10, True),
+                                          (2000, 9, True), (9000, 1, True), (100, 50, True)]:
+            with self.subTest(length=length, segments=segments):
+                self.assertEqual(is_limited(length, segments, LIMITED), limited)
+
+    def test_config_requires_the_limits_for_the_network_method(self):
+        for walk, fails in [({"method": "network"}, True), ({"method": "bbox"}, False),
+                            ({"method": "network", "limited_walk": dict(LIMITED)}, False),
+                            ({"method": "network",
+                              "limited_walk": {**LIMITED, "min_length_m": 0}}, True)]:
+            checker = _Validator(Path("."))
+            _check_limited_walk(checker, walk)
+            with self.subTest(walk=walk):
+                self.assertEqual(bool(checker.errors), fails, checker.errors)
+
+
+class HeldOutSummaryTest(unittest.TestCase):
+    """A flagged stop keeps its score but is left out of averages and rankings."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.tmp = Path(folder.name)
+
+    def make_run(self, name, scores, held):
+        stops = [{"stop_id": i, "mode": "bus", "lon": 80.2, "lat": 13.0} for i in scores]
+
+        def process(row):
+            i = row["stop_id"]
+            street = {"type": "Feature",
+                      "geometry": {"type": "LineString",
+                                   "coordinates": [[80.2, 13.0], [80.201, 13.0]]},
+                      "properties": {"mean_ndvi": 0.5, "is_shaded": scores[i] > 0}}
+            return StopResult(scores[i], 0.5, 1, int(scores[i] > 0), 0,
+                              {"type": "FeatureCollection", "features": [street]},
+                              diagnostics=dict.fromkeys(FLAGS, False) | dict.fromkeys(
+                                  ("snap_m", "nearest_scored_m", "length_reached_m",
+                                   "max_reached_m", "streets_trimmed", "streets_under_10m"), 1)
+                              | {"limited_walk_network": i in held})
+
+        with RunLog.open(self.tmp / name, {"method": "bbox", "run": name}) as run:
+            run.sync(stops)
+            run.process_pending(process)
+            return run
+
+    def test_run_summary_leaves_held_out_stops_out_of_every_average(self):
+        analyse = importlib.import_module("pipeline.05_analyze")
+        self.make_run("new", {"bus-a": 100.0, "bus-b": 0.0, "bus-c": 0.0}, held={"bus-a"})
+        with RunLog.open(self.tmp / "new", {"method": "bbox", "run": "new"}) as run:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                analyse.print_summary(run, {})
+            self.assertEqual(run.row("bus-a")["shade_score"], 100.0)      # still saved
+        text = output.getvalue()
+        self.assertIn("city-wide mean: 0.0% over 2 stops", text)
+        self.assertRegex(text, r"bus\s+3\s+1\s+0\.0%")
+        self.assertIn("held out of averages and rankings (limited_walk_network): 1 stop(s)", text)
+
+    def test_comparison_holds_out_a_stop_flagged_in_either_run(self):
+        compare = importlib.import_module("pipeline.06_compare")
+        # bus-a has the largest change but is flagged in the new run; bus-c in the old.
+        old = self.make_run("old", {"bus-a": 100.0, "bus-b": 100.0, "bus-c": 100.0},
+                            held={"bus-c"}).run_dir
+        new = self.make_run("new", {"bus-a": 0.0, "bus-b": 100.0, "bus-c": 0.0},
+                            held={"bus-a"}).run_dir
+        result = compare.compare_runs(new, old)
+        self.assertEqual(result["held_out"], {"bus-a", "bus-c"})
+        text = compare.build_run_report({"title": "T", "run": "n", "against": "o"},
+                                        result, {}, {})
+        section = lambda title: text.split(f"## {title}")[1].split("\n## ")[0]
+        summary = section("Summary (stops scored in both runs)")
+        self.assertIn("**2 stop(s) held out**", summary)
+        self.assertIn("| All | 1 | 1 | 0.00 |", summary)
+        self.assertNotIn("bus-a", section("5 largest differences"))
+        listed = section("Held out of averages and rankings: 2 stop(s)")
+        self.assertIn("`bus-a`", listed)
+        self.assertIn("`bus-c`", listed)
 
 
 class IntervalTest(unittest.TestCase):
@@ -239,8 +332,11 @@ class BridgeTest(unittest.TestCase):
 
     def test_a_bridge_inside_a_longer_street_blocks_only_its_own_part(self):
         # Three ways in a row with no junction: simplification makes one street.
+        # Way 5 joins the two streets at the west end; 6 and 7 make junctions there.
         w = walker({1: [(-400, 0), (-100, 0)], 2: [(-100, 0), (100, 0)],
-                    3: [(100, 0), (400, 0)], 4: [(-400, 30), (400, 30)]},
+                    3: [(100, 0), (400, 0)], 4: [(-400, 30), (400, 30)],
+                    5: [(-400, 0), (-400, 30)], 6: [(-400, 0), (-430, 0)],
+                    7: [(-400, 30), (-430, 30)]},
                    {2: {"bridge": "yes"}})
         on_bridge = walk_from(w, 0, 5).diagnostics
         self.assertEqual(on_bridge["start_way_id"], 4)
@@ -277,27 +373,42 @@ class FragmentTest(unittest.TestCase):
               2: [(-300, 60), (0, 60), (300, 60)], 3: [(0, 60), (0, 400)],
               4: [(300, 60), (300, 400), (0, 400)], 5: [(-300, 60), (-300, 400), (0, 400)]}
 
-    def test_an_isolated_nearest_piece_is_flagged_and_not_swapped(self):
+    def test_an_isolated_nearest_piece_is_passed_over_for_the_main_network(self):
         result = walk_from(walker(self.PIECES), 0, 3)
         d = result.diagnostics
-        self.assertEqual(reached_ways(result), {1})
-        self.assertTrue(d["walk_ends_early"])
-        self.assertAlmostEqual(d["length_reached_m"], 40, delta=0.2)
-        self.assertAlmostEqual(d["max_reached_m"], 20, delta=0.5)
-        self.assertFalse(d["far_snap"])             # the distances alone would not show it
-        self.assertFalse(d["ambiguous_side"])       # only walk_ends_early catches this
-
-    def test_a_larger_piece_elsewhere_does_not_replace_the_stops_own_streets(self):
-        # April's flaw: only the largest connected piece was kept.
-        result = walk_from(walker(self.PIECES), 0, 63)
         self.assertEqual(reached_ways(result), {2, 3, 4, 5})
-        near = {1: [(-200, 0), (200, 0)], 2: [(-300, 450), (300, 450)]}
-        near.update({10 + i: [(-300 + 100 * i, 450), (-300 + 100 * i, 700)] for i in range(7)})
-        self.assertEqual(reached_ways(walk_from(walker(near), 0, 8)), {1})
+        self.assertAlmostEqual(d["snap_m"], 57, delta=0.5)
+        self.assertEqual(d["isolated_way_skipped"], 1)
+        self.assertAlmostEqual(d["isolated_m"], 3, delta=0.1)
+        self.assertFalse(d["walk_ends_early"])
+        self.assertFalse(d["level_rule_applied"])
+        self.assertFalse(d["ambiguous_side"])
 
-    def test_an_isolated_ring_is_not_removed(self):
+    def test_the_main_network_is_the_longest_not_the_one_with_most_points(self):
+        twisty = [(i, 10 + (i % 2)) for i in range(0, 60, 2)]       # 30 points, short
+        result = walk_from(walker({1: twisty, 2: [(-900, 60), (900, 60)]}), 20, 5)
+        self.assertEqual(reached_ways(result), {2})
+
+    def test_an_override_can_still_choose_an_isolated_piece(self):
+        result = walk_from(walker(self.PIECES), 0, 3, override_way=1)
+        self.assertEqual(reached_ways(result), {1})
+        self.assertTrue(result.diagnostics["walk_ends_early"])
+        self.assertIsNone(result.diagnostics["isolated_way_skipped"])
+
+    def test_no_main_network_street_within_the_search_limit_fails(self):
+        ways = {1: [(-20, 0), (20, 0)], 2: [(-900, 700), (900, 700)]}
+        with self.assertRaisesRegex(NetworkError, "main connected network"):
+            walk_from(walker(ways), 0, 3)
+
+    def test_only_streets_connected_to_the_start_are_scored(self):
+        # April's flaw: streets the stop was not connected to were scored.
+        result = walk_from(walker(self.PIECES), 100, 63)
+        self.assertEqual(reached_ways(result), {2, 3, 4, 5})
+        self.assertAlmostEqual(result.diagnostics["snap_m"], 3, delta=0.1)
+
+    def test_a_ring_with_no_junction_is_one_street_and_is_not_removed(self):
         ring = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
-        result = walk_from(walker({1: ring, 2: [(-300, 200), (300, 200)]}), 20, -3)
+        result = walk_from(walker({1: ring}), 20, -3)
         self.assertEqual(reached_ways(result), {1})
         self.assertEqual(len(result.streets), 1)    # not one per side
         self.assertAlmostEqual(result.streets[0].length_full, 160, delta=1)
@@ -444,7 +555,7 @@ class NdviTest(unittest.TestCase):
         walk = {"method": "network", "undirected": True, "trim_at_limit": True,
                 "missing_segment": "exclude", "score_weighting": "segment",
                 "distance_m": 600, "segment_buffer_m": 8, "network_type": "walk",
-                "snap": dict(SNAP), **walk_changes}
+                "snap": dict(SNAP), "limited_walk": dict(LIMITED), **walk_changes}
         data = {"walk": walk, "geo": {"utm_epsg": 32644},
                 "ndvi": {"path": "ndvi.tif", "threshold": 0.3, "nodata": None}}
         return CityConfig(self.tmp, self.tmp / "city.yaml", data, ())
@@ -480,10 +591,13 @@ class NdviTest(unittest.TestCase):
 
     def test_only_flagged_stops_get_a_review_file(self):
         self.raster(green_from_east=0)
-        plain, _ = self.analyse({1: [(-900, 0), (900, 0)]}, (0, 10))
+        plain, _ = self.analyse(comb(), (0, 10))
+        self.assertFalse(plain.diagnostics["limited_walk_network"])
         self.assertIsNone(plain.review)
         flagged, _ = self.analyse({1: [(-20, 0), (20, 0)]}, (0, 5))
         self.assertTrue(flagged.diagnostics["walk_ends_early"])
+        self.assertTrue(flagged.diagnostics["limited_walk_network"])
+        self.assertIsNotNone(flagged.shade_score)              # kept, not withheld
         self.assertEqual({f["properties"]["kind"] for f in flagged.review["features"]},
                          {"stop", "walk_start", "snap", "reached"})
 
@@ -550,7 +664,9 @@ class NdviTest(unittest.TestCase):
         self.assertFalse([k for k in old if k.startswith("snap") or k == "way_tags"])
         new = build_settings(network_config, "graph", "tags")
         self.assertEqual((new["snap_to"], new["way_tags"], new["snap_max_m"]),
-                         ("nearest_street", "tags", 500.0))
+                         ("nearest_street_on_main_network", "tags", 500.0))
+        self.assertEqual((new["limited_min_length_m"], new["limited_min_scored_segments"]),
+                         (2000.0, 10.0))
         network_config.data["snap_overrides"] = [{"stop_id": "bus-n1", "way_id": 5}]
         self.assertNotEqual(build_settings(network_config, "graph", "tags"), new)
         with self.assertRaises(runlog.RunLogError):
@@ -603,7 +719,7 @@ class CommandTest(unittest.TestCase):
                            transform=from_origin(west, north, size, size)) as out:
             out.write(values, 1)
 
-        stops = {"bus-n1": at(20, 10), "bus-n2": at(2020, 5)}
+        stops = {"bus-n1": at(20, 10), "bus-n2": at(-400, 5)}
         self.write("outputs/chennai/stations_input.geojson", json.dumps({
             "type": "FeatureCollection", "features": [
                 {"type": "Feature", "geometry": {"type": "Point", "coordinates": list(xy)},
@@ -641,7 +757,8 @@ class CommandTest(unittest.TestCase):
         self.assertIn("Peak memory", first)
         second = self.command(analyse, "--stops", stops)
         self.assertIn("1 already complete, 1 to process now", second)
-        self.assertIn("walk_ends_early      1", second)
+        self.assertIn("limited_walk_network 2", second)
+        self.assertIn("held out of averages and rankings (limited_walk_network): 2", second)
         run = self.root / "outputs/chennai/run/test-some.test"
         earlier = next((run / "archive").iterdir())
 
@@ -653,7 +770,8 @@ class CommandTest(unittest.TestCase):
         text = report.read_text(encoding="utf-8")
         self.assertIn("| method | bbox | network |", text)
         self.assertIn("## Walk distance (new run)", text)
-        self.assertIn("| walk_ends_early | 1 |", text)
+        self.assertIn("| limited_walk_network | 2 |", text)
+        self.assertIn("**1 stop(s) held out**", text)    # bus-n1 had no 5b score
         removed = text.split("## Removed stops")[1].split("## Added stops")[0]
         self.assertIn("None.", removed)
 

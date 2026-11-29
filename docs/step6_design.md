@@ -171,7 +171,7 @@ The new snap settings (method, search limit, level rule, tag file hash and overr
 
 1. **Snap to the nearest street,** not the nearest node. Decision 23 is updated.
 2. **Way-tag side file: yes,** read with pyrosm if it can. pyosmium would be proposed only if pyrosm could not, and nothing would be installed without telling you first. pyrosm can (section 2).
-3. **Small isolated pieces:** flag for review, with no automatic switch.
+3. **Small isolated pieces:** flag for review, with no automatic switch. **Replaced after the first full run:** the start must be on the main connected network, so isolated pieces are passed over (the new start is the nearest main-network point, not a distant larger piece). A `limited_walk_network` flag (under 2,000 m or 10 scored segments) keeps a stop's score but holds it out of averages and rankings. See `REFACTOR_PLAN.md` section 7.
 4. **Divided roads:** one start point, plus the ambiguity flag.
 5. **Trimming fix:** keep up to 600 m each way along the starting street.
 
@@ -188,4 +188,4 @@ Step 6 keeps April's segment weighting; length weighting is step 7. It is built 
 
 **Tests (2026-11-29):** 111 of 112 pass on made-up data. The one not run (`ExcludedChennaiStopsTest`) reads the real Chennai sources; its expected exclusions changed to 21 and it has not been run since. The tests include the trimming case, stops on bridges, isolated fragments and loops, divided roads, the narrowed ambiguous-side rule, the cross-check on 25 random grids, and the real commands on a made-up city. Before that rule was added, switching off the whole-street fix, the start-street rule or the level rule made tests fail.
 
-**On real data:** the way-tag read, 50 stops (50 complete; `netcheck` 50 passed) and 8 fragment stops (8 complete) have run. Results are in `REFACTOR_PLAN.md` section 7. `pipeline/spotcheck.py` makes the review maps. **Not run:** the full run, and any run with the narrowed ambiguous-side rule.
+**On real data:** the way-tag read, 50 stops (50 complete; `netcheck` 50 passed) and 8 fragment stops (8 complete) have run. Results are in `REFACTOR_PLAN.md` section 7. `pipeline/spotcheck.py` makes the review maps. **First full run:** 1,166 complete, not accepted. **Not run:** the main-network rule and the short-result flag on real data.

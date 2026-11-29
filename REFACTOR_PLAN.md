@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is built and tested on 50 stops and 8 fragment stops; the full run has not started (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6's first full run was not accepted; the fixes are built and tested, and not yet run (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -412,7 +412,7 @@ The padded bbox is about 57 × 59 km. Download time, memory use and load time ar
 
 **Disconnected fragments (decided 2026-11-29; step 6 must fix this).** April's method, which `bbox` repeats, keeps only the largest connected piece of streets (before simplifying, and again after cutting to the box), even if the stop is not on it. A stop can then be scored on streets it is not connected to, or fail with no streets at all.
 
-- **Fix:** start from the nearest point on a street, and walk from there. Build the local graph from a piece large enough for the walk, and do not replace the start point's streets with a larger piece. A small isolated piece is flagged for review, with no automatic switch.
+- **Fix:** start from the nearest point on a street, and walk from there. Build the local graph from a piece large enough for the walk, and do not replace the start point's streets with a larger piece. **Changed after the first full run:** isolated pieces are passed over; the start is the nearest point on the main connected network (decision 35).
 - **Report for each stop:** the distance to its start point, and the distance to its nearest scored street. **Flag any stop where either is over 100 m.**
 - **Test cases:**
 
@@ -772,6 +772,38 @@ The four stops with April's flaw now score streets next to their own start point
 - **Why 5 m:** it assumes two carriageways are at least 10 m apart, so a stop between them is at least 5 m from each. A narrower median could be missed.
 - **Full-run estimate, by mode:** the test set has far more rail than the city (28% against 11%), so scaling its overall share overstates the count. By mode, rail and metro give about 71 flags (8 of 14, over 125 stops). Bus stops had 0 of 36 under the new rule; that does not mean none, and up to roughly 8% of them would still be compatible with it. So expect roughly 70 to 160. The same method gives about 250 for the old rule, not the 330 reported earlier.
 
+### Step 6 first full run (2026-11-29): not accepted
+
+Your run: 1,166 complete in 16.5 minutes; `netcheck` 1,166 passed. Against 5b (`outputs/chennai/comparison/6_vs_5b.md`): mean score 27.14 → 24.47, median absolute difference 4.30 points, 95th percentile 19.82. Guindy metro (52.3 → 5.6) looks right: 5b's square took in Guindy National Park and Raj Bhavan. This report predates the hold-out rule below, so its averages include every stop. Flags: `ambiguous_side` 226 (above the 70 to 160 estimated earlier), `level_rule_applied` 27, `walk_ends_early` 5, `far_snap` 1.
+
+**Not accepted:** some stops were scored on almost nothing. Nine had under 10 scored segments or under 1,000 m of reachable street (all nine under 10 segments; six under 1,000 m).
+
+| Stop | Segments, reach | Snapped to | Diagnosis |
+|---|---|---|---|
+| Narayana puram `bus-n1899720980` | 1, 59 m | residential | Isolated stub, 6.2 m from the main network |
+| Ambattur `rail-g0be383fc9d` | 1, 60 m | steps | Isolated station steps and footbridge, 52 m away |
+| Potheri `rail-g798ec5a0c5` | 1, 75 m | steps | The same, 25 m away |
+| Sathya Studio `bus-n249497892` | 1, 492 m | pedestrian | Isolated pedestrian way, 4.7 m away |
+| Banyan Tree `bus-n334713155` | 1, 492 m | pedestrian | A piece of the same size, along the old bridge, 4.7 m away |
+| V.O.C. Nagar `rail-g084de88028` | 3, 736 m | service | May be a real barrier: the rail yard, with no mapped crossing east |
+| `bus-n9859933228` | 9, 1,414 m | primary link | May be a real barrier: Outer Ring Road service road |
+| Padi `bus-n10291068733` | 5, 1,589 m | primary | Interchange; a road 16.5 m away gives 6,868 m but is a 1,389 m walk from the start. May need a manual start |
+| Bus stop 2 `bus-n12076683371` | 7, 1,792 m | track, 315 m away | Inside Panimalar Engineering College |
+
+The first five were the only stops in the run whose start was outside the main network (99.1% of the city's street length is one connected piece), and the only five with `walk_ends_early`. The diagnosis was a read-only check of the graph, tags, saved results and maps. "May be a real barrier" rests on the OSM map, which may lack a real crossing.
+
+#### Changes decided (2026-11-29; built, not yet run)
+
+1. **Snap only to the main connected network** (the piece of the city graph with the most street length). **This replaces "flag, don't switch" for isolated pieces (decision 28).** Reason: the new start is the nearest point on the main network, which for the five affected stops is at most about 40 m farther. It is not a jump to a distant larger piece, as April's method was. The 40 m was measured on these stops and **is not a limit in the code**; the only limit is the 500 m search, and `far_snap` flags starts over 100 m. The bridge rule still applies. An override can still choose any way. Each stop records any nearer isolated way passed over (`isolated_way_skipped`).
+2. **`limited_walk_network` flag:** under 2,000 m of reachable street **or** under 10 scored segments (`walk.limited_walk`). **The score is kept and published with a caveat. The stop is left out of city-wide averages, per-mode averages and top and bottom rankings, and summaries report how many were held out.** The run summary and `06_compare.py` do this (a stop flagged in either run is held out of both sides). **The export and the map (steps 8 and 9) must do the same,** using `runlog.is_held_out`.
+3. **Exclude Bus stop 2** (`bus-n12076683371`) as a college campus stop: **22 exclusions; 1,165 stops expected** (1,040 bus).
+4. **V.O.C. Nagar, `bus-n9859933228` and Padi stay flagged. They may be real barriers, or may need a manual start point (`snap_overrides`) later.**
+5. **Keep the 5 m ambiguous-side rule.** It skips Padi (4.4 m), which the new flag covers.
+
+**Tests:** all 119 pass (2026-11-29), including the one that reads the real Chennai sources. Switching off the main-network rule, or either summary's hold-out, makes tests fail.
+
+**Expected from the next run (a prediction from saved lengths, not a result):** six stops held out (V.O.C. Nagar, `bus-n9859933228`, Padi, Thiruvottiyur `rail-ge1410ee009`, Sathya Studio at about 1,853 m, and Varadharajapuram `bus-n9865864093`). The segment counts of the five moved stops are not known.
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -784,7 +816,7 @@ The four stops with April's flaw now score streets next to their own start point
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; imported and run (1,183 complete, 4 failed, of 1,187) |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
-| 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
+| 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. First full run not accepted (2026-11-29); a new run is next |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
 | 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
@@ -828,13 +860,18 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 25 | 5a-plus stations (2026-11-29) | All 15 approved, with outline centres for the four Green Line stations; Vadapalani one stop with lines Green and Yellow; "Bus Stand". The 10 Yellow Line stations are newer in OSM than the January extract, so their scores use January streets and 2023 NDVI. | 7, step 5a-plus |
 | 26 | 5b (2026-11-29) | Accepted. April's percentages were unaffected by the doubled directed segments; its segment counts were doubled. | 7, step 5b |
 | 27 | Level of the start street (2026-11-29) | Read `bridge`, `tunnel` and `layer` with pyrosm into a side file; no snapping to these (building passages excepted), but they stay walkable. | 4.3 |
-| 28 | Small isolated pieces (2026-11-29) | Flag for review; no automatic switch. | 4.3 |
+| 28 | Small isolated pieces (2026-11-29) | Flag for review; no automatic switch. **Replaced by decision 35.** | 4.3 |
 | 29 | Divided roads (2026-11-29) | One start point, plus an ambiguous-side flag. | 4.3 |
 | 30 | Trimming (2026-11-29) | Also keep up to 600 m each way along the start street. | 4.3 |
 | 31 | Bridge rule after map review (2026-11-29) | Keep it as it is, including St Thomas Mount's start point. | 7, step 6 test results |
 | 32 | "Admin bus stop" stops (2026-11-29) | Both are inside the IIT Madras campus; exclude them as campus shuttle stops. | 7, step 6 test results |
 | 33 | Ambiguous-side flag (2026-11-29) | Narrowed: only for a snap of 5 m or more (asked for a narrower rule, to be built if small). | 7, step 6 test results |
 | 34 | IIT Madras campus stops (2026-11-29) | Exclude 11 more (21 in all): a gated campus not served by MTC buses inside it. Keep IIT Gate Bus Stop and IIT/CLRI at the public gate. Expected total 1,166. | 7, step 6 test results |
+| 35 | Main network only (2026-11-29) | Snap only to the main connected network; replaces decision 28. The new start is the nearest point on it (at most about 40 m farther in the five cases), not a jump to a distant larger piece. | 7, step 6 first full run |
+| 36 | Short results (2026-11-29) | Flag `limited_walk_network` under 2,000 m or 10 scored segments. Publish the score with a caveat; hold it out of city-wide and per-mode averages and rankings; report the number held out. | 7, step 6 first full run |
+| 37 | Bus stop 2 (2026-11-29) | Exclude as a college campus stop (inside Panimalar Engineering College). Expected total 1,165. | 7, step 6 first full run |
+| 38 | Barrier stops (2026-11-29) | Leave V.O.C. Nagar, `bus-n9859933228` and Padi flagged; they may be real barriers or need a manual start later. Keep the 5 m ambiguous-side rule. | 7, step 6 first full run |
+| 39 | Non-blocking issues (2026-11-29) | Note them under "Parked for later" instead of fixing them at once. | 10 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
@@ -909,3 +946,18 @@ All three are marked `MRTS NOT IN OPERATIONAL` in the KML. The unnamed row near 
 
 ### Spelling fixes (in `chennai.names.csv`)
 The five fixes in decision 13 are recorded. The tables above keep the source spellings, which the rules match on.
+
+## 10. Parked for later
+
+Non-blocking issues are noted here from 2026-11-29 on, and not fixed straight away.
+
+| # | Noted | Issue |
+|---|---|---|
+| P1 | 2026-11-29 | `ambiguous_side` fired on 226 of 1,166 stops. The 5 m rule is kept; reviewing them all is not planned. |
+| P2 | 2026-11-29 | The main-network rule has no cap on how much farther the new start may be. All five current cases are about 40 m or less. A second city may need a cap or a flag. |
+| P3 | 2026-11-29 | `netcheck` does not independently check that a start is on the main network (tests cover the rule). |
+| P4 | 2026-11-29 | `bus-n9865222174`: shaded 5b streets close in a straight line are not within the walk. A barrier or a missing OSM link. |
+| P5 | 2026-11-29 | Thiruvottiyur `rail-ge1410ee009` and Varadharajapuram `bus-n9865864093` are under 2,000 m and have not been diagnosed. |
+| P6 | 2026-11-29 | The large changes other than Guindy metro (including Carriage Works, whose start is a service road 44.7 m away) have maps but no recorded review. |
+| P7 | 2026-11-29 | `way_tags.npz` has no `footway`, `service` or `platform` subtags, so reviews cannot tell these apart. |
+| P8 | 2026-11-29 | Possible OSM gaps next to the isolated pieces (4.7 to 52 m) could be checked and fixed in OSM. Not verified on the ground. |

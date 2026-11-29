@@ -241,6 +241,18 @@ def _check_snap(v, walk) -> None:
         v.field(snap, key, "walk.snap", _is_positive, "a positive number")
 
 
+LIMITED_KEYS = ("min_length_m", "min_scored_segments")
+
+
+def _check_limited_walk(v, walk) -> None:
+    """Check walk.limited_walk, which the network method needs."""
+    if walk.get("method") == "network" and "limited_walk" not in walk:
+        v.fail("walk", "method 'network' needs a 'limited_walk' section")
+    rules = v.section(walk, "limited_walk", "walk.limited_walk", required=LIMITED_KEYS)
+    for key in LIMITED_KEYS:
+        v.field(rules, key, "walk.limited_walk", _is_positive, "a positive number")
+
+
 def _check_snap_overrides(v, data: dict) -> None:
     """Check snap_overrides: stops whose start street is chosen by hand."""
     seen: set[str] = set()
@@ -265,6 +277,7 @@ def _check_walk_and_network(v, walk, network):
     v.field(walk, "network_type", "walk", _one_of("walk"), "'walk'")
     v.field(walk, "segment_buffer_m", "walk", _is_positive, "a positive number")
     _check_snap(v, walk)
+    _check_limited_walk(v, walk)
 
     v.field(network, "provider", "network", _one_of("osmnx"), "'osmnx'")
     # The extract is downloaded by hand, so the file need not exist yet.
@@ -507,7 +520,7 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
 
     walk = v.section(top, "walk", "walk", required=(
         "distance_m", "method", "score_weighting", "undirected", "trim_at_limit",
-        "missing_segment", "network_type", "segment_buffer_m"), optional=("snap",))
+        "missing_segment", "network_type", "segment_buffer_m"), optional=("snap", "limited_walk"))
     network = v.section(top, "network", "network", required=("provider", "download_pad_m"),
                         optional=("pbf",))
     _check_walk_and_network(v, walk, network)

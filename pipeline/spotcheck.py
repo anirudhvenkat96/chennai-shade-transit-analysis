@@ -131,12 +131,18 @@ map.fitBounds(L.featureGroup([...old.getLayers(), ...walk.getLayers()]).getBound
 
 def panel_html(label: str, row: dict, old: dict, d: dict) -> str:
     escape = html.escape
-    flags = ", ".join(f for f in FLAGS if d[f]) or "none"
+    flags = ", ".join(f for f in FLAGS if d.get(f)) or "none"
     lines = [
         f"<h1>{escape(label)}</h1>", f"<div>{escape(row['stop_id'])}</div>",
         f"<div><b>Step 6:</b> {row['shade_score']}% of {row['segments_total']} streets</div>",
         f"<div><b>5b:</b> {old['shade_score']}% of {old['segments_total']} streets</div>",
         f"<div>Snap {d['snap_m']} m. Flags: {escape(flags)}</div>"]
+    if d.get("limited_walk_network"):
+        lines.append("<div><b>Limited walk network:</b> left out of averages and "
+                     "rankings</div>")
+    if d.get("isolated_way_skipped"):
+        lines.append(f"<div>Passed over isolated way {d['isolated_way_skipped']}, "
+                     f"{d['isolated_m']} m away</div>")
     if d["level_rule_applied"]:
         lines.append(f"<div>Passed over way {d['rejected_way_id']}, {d['rejected_m']} m away "
                      "(bridge, tunnel or layer)</div>")

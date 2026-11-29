@@ -40,6 +40,9 @@ from pathlib import Path
 # Raise this when a code change alters results without changing any setting.
 ANALYSIS_VERSION = 1
 MAX_ATTEMPTS = 3
+# Step 6: a stop with this diagnostic keeps and publishes its score, with a
+# caveat, but is left out of city-wide and per-mode averages and of rankings.
+HELD_OUT_FLAG = "limited_walk_network"
 
 _STOP_ID = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -107,6 +110,12 @@ class StopResult:
     review: dict | None = None           # step 6: GeoJSON for a flagged stop
 
 
+def is_held_out(row: dict) -> bool:
+    """Whether a run-log row is left out of averages and rankings. Every summary,
+    and later the export and the map, must use this."""
+    return bool(json.loads(row.get("diagnostics") or "{}").get(HELD_OUT_FLAG, False))
+
+
 # ── Settings ────────────────────────────────────────────────────────────────
 
 def file_sha256(path: Path) -> str:
@@ -147,7 +156,9 @@ def build_settings(config, graph_fingerprint: str,
     if walk["method"] == "network":
         if way_tags_fingerprint is None:
             raise RunLogError("the network method needs the way tags")
-        settings["snap_to"] = "nearest_street"
+        settings["snap_to"] = "nearest_street_on_main_network"
+        for key, value in walk["limited_walk"].items():
+            settings[f"limited_{key}"] = float(value)
         for key, value in walk["snap"].items():
             settings[f"snap_{key}"] = float(value)
         settings["way_tags"] = way_tags_fingerprint

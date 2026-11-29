@@ -4,11 +4,11 @@
 
 | Mode | Stops | Renamed | Unnamed |
 | --- | --- | --- | --- |
-| bus | 1054 | 0 | 180 |
+| bus | 1041 | 0 | 170 |
 | metro | 51 | 17 | 0 |
 | mrts | 20 | 4 | 0 |
 | suburban_rail | 54 | 1 | 0 |
-| **total** | 1179 | 22 | 180 |
+| **total** | 1166 | 22 | 170 |
 
 ## Warnings
 
@@ -128,14 +128,27 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 
 | Mode | ID | Name | Lon | Lat | Reason |
 | --- | --- | --- | --- | --- | --- |
+| bus | bus-n330654132 | (unnamed) | 80.2385165 | 12.9865619 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n330780587 | (unnamed) | 80.2298190 | 12.9885153 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n330780590 | Taramani Guest House | 80.2332146 | 12.9867147 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n330780591 | (unnamed) | 80.2353872 | 12.9865599 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n2245351858 | (unnamed) | 80.2275498 | 12.9902418 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 | bus | bus-n4384940991 | (unnamed) | 80.2391518 | 12.9985806 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
 | bus | bus-n4384940992 | (unnamed) | 80.2394049 | 12.9991260 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
 | bus | bus-n4384979890 | (unnamed) | 80.2359191 | 12.9960586 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
 | bus | bus-n4384980791 | (unnamed) | 80.2337735 | 12.9920732 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
 | bus | bus-n4384985391 | (unnamed) | 80.2336686 | 12.9921946 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
 | bus | bus-n4384995091 | (unnamed) | 80.2362203 | 12.9961354 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4384995092 | (unnamed) | 80.2402119 | 13.0026838 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 | bus | bus-n4384996591 | (unnamed) | 80.2343355 | 12.9939545 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4385019891 | (unnamed) | 80.2400679 | 13.0025534 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n4385019892 | (unnamed) | 80.2413768 | 13.0038121 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 | bus | bus-n4385029489 | (unnamed) | 80.2347372 | 12.9941561 | IIT Madras campus shuttle stop (IITM Transport Cell), not public transit |
+| bus | bus-n4385062589 | (unnamed) | 80.2330109 | 12.9911913 | IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit |
+| bus | bus-n4385062689 | (unnamed) | 80.2321166 | 12.9910868 | IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit |
+| bus | bus-n5628388498 | Taramani Guest House | 80.2333649 | 12.9866789 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n5632367706 | (unnamed) | 80.2300317 | 12.9907728 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n5632367707 | Campus cafe | 80.2301226 | 12.9909124 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 
 ## Flagged stations
 
@@ -181,7 +194,7 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 
 ## Unnamed stops
 
-180 stops have no name. 29 of them have a `name:en` tag. The import leaves `stop_name` empty; naming is a later step.
+170 stops have no name. 24 of them have a `name:en` tag. The import leaves `stop_name` empty; naming is a later step.
 
 | Mode | ID | Lon | Lat | name:en |
 | --- | --- | --- | --- | --- |
@@ -197,9 +210,6 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 | bus | bus-n313135889 | 80.254939 | 13.056505 |  |
 | bus | bus-n316244808 | 80.257683 | 13.052009 |  |
 | bus | bus-n319473140 | 80.255043 | 13.067773 |  |
-| bus | bus-n330654132 | 80.238517 | 12.986562 |  |
-| bus | bus-n330780587 | 80.229819 | 12.988515 |  |
-| bus | bus-n330780591 | 80.235387 | 12.986560 |  |
 | bus | bus-n334222809 | 80.268377 | 13.043982 |  |
 | bus | bus-n353719171 | 80.187376 | 12.995154 |  |
 | bus | bus-n360807238 | 80.247671 | 13.059465 |  |
@@ -246,7 +256,6 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 | bus | bus-n2142333096 | 80.174487 | 13.014805 |  |
 | bus | bus-n2145429148 | 80.188496 | 12.982850 |  |
 | bus | bus-n2241072260 | 80.225256 | 13.020821 |  |
-| bus | bus-n2245351858 | 80.227550 | 12.990242 |  |
 | bus | bus-n2271085296 | 80.207174 | 13.048803 |  |
 | bus | bus-n2482075367 | 80.267339 | 13.068910 |  |
 | bus | bus-n2482301305 | 80.240363 | 13.050375 |  |
@@ -268,11 +277,6 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 | bus | bus-n4221545249 | 80.196009 | 13.001675 |  |
 | bus | bus-n4221545250 | 80.196085 | 13.001732 |  |
 | bus | bus-n4221545251 | 80.196162 | 13.001783 |  |
-| bus | bus-n4384995092 | 80.240212 | 13.002684 | MOH bus stop |
-| bus | bus-n4385019891 | 80.240068 | 13.002553 | MOH bus stop |
-| bus | bus-n4385019892 | 80.241377 | 13.003812 | D Type bus stop |
-| bus | bus-n4385062589 | 80.233011 | 12.991191 | Admin bus stop |
-| bus | bus-n4385062689 | 80.232117 | 12.991087 | Admin bus stop |
 | bus | bus-n4411849791 | 80.193512 | 13.014377 | Jaynthi Theatre |
 | bus | bus-n4411855089 | 80.183345 | 13.021072 | Main Road |
 | bus | bus-n4421925892 | 80.247940 | 13.067122 | College Road |
@@ -299,7 +303,6 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 | bus | bus-n5631301109 | 80.279673 | 13.050525 |  |
 | bus | bus-n5631301110 | 80.174438 | 13.014818 |  |
 | bus | bus-n5631301111 | 80.174405 | 13.014592 |  |
-| bus | bus-n5632367706 | 80.230032 | 12.990773 |  |
 | bus | bus-n6367914551 | 80.191232 | 13.015433 | Chennai Trade Centre |
 | bus | bus-n7056229385 | 80.262215 | 13.063137 | Quaid e Millath |
 | bus | bus-n9514055804 | 80.197745 | 12.988624 |  |

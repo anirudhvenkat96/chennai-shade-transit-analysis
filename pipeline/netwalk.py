@@ -2,9 +2,11 @@
 
 For one stop:
 
-    1. Snap to the nearest point on a street that may be snapped to. This is done
-       on the raw node-to-node segments, each of which belongs to one OSM way,
-       because a simplified street can join a bridge to its ground approaches.
+    1. Snap to the nearest point on a street that may be snapped to AND is part
+       of the main connected network. This is done on the raw node-to-node
+       segments, each of which belongs to one OSM way, because a simplified
+       street can join a bridge to its ground approaches. A small isolated piece,
+       such as unjoined station steps, is passed over.
     2. Cut a window from the saved city graph, large enough for the walk.
        Simplify it and make it undirected, as in 5b. No largest-piece step.
     3. Walk from the snapped point. No node is added, so no street is split.
@@ -255,7 +257,9 @@ class NetworkWalker:
         distance, share = self._distances(here, network.x[a], network.y[a],
                                           network.x[b], network.y[b])
         ways = network.osmid[edges]
-        eligible = ~self.way_tags.blocks_snap(ways)
+        level_ok = ~self.way_tags.blocks_snap(ways)
+        on_main = network.on_main_network(edges)
+        usable = level_ok & on_main
         # Nearest first; ties are broken by way and node IDs, so reruns agree.
         order = np.lexsort((network.u[edges] > network.v[edges],
                             np.maximum(network.u[edges], network.v[edges]),
@@ -263,9 +267,11 @@ class NetworkWalker:
                             ways, np.round(distance, 4)))
         order = order[distance[order] <= rules["max_m"]]
         if override_way is None:
-            allowed = order[eligible[order]]
+            allowed = order[usable[order]]
             if not len(allowed):
-                raise NetworkError(f"no street within {rules['max_m']} m may be snapped to")
+                reason = ("may be snapped to" if not level_ok[order].any()
+                          else "that may be snapped to is on the main connected network")
+                raise NetworkError(f"no street within {rules['max_m']} m {reason}")
         else:
             allowed = order[ways[order] == override_way]
             if not len(allowed):
@@ -345,17 +351,21 @@ class NetworkWalker:
                                          length, parts, pieces))
         reached.sort(key=lambda s: (s.key, s.osmids))
 
-        # Level rule: was a nearer segment passed over?
-        rejected = None
+        # Was a nearer segment passed over, by the level rule or as isolated?
+        def nearer(mask):
+            found = order[mask[order]]
+            passed = len(found) and distance[found[0]] < snap_m - SAME_M
+            return found[0] if passed else None
+
+        rejected = isolated = None
         if override_way is None:
-            blocked = order[~eligible[order]]
-            if len(blocked) and distance[blocked[0]] < snap_m - SAME_M:
-                rejected = blocked[0]
+            rejected = nearer(~level_ok & on_main)
+            isolated = nearer(level_ok & ~on_main)
 
         # Ambiguous side: a nearby street that is a long walk from the start. A stop
         # very close to its street is clearly on it, so it is not looked at.
         worst_walk, worst_way = 0.0, None
-        near = order[eligible[order] & (distance[order] <= snap_m + rules["ambiguous_extra_m"])]
+        near = order[usable[order] & (distance[order] <= snap_m + rules["ambiguous_extra_m"])]
         if snap_m < rules["ambiguous_min_snap_m"]:
             near = near[:0]
         for row in near:
@@ -389,6 +399,8 @@ class NetworkWalker:
             "level_rule_applied": rejected is not None,
             "rejected_way_id": None if rejected is None else int(ways[rejected]),
             "rejected_m": None if rejected is None else round(float(distance[rejected]), 1),
+            "isolated_way_skipped": None if isolated is None else int(ways[isolated]),
+            "isolated_m": None if isolated is None else round(float(distance[isolated]), 1),
             "ambiguous_side": worst_way is not None,
             "ambiguous_way_id": worst_way,
             # None with ambiguous_side true: it cannot be reached within the walk.

@@ -18,6 +18,9 @@ its whole geometry. Its NDVI comes from the reached part, so it is counted
 apart from the NDVI check. The report then also lists lengths and flags. The
 April comparison cannot read such a run.
 
+A stop flagged limited_walk_network in either run is held out of the summary,
+the averages and the largest differences. It is counted and listed apart.
+
 Against an earlier run (--against, a folder holding run.sqlite), stops are
 matched by stop_id, and a matched stop must have the same mode and coordinates.
 Stops in only one of the runs are listed separately and left out of every
@@ -69,6 +72,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline.config import REPO_ROOT, ConfigError, load_config  # noqa: E402
 from pipeline.netwalk import street_key  # noqa: E402
 from pipeline.network import CityNetwork, NetworkError, graph_path  # noqa: E402
+from pipeline.runlog import HELD_OUT_FLAG, is_held_out  # noqa: E402
 
 MATCH_M = 30
 # New mode -> the April transit_type it is matched against.
@@ -573,7 +577,9 @@ def compare_runs(new_dir: Path, old_dir: Path, only_new_stops: bool = False) -> 
             "old_missing": a["segments_missing"], "new_missing": b["segments_missing"],
             **compare_streets(files["old"], files["new"])})
     walks = {i: json.loads(s["diagnostics"]) for i, s in new.items() if s.get("diagnostics")}
+    held_out = {i for stops in (old, new) for i, s in stops.items() if is_held_out(s)}
     return {"rows": rows, "not_compared": not_compared, "settings": settings, "walks": walks,
+            "held_out": held_out,
             "removed": [old[i] for i in sorted(old.keys() - new.keys())],
             "added": [new[i] for i in sorted(new.keys() - old.keys())],
             "counts": {side: Counter(s["status"] for s in stops.values())
@@ -591,7 +597,7 @@ def run_summary_row(label: str, rows: list[dict]) -> list:
 
 
 WALK_FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side",
-              "level_rule_applied")
+              "level_rule_applied", HELD_OUT_FLAG)
 
 
 def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
@@ -608,10 +614,11 @@ def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
            f"- Snap distance: median {statistics.median(d['snap_m'] for d in found):.1f} m, "
            f"largest {max(d['snap_m'] for d in found):.1f} m.",
            "", "A flag marks a stop for review and does not change its score.", ""]
-    out += table(["Flag", "Stops"], [[flag, sum(d[flag] for d in found)] for flag in WALK_FLAGS])
-    flagged = [[name(i), f"`{i}`", ", ".join(f for f in WALK_FLAGS if d[f]), d["snap_m"],
+    out += table(["Flag", "Stops"], [[flag, sum(bool(d.get(flag)) for d in found)]
+                                    for flag in WALK_FLAGS])
+    flagged = [[name(i), f"`{i}`", ", ".join(f for f in WALK_FLAGS if d.get(f)), d["snap_m"],
                 d["nearest_scored_m"], d["length_reached_m"], d["max_reached_m"]]
-               for i, d in sorted(walks.items()) if any(d[f] for f in WALK_FLAGS)]
+               for i, d in sorted(walks.items()) if any(d.get(f) for f in WALK_FLAGS)]
     out += ["", "### Flagged stops", ""]
     out += table(["Stop", "ID", "Flags", "Snap (m)", "Nearest scored (m)", "Reached (m)",
                   "Farthest walk (m)"], flagged) if flagged else ["None."]
@@ -620,6 +627,8 @@ def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
 
 def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -> str:
     rows = result["rows"]
+    kept = [r for r in rows if r["stop_id"] not in result["held_out"]]
+    held = [r for r in rows if r["stop_id"] in result["held_out"]]
     old, new = result["settings"]["old"], result["settings"]["new"]
     name = lambda stop_id: labels.get(stop_id, "(not in the current stop list)")
     out = [f"# {context['title']}", "",
@@ -643,13 +652,16 @@ def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -
         out += ["", f"**Warning: the runs used different inputs ({', '.join(inputs)}), so the "
                 "differences do not come from method settings alone.**"]
 
-    out += ["", "## Summary (stops scored in both runs)", ""]
+    out += ["", "## Summary (stops scored in both runs)", "",
+            f"**{len(held)} stop(s) held out** of this summary, the averages and the largest "
+            f"differences (`{HELD_OUT_FLAG}` in either run); {len(kept)} stops are counted. "
+            "Their scores are listed below.", ""]
     headers = ["Group", "Stops", "Same score", "Mean abs diff", "Median abs diff",
                "95th pct abs diff", "Mean signed diff", *[f"Within {n}" for n in WITHIN],
                "Largest abs diff", "Mean score, earlier", "Mean score, new"]
-    out += table(headers, [run_summary_row("All", rows),
-                           *[run_summary_row(m, [r for r in rows if r["mode"] == m])
-                             for m in sorted({r["mode"] for r in rows})]])
+    out += table(headers, [run_summary_row("All", kept),
+                           *[run_summary_row(m, [r for r in kept if r["mode"] == m])
+                             for m in sorted({r["mode"] for r in kept})]])
 
     total = lambda key: sum(r[key] for r in rows)
     stops_with = lambda key: sum(r[key] > 0 for r in rows)
@@ -683,10 +695,10 @@ def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -
             "one, the missing-segment rule cannot have changed the score.", ""]
     has_missing = lambda r: r["old_missing"] + r["new_missing"] > 0
     out += table(headers, [
-        run_summary_row("With missing NDVI", [r for r in rows if has_missing(r)]),
-        run_summary_row("Without", [r for r in rows if not has_missing(r)])])
+        run_summary_row("With missing NDVI", [r for r in kept if has_missing(r)]),
+        run_summary_row("Without", [r for r in kept if not has_missing(r)])])
 
-    ranked = sorted((r for r in rows if r["difference"] != 0),
+    ranked = sorted((r for r in kept if r["difference"] != 0),
                     key=lambda r: (-abs(r["difference"]), r["stop_id"]))
     out += ["", f"## {LARGEST} largest differences", ""]
     if ranked:
@@ -700,7 +712,13 @@ def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -
                        r["only_new"], r["shade_changed"]] for r in ranked[:LARGEST]])
         out += ["", f"{len(ranked)} stop(s) have a different score."]
     else:
-        out += ["Every compared stop has the same score."]
+        out += ["Every counted stop has the same score."]
+
+    out += ["", f"## Held out of averages and rankings: {len(held)} stop(s)", ""]
+    out += table(["Stop", "ID", "Mode", "Earlier score", "New score", "Diff", "New segments"],
+                 [[name(r["stop_id"]), f"`{r['stop_id']}`", r["mode"], r["old_score"],
+                   r["new_score"], f"{r['difference']:+.1f}", r["new_segments"]]
+                  for r in held]) if held else ["None."]
 
     out += ["", "## Removed stops (in the earlier run only; not in any summary)", ""]
     out += table(["ID", "Mode", "Earlier result", "Earlier segments", "Why removed"],

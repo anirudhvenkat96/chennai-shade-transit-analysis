@@ -32,6 +32,8 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 import osmnx as ox
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 from pipeline.overpass import NetworkError
 
@@ -172,6 +174,7 @@ class CityNetwork:
         self._u_index = u_index
         self._edge_boxes = None
         self._neighbours = None
+        self._main = None
 
     @classmethod
     def load(cls, path: Path) -> "CityNetwork":
@@ -272,6 +275,20 @@ class CityNetwork:
                     if counts[other] == 2 and len(joined[other]) < 2:
                         waiting.append(other)
         return np.flatnonzero(chosen)
+
+    def on_main_network(self, edges: np.ndarray) -> np.ndarray:
+        """True for edges in the main connected network: the connected piece of
+        the whole city graph with the most street length."""
+        if self._main is None:
+            count = len(self.node_id)
+            links = coo_matrix((np.ones(len(self.u), dtype=np.int8),
+                                (self._u_index, self._v_index)), shape=(count, count))
+            pieces, label = connected_components(links, directed=False)
+            once = self.u < self.v              # each street is saved both ways
+            length = np.bincount(label[self._u_index[once]], weights=self.length[once],
+                                 minlength=pieces)
+            self._main = label == int(np.argmax(length))
+        return self._main[self._u_index[edges]]
 
     def graph_of(self, edges: np.ndarray) -> nx.MultiDiGraph:
         """Unsimplified graph of these edges and their end nodes. A node that is
