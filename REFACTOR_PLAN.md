@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6's first full run was not accepted; the fixes are built and tested, and not yet run (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is next (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -772,7 +772,7 @@ The four stops with April's flaw now score streets next to their own start point
 - **Why 5 m:** it assumes two carriageways are at least 10 m apart, so a stop between them is at least 5 m from each. A narrower median could be missed.
 - **Full-run estimate, by mode:** the test set has far more rail than the city (28% against 11%), so scaling its overall share overstates the count. By mode, rail and metro give about 71 flags (8 of 14, over 125 stops). Bus stops had 0 of 36 under the new rule; that does not mean none, and up to roughly 8% of them would still be compatible with it. So expect roughly 70 to 160. The same method gives about 250 for the old rule, not the 330 reported earlier.
 
-### Step 6 first full run (2026-11-29): not accepted
+### Step 6 first full run (2026-11-29): not accepted (superseded by the accepted rerun below)
 
 Your run: 1,166 complete in 16.5 minutes; `netcheck` 1,166 passed. Against 5b (`outputs/chennai/comparison/6_vs_5b.md`): mean score 27.14 → 24.47, median absolute difference 4.30 points, 95th percentile 19.82. Guindy metro (52.3 → 5.6) looks right: 5b's square took in Guindy National Park and Raj Bhavan. This report predates the hold-out rule below, so its averages include every stop. Flags: `ambiguous_side` 226 (above the 70 to 160 estimated earlier), `level_rule_applied` 27, `walk_ends_early` 5, `far_snap` 1.
 
@@ -792,7 +792,7 @@ Your run: 1,166 complete in 16.5 minutes; `netcheck` 1,166 passed. Against 5b (`
 
 The first five were the only stops in the run whose start was outside the main network (99.1% of the city's street length is one connected piece), and the only five with `walk_ends_early`. The diagnosis was a read-only check of the graph, tags, saved results and maps. "May be a real barrier" rests on the OSM map, which may lack a real crossing.
 
-#### Changes decided (2026-11-29; built, not yet run)
+#### Changes decided (2026-11-29)
 
 1. **Snap only to the main connected network** (the piece of the city graph with the most street length). **This replaces "flag, don't switch" for isolated pieces (decision 28).** Reason: the new start is the nearest point on the main network, which for the five affected stops is at most about 40 m farther. It is not a jump to a distant larger piece, as April's method was. The 40 m was measured on these stops and **is not a limit in the code**; the only limit is the 500 m search, and `far_snap` flags starts over 100 m. The bridge rule still applies. An override can still choose any way. Each stop records any nearer isolated way passed over (`isolated_way_skipped`).
 2. **`limited_walk_network` flag:** under 2,000 m of reachable street **or** under 10 scored segments (`walk.limited_walk`). **The score is kept and published with a caveat. The stop is left out of city-wide averages, per-mode averages and top and bottom rankings, and summaries report how many were held out.** The run summary and `06_compare.py` do this (a stop flagged in either run is held out of both sides). **The export and the map (steps 8 and 9) must do the same,** using `runlog.is_held_out`.
@@ -803,6 +803,25 @@ The first five were the only stops in the run whose start was outside the main n
 **Tests:** all 119 pass (2026-11-29), including the one that reads the real Chennai sources. Switching off the main-network rule, or either summary's hold-out, makes tests fail.
 
 **Expected from the next run (a prediction from saved lengths, not a result):** six stops held out (V.O.C. Nagar, `bus-n9859933228`, Padi, Thiruvottiyur `rail-ge1410ee009`, Sathya Studio at about 1,853 m, and Varadharajapuram `bus-n9865864093`). The segment counts of the five moved stops are not known.
+
+### Step 6: accepted 2026-11-29
+
+Your rerun, with the changes above: **1,165 complete; `netcheck` 1,165 passed.** Report: `outputs/chennai/comparison/6_rerun_vs_6_first.md`, against the first step 6 run (archived as `run/archive/20261129132352-60231d71`). I checked these figures against the two run logs.
+
+- **Counted stops:** 1,159, after holding out 6. **1,155 are unchanged.**
+- **The four that changed** are isolated-piece stops, which now score their neighbourhoods:
+
+| Stop | Segments | Score |
+|---|---|---|
+| Banyan Tree `bus-n334713155` | 1 → 78 | 0 → 46.2% |
+| Potheri `rail-g798ec5a0c5` | 1 → 102 | 0 → 33.3% |
+| Ambattur `rail-g0be383fc9d` | 1 → 153 | 0 → 6.5% |
+| Narayana puram `bus-n1899720980` | 1 → 110 | 0 → 5.5% |
+
+- **The fifth moved stop,** Sathya Studio `bus-n249497892`, went from 1 to 26 segments (0 → 11.5%, 1,853 m) and is held out.
+- **6 held out (`limited_walk_network`),** as predicted: Padi, Sathya Studio, `bus-n9859933228`, Varadharajapuram, V.O.C. Nagar and Thiruvottiyur.
+- **City mean: 24.49%** over the 1,159 counted stops (24.41% for the same stops in the first run).
+- **Removed:** Bus stop 2.
 
 ### Remaining phases
 
@@ -816,7 +835,7 @@ The first five were the only stops in the run whose start was outside the main n
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; imported and run (1,183 complete, 4 failed, of 1,187) |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
-| 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. First full run not accepted (2026-11-29); a new run is next |
+| 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. **Done: accepted 2026-11-29** (1,165 stops; city mean 24.49% with 6 held out) |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
 | 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
@@ -872,6 +891,7 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 37 | Bus stop 2 (2026-11-29) | Exclude as a college campus stop (inside Panimalar Engineering College). Expected total 1,165. | 7, step 6 first full run |
 | 38 | Barrier stops (2026-11-29) | Leave V.O.C. Nagar, `bus-n9859933228` and Padi flagged; they may be real barriers or need a manual start later. Keep the 5 m ambiguous-side rule. | 7, step 6 first full run |
 | 39 | Non-blocking issues (2026-11-29) | Note them under "Parked for later" instead of fixing them at once. | 10 |
+| 40 | Step 6 (2026-11-29) | Accepted: rerun of 1,165 stops, city mean 24.49% with 6 held out. | 7, step 6 accepted |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

@@ -4,11 +4,11 @@
 
 | Mode | Stops | Renamed | Unnamed |
 | --- | --- | --- | --- |
-| bus | 1041 | 0 | 170 |
+| bus | 1040 | 0 | 170 |
 | metro | 51 | 17 | 0 |
 | mrts | 20 | 4 | 0 |
 | suburban_rail | 54 | 1 | 0 |
-| **total** | 1166 | 22 | 170 |
+| **total** | 1165 | 22 | 170 |
 
 ## Warnings
 
@@ -149,6 +149,7 @@ Listed in `exclude_stops` in the config and removed last, so the steps per sourc
 | bus | bus-n5628388498 | Taramani Guest House | 80.2333649 | 12.9866789 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 | bus | bus-n5632367706 | (unnamed) | 80.2300317 | 12.9907728 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
 | bus | bus-n5632367707 | Campus cafe | 80.2301226 | 12.9909124 | IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it |
+| bus | bus-n12076683371 | Bus stop 2 | 80.0755593 | 13.0526232 | College campus stop, inside Panimalar Engineering College |
 
 ## Flagged stations
 
