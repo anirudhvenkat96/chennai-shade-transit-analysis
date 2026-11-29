@@ -29,6 +29,7 @@ _ID = re.compile(r"[a-z][a-z0-9_]*")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _EPSG = re.compile(r"EPSG:\d+")
 _OSM_ID = re.compile(r"(node|way|relation)/\d+")
+_STOP_ID = re.compile(r"[A-Za-z0-9_-]+")
 
 
 class ConfigError(Exception):
@@ -401,6 +402,19 @@ def _check_station_rules(v, name: str, source: dict, allowed: set, bbox: list | 
                 decided[station] = kind
 
 
+def _check_excluded_stops(v, data: dict) -> None:
+    """Check exclude_stops. The import checks that every ID matches a stop."""
+    seen: set[str] = set()
+    for index, raw in enumerate(v.items(data, "exclude_stops", "config")):
+        where = f"exclude_stops[{index}]"
+        rule = v.mapping(raw, where, required=("stop_id", "reason"))
+        v.field(rule, "reason", where, _is_text, "text")
+        if v.field(rule, "stop_id", where, _matches(_STOP_ID), "a stop_id like 'bus-n123'"):
+            if rule["stop_id"] in seen:
+                v.fail(where, f"'{rule['stop_id']}' is listed twice")
+            seen.add(rule["stop_id"])
+
+
 def _check_naming(v, naming: dict) -> Path | None:
     v.field(naming, "local_script", "naming",
             lambda x: x is None or _one_of("tamil")(x), "'tamil' or null")
@@ -442,7 +456,9 @@ def _check_map(v, view: dict, bbox: list | None):
 def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
     top = v.mapping(data, "config", required=(
         "schema_version", "city", "geo", "ndvi", "walk", "network",
-        "transit_modes", "naming", "dedupe", "map"), optional=("sources",))
+        "transit_modes", "naming", "dedupe", "map"),
+        optional=("sources", "exclude_stops"))
+    _check_excluded_stops(v, top)
     v.field(top, "schema_version", "config",
             lambda x: _is_int(x) and x == SCHEMA_VERSION, str(SCHEMA_VERSION))
 
@@ -641,6 +657,7 @@ def _summary(config: CityConfig) -> str:
         counts = ", ".join(f"{len(source.get(k, []))} {k}" for k in ("exclude", "assign", "add"))
         lines.append(f"  rules     {name}: {counts}")
     lines.append(f"  names     {len(config.name_overrides)} overrides")
+    lines.append(f"  excluded  {len(data.get('exclude_stops', []))} stops by ID")
     return "\n".join(lines)
 
 

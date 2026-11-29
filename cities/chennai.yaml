@@ -54,6 +54,28 @@ network:
     url: https://download.geofabrik.de/asia/india/southern-zone/southern-zone-260101.osm.pbf
     path: data/chennai/raw/southern-zone-260101.osm.pbf
 
+# Stops left out of every mode, by stop_id. Each needs a reason, the import report
+# lists them, and an ID that matches no stop stops the import. A run refuses a
+# stop that disappears from its input, so a change here needs a new run
+# (REFACTOR_PLAN.md section 7: from 5b onward).
+exclude_stops:
+  - stop_id: bus-n4384940991
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384940992
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384979890
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384980791
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384985391
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384995091
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4384996591
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  - stop_id: bus-n4385029489
+    reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+
 # Sources shared by more than one mode
 sources:
   rail:

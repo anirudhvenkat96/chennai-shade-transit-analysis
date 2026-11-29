@@ -15,7 +15,8 @@ nearby-stop merge, de-duplication by name. `clean.keep` exempts listed source
 IDs from the name filters. Shared sources (rail) then apply exclude, assign and
 each mode's `where` rule. Both kinds of source then apply `add`. Name overrides
 come next. Next, stops at the same coordinates are de-duplicated across modes.
-Last, a mode's `station_info` file supplies official names and lines.
+Then a mode's `station_info` file supplies official names and lines. Last, the
+stops listed in `exclude_stops` are removed, by stop ID.
 
 Stop IDs depend only on the source's own ID or, without one, on the rounded
 coordinates. They never depend on row order or on a stop's name.
@@ -89,6 +90,7 @@ class Report:
     rules: list = field(default_factory=list)         # (source, kind, station, result, reason)
     coord_dupes: list = field(default_factory=list)   # (dropped Stop, kept Stop)
     flags: list = field(default_factory=list)         # (Stop, OSM object, flag)
+    removed: list = field(default_factory=list)       # (Stop, reason), from exclude_stops
     warnings: list = field(default_factory=list)
 
 
@@ -525,6 +527,22 @@ def apply_station_info(config, stops) -> None:
             stop.lines = [line.strip() for line in lines.split(";")]
 
 
+def exclude_stops(config, stops, report) -> list[Stop]:
+    """Remove the stops listed in exclude_stops, whatever their mode.
+
+    This comes last, so that excluding a stop never brings back a merged or
+    duplicate stop in its place. Every ID must match a stop.
+    """
+    rules = {r["stop_id"]: r["reason"] for r in config.data.get("exclude_stops", [])}
+    unknown = sorted(set(rules) - {s.stop_id for s in stops})
+    if unknown:
+        raise ImportFailure(
+            "these `exclude_stops` IDs match no imported stop (a stop that was merged, "
+            f"de-duplicated or filtered out has no ID here): {', '.join(unknown)}")
+    report.removed += [(s, rules[s.stop_id]) for s in stops if s.stop_id in rules]
+    return [s for s in stops if s.stop_id not in rules]
+
+
 def check_ids(stops) -> None:
     repeated = sorted(i for i, n in Counter(s.stop_id for s in stops).items() if n > 1)
     if repeated:
@@ -547,6 +565,7 @@ def import_stations(config: CityConfig) -> tuple[list[Stop], Report]:
     apply_names(config, stops, report)
     stops = dedupe_coordinates(config, stops, report)
     apply_station_info(config, stops)
+    stops = exclude_stops(config, stops, report)
 
     counts = Counter(s.mode for s in stops)
     for mode in config.modes:
@@ -639,6 +658,13 @@ def build_report(config, stops, report) -> str:
     out += table(["Source", "Rule", "Station", "Result", "Reason"],
                  [list(row) for row in report.rules])
 
+    out += ["## Excluded stops", "",
+            "Listed in `exclude_stops` in the config and removed last, so the steps per "
+            "source above still include them.", ""]
+    out += table(["Mode", "ID", "Name", "Lon", "Lat", "Reason"],
+                 [[s.mode, s.stop_id, s.name or "(unnamed)", f"{s.lon:.7f}", f"{s.lat:.7f}",
+                   reason] for s, reason in report.removed])
+
     out += ["## Flagged stations", ""]
     out += table(["ID", "Station", "OSM object", "Lon", "Lat", "Flag"],
                  [[s.stop_id, s.name, osm, f"{s.lon:.7f}", f"{s.lat:.7f}", flag]
@@ -705,6 +731,7 @@ def main(argv=None) -> int:
     print(f"  renamed           {sum(s.renamed for s in stops)}")
     print(f"  unnamed           {sum(not s.name for s in stops)}")
     print(f"  flagged           {len(report.flags)}")
+    print(f"  excluded by ID    {len(report.removed)}")
     print(f"  warnings          {len(report.warnings)}")
     for warning in report.warnings:
         print(f"    - {warning}")

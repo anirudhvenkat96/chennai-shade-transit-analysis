@@ -606,8 +606,9 @@ All 8 stops that the raw bus file lists under "IITM Transport Cell" (one is spel
 `bus-n4384940991`, `bus-n4384940992`, `bus-n4384979890`, `bus-n4384980791`, `bus-n4384985391`, `bus-n4384995091`, `bus-n4384996591`, `bus-n4385029489`
 
 - **When:** from the **5b run onward**, not in 5a or 5a-plus. A run refuses a stop that disappears from its input (section 5.2), so the exclusion starts with a new run.
-- **How (not built yet):** the config can exclude stations only from the shared rail source, by name. Add an exclusion of individual stops by `stop_id`, with a reason, for any mode. The import report lists each excluded stop, and an ID that matches no stop stops the import. Build it, and add the 8 entries to the config, only after 5a-plus has run.
-- **Counts:** 1,172 stops in 5a, 1,187 after 5a-plus, and 1,179 from 5b if all 15 additions are imported.
+- **How (built 2026-11-29):** `exclude_stops` in the city config lists a `stop_id` and a reason for each stop, in any mode. The import removes them last, so excluding a stop cannot bring back a merged or duplicate one. `import_report.md` lists them under "Excluded stops", and an ID that matches no stop stops the import. Tests: `tests/test_import.py`.
+- **The 5a run is protected by the run log:** it refuses the shorter list (checked on a copy), and `--new-run` archives it whole before 5b starts.
+- **Counts:** 1,172 stops in 5a, 1,187 after 5a-plus, and 1,179 from 5b (1,054 bus, 51 metro, 20 MRTS, 54 suburban rail; 180 unnamed). Checked by running the import without writing its outputs.
 
 ### Step 5a-plus: station additions (decided 2026-11-27; complete 2026-11-29)
 
@@ -674,7 +675,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
-| 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
 | 11 | Add a second city using only YAML and data | No code changes needed |
