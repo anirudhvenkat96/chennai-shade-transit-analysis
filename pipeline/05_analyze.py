@@ -39,7 +39,7 @@ from pipeline.shade import StopAnalyser, UnsupportedMethod, check_supported  # n
 def read_labels(path: Path) -> dict:
     """stop_id -> display name."""
     with open(path, encoding="utf-8") as handle:
-        return {f["properties"]["stop_id"]: f["properties"]["name"] or "(unnamed)"
+        return {f["properties"]["stop_id"]: f["properties"]["stop_name"] or "(unnamed)"
                 for f in json.load(handle)["features"]}
 
 

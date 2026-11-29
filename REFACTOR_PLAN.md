@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done and run 5a accepted; step 5a-plus is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, run 5a accepted, and the 5a-plus import changes made; the 5a-plus import and run are next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -609,9 +609,9 @@ All 8 stops that the raw bus file lists under "IITM Transport Cell" (one is spel
 - **How (not built yet):** the config can exclude stations only from the shared rail source, by name. Add an exclusion of individual stops by `stop_id`, with a reason, for any mode. The import report lists each excluded stop, and an ID that matches no stop stops the import. Build it, and add the 8 entries to the config, only after 5a-plus has run.
 - **Counts:** 1,172 stops in 5a, 1,187 after 5a-plus, and 1,179 from 5b if all 15 additions are imported.
 
-### Step 5a-plus: station additions (decided 2026-11-27, not implemented)
+### Step 5a-plus: station additions (decided 2026-11-27; code and config done, not yet imported or run)
 
-Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. 5a is accepted, so this step can start. Show the full station list with coordinates for approval before importing or running anything.
+Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. 5a is accepted. The list of 15 stations was approved on 2026-11-29 (see below).
 
 1. **Add 14 metro stations.** Basis: `outputs/chennai/metro_coverage_report.md`.
    - Green Line (4): Shenoy Nagar, Anna Nagar East, Anna Nagar Tower, Thirumangalam.
@@ -628,6 +628,19 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 
 **Run order (confirmed 2026-11-27):** after you accept the April comparison, add the 15 stations **to the 5a run, with the same settings**, so results for existing stops do not change. 5a-plus, 5b and later runs share the larger stop list. The added stops have no April score.
 
+#### Approved stations and implementation (2026-11-29)
+
+- **Approved:** all 15 stations. The coordinates, OSM IDs and reasons are in `cities/chennai.yaml` (14 under the metro source's `add`; the depot under `clean.keep`). OSM data retrieved 2026-11-29, © OpenStreetMap contributors, ODbL. This replaces the "station nodes" rule in item 2 for the four Green Line stations.
+- **Green Line:** no station node was found. The coordinates are the centre of the bounding box of each station outline: ways `393560244` (Shenoy Nagar), `1314817097` (Anna Nagar East), `1314817095` (Anna Nagar Tower) and `1314817096` (Thirumangalam). `import_report.md` lists all four under "Flagged stations".
+- **Yellow Line: the 10 stations were added to OSM after the January 2026 extract** (all their node IDs are above the highest node ID in it). **Their scores therefore use January streets and 2023 NDVI** (the raster covers January to April 2023). Later changes around these stations are not reflected.
+- **Opening status** rests on the CMRL press releases in the coverage report. None of the 15 station objects was tagged as under construction, but OSM tags alone do not show that a station is open.
+- **Vadapalani** stays one stop, `metro-n5319972798`, at its April coordinates, with lines Green and Yellow. OSM's second station node, `14240033431` (157 m away), is not imported.
+- **Display name:** "Poonamallee Bus Stand" (CMRL writes "Bus stand", which `official_name` keeps).
+- **`official_name` and `lines`:** `cities/chennai.metro_stations.csv` has a row for each of the 51 metro stops, keyed by `stop_id`. Official names are spelled as in `data/chennai/reference/cmrl_stations.csv`, and the lines come from the same file. Other modes leave both empty.
+- **Walkability check (January network, 5a method, no scoring):** all 15 produced streets within 29 m of the station.
+- **Checked without writing to the real run:** the new list has 1,187 stops (51 metro). The 1,172 existing stops keep their IDs, coordinates and modes; five metro display names change spelling. A copy of the 5a run log accepted the list and added exactly 15 pending stops.
+- **5a backup:** `outputs/chennai/run/backup/5a-accepted-2026-11-29/` (run folder, stop list, import report and SHA-256 list). It is gitignored and on the same drive.
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -638,7 +651,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 3 | `pipeline/runlog.py` and its tests (`python -m unittest tests.test_runlog -v`). **Done:** 16 tests OK, none skipped (run on 2026-11-27). | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), `network.py`, `shade.py`, `05_analyze.py` with April's method only (other method settings are refused). Test stops: `cities/chennai.test_stops.csv` (50). A test with `--stops` runs in its own folder, `run/test-{file}/`. **Done (2026-11-27):** the first Overpass download failed, so retries and a PBF source were added. On the January 2026 PBF network, 50 stops completed with 0 failed, and resume worked (10 skipped, 40 processed). `pipeline/06_compare.py` compares a run with April: 49 matched, mean absolute difference 0.09 points, all within 2; Puzhuthivakkam has no April score. Its number is the same as the planned `06_names.py` (step 8). | The 50 stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
-| 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags |
+| 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; import and run still to do |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
@@ -681,6 +694,7 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 22 | IITM shuttle stops (2026-11-29) | Exclude all 8 IITM Transport Cell stops (campus shuttle, not public transit), through a new config exclusion for individual stops, from the 5b run onward. | 7, IITM shuttle stops |
 | 23 | Disconnected fragments (2026-11-29) | Fix in step 6: start from the stop's nearest walk node; report the distances to the start node and to the nearest scored street; flag either over 100 m. | 4.3 |
 | 24 | Live map (2026-11-29) | It shows April's results, including the misleading scores from this flaw, until step 9. | 7 |
+| 25 | 5a-plus stations (2026-11-29) | All 15 approved, with outline centres for the four Green Line stations; Vadapalani one stop with lines Green and Yellow; "Bus Stand". The 10 Yellow Line stations are newer in OSM than the January extract, so their scores use January streets and 2023 NDVI. | 7, step 5a-plus |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

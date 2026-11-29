@@ -107,9 +107,90 @@ transit_modes:
       path: data/chennai/raw/chennai-metro-staions.geojson   # raw file (filename typo is in the original)
       name_fields: [name]
       id_field: "@id"
+      add:                          # stations missing from the source file.
+                                    # OSM data (c) OpenStreetMap contributors, ODbL;
+                                    # retrieved 2026-11-29.
+        - name: Shenoy Nagar
+          lon: 80.2252010
+          lat: 13.0789536
+          osm_id: way/393560244
+          reason: Green Line station missing from the source file
+          flag: "No station node: coordinates are the centre of the bounding box of station outline way/393560244"
+        - name: Anna Nagar East
+          lon: 80.2191116
+          lat: 13.0846594
+          osm_id: way/1314817097
+          reason: Green Line station missing from the source file
+          flag: "No station node: coordinates are the centre of the bounding box of station outline way/1314817097"
+        - name: Anna Nagar Tower
+          lon: 80.2086000
+          lat: 13.0851400
+          osm_id: way/1314817095
+          reason: Green Line station missing from the source file
+          flag: "No station node: coordinates are the centre of the bounding box of station outline way/1314817095"
+        - name: Thirumangalam
+          lon: 80.2015200
+          lat: 13.0852800
+          osm_id: way/1314817096
+          reason: Green Line station missing from the source file
+          flag: "No station node: coordinates are the centre of the bounding box of station outline way/1314817096"
+        - name: Poonamallee Bypass
+          lon: 80.0818957
+          lat: 13.0480245
+          osm_id: node/13972050953
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Poonamallee Bus Stand
+          lon: 80.0948884
+          lat: 13.0509051
+          osm_id: node/13972488427
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Poonamallee Government Hospital
+          lon: 80.1020746
+          lat: 13.0497117
+          osm_id: node/13972487793
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Karayanchavadi
+          lon: 80.1107133
+          lat: 13.0467336
+          osm_id: node/13972502091
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Kumananchavadi
+          lon: 80.1185440
+          lat: 13.0447587
+          osm_id: node/13972457964
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Kattupakkam
+          lon: 80.1251737
+          lat: 13.0420595
+          osm_id: node/13972497043
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Iyappanthangal
+          lon: 80.1347206
+          lat: 13.0382836
+          osm_id: node/13972514096
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Thelliyaragaram
+          lon: 80.1415293
+          lat: 13.0369123
+          osm_id: node/13972061019
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Porur Bypass
+          lon: 80.1499977
+          lat: 13.0362126
+          osm_id: node/13972063969
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+        - name: Porur Junction
+          lon: 80.1567516
+          lat: 13.0358677
+          osm_id: node/13971965462
+          reason: Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract
+    station_info: cities/chennai.metro_stations.csv     # official_name and lines
     clean:
       drop_unnamed: true
       exclude_contains: [entrance, exit, depot]
+      keep:                         # exempt from the name filters
+        - source_id: node/9857416360
+          reason: Wimco Nagar Depot is a passenger station
       exclude_suffixes: [" north", " south", " east", " west",
                          " a1", " a2", " a3", " a4", " a", " b", " c", " d"]
       merge_within_m: 100

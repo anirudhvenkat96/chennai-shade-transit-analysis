@@ -11,9 +11,11 @@ Writes, under outputs/{city}/:
 
 Every cleaning rule comes from cities/{city}.yaml. For each source, in order:
 bounding-box clip, unnamed stops, name filters (entrances, exits, depots),
-nearby-stop merge, de-duplication by name. Shared sources (rail) then apply
-exclude, assign, each mode's `where` rule, and add. Name overrides come next.
-Last, stops at the same coordinates are de-duplicated across modes.
+nearby-stop merge, de-duplication by name. `clean.keep` exempts listed source
+IDs from the name filters. Shared sources (rail) then apply exclude, assign and
+each mode's `where` rule. Both kinds of source then apply `add`. Name overrides
+come next. Next, stops at the same coordinates are de-duplicated across modes.
+Last, a mode's `station_info` file supplies official names and lines.
 
 Stop IDs depend only on the source's own ID or, without one, on the rounded
 coordinates. They never depend on row order or on a stop's name.
@@ -24,6 +26,7 @@ The same inputs always give the same two files, so they hold no run time.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -41,7 +44,8 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline.config import REPO_ROOT, CityConfig, ConfigError, load_config  # noqa: E402
+from pipeline.config import (REPO_ROOT, STATION_INFO_COLUMNS, CityConfig,  # noqa: E402
+                             ConfigError, load_config)
 
 KML_NS = "{http://www.opengis.net/kml/2.2}"
 
@@ -72,6 +76,8 @@ class Stop:
     renamed: bool = False
     osm_id: str | None = None
     merged_ids: list = field(default_factory=list)
+    official_name: str | None = None
+    lines: list | None = None
 
 
 @dataclass
@@ -82,6 +88,7 @@ class Report:
     name_dupes: list = field(default_factory=list)    # (source, name, rows, span_m)
     rules: list = field(default_factory=list)         # (source, kind, station, result, reason)
     coord_dupes: list = field(default_factory=list)   # (dropped Stop, kept Stop)
+    flags: list = field(default_factory=list)         # (Stop, OSM object, flag)
     warnings: list = field(default_factory=list)
 
 
@@ -212,8 +219,10 @@ def filter_records(records, source, clean, bbox, label, report) -> list[Record]:
 
     contains = [p.lower() for p in clean.get("exclude_contains", [])]
     suffixes = [p.lower() for p in clean.get("exclude_suffixes", [])]
+    keep = {rule["source_id"]: rule for rule in clean.get("keep", [])}
+    unused = set(keep)
     if contains or suffixes:
-        def pattern_reason(record):
+        def matched_pattern(record):
             lowered = record.name.lower()
             for pattern in contains:
                 if pattern in lowered:
@@ -222,7 +231,21 @@ def filter_records(records, source, clean, bbox, label, report) -> list[Record]:
                 if lowered.endswith(pattern):
                     return f"name ends with '{pattern}'"
             return None
+
+        def pattern_reason(record):
+            reason = matched_pattern(record)
+            native = first_value(record.props, [source["id_field"]]) if source["id_field"] else ""
+            if reason is None or native not in keep:
+                return reason
+            unused.discard(native)
+            report.rules.append(
+                (label, "keep", record.name, f"kept although its {reason}",
+                 keep[native]["reason"]))
+            return None
         apply("name filters (entrance, exit, depot, suffix)", pattern_reason, True)
+    if unused:
+        raise ImportFailure(f"{label}: these `keep` rules match no station that a name "
+                            f"filter would remove: {', '.join(sorted(unused))}")
 
     outside = sum(not in_bbox(r.lon, r.lat, bbox) for _, r in current)
     if outside:
@@ -316,6 +339,41 @@ def dedupe_by_name(records, utm_epsg, label, report) -> list[Record]:
 
 # ── Modes ───────────────────────────────────────────────────────────────────
 
+def add_stations(entries, stops, prefix, label, mode_id, report) -> list[Stop]:
+    """The stops listed under `add`. mode_id is None on a shared source, where
+    each entry names its own mode."""
+    added = []
+    for entry in entries:
+        if any(name_key(s.source_name) == name_key(entry["name"]) for s in [*stops, *added]):
+            raise ImportFailure(
+                f"{label}: '{entry['name']}' is in `add` but the source already has it")
+        stop_id, osm_id = make_id(prefix, entry["osm_id"], entry["lon"], entry["lat"])
+        stop = Stop(entry["lon"], entry["lat"], entry["name"], {}, "config:add",
+                    stop_id=stop_id, mode=mode_id or entry["mode"], osm_id=osm_id)
+        added.append(stop)
+        report.rules.append((label, "add", entry["name"], stop.mode, entry["reason"]))
+        if "flag" in entry:
+            report.flags.append((stop, entry["osm_id"], entry["flag"]))
+    return added
+
+
+def check_added_apart(added, stops, radius_m, utm_epsg, label) -> None:
+    """Added stations skip the nearby-stop merge, so refuse one it would have merged."""
+    transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{utm_epsg}", always_xy=True)
+    everyone = [*stops, *added]
+    xy = np.column_stack(transformer.transform([s.lon for s in everyone],
+                                               [s.lat for s in everyone]))
+    for i in range(len(stops), len(everyone)):
+        gaps = np.linalg.norm(xy - xy[i], axis=1)
+        gaps[i] = np.inf
+        j = int(np.argmin(gaps))
+        if gaps[j] <= radius_m:
+            raise ImportFailure(
+                f"{label}: added station '{everyone[i].source_name}' is {gaps[j]:.0f} m from "
+                f"'{everyone[j].source_name}' ({everyone[j].stop_id}), within the "
+                f"{radius_m} m merge distance")
+
+
 def import_own_source(config, mode, report) -> list[Stop]:
     """A mode with its own source."""
     label = mode["id"]
@@ -336,6 +394,13 @@ def import_own_source(config, mode, report) -> list[Stop]:
         stops = [r.props["stop"] for r in kept]
     for stop in stops:
         stop.mode = label
+
+    if source.get("add"):
+        added = add_stations(source["add"], stops, label, label, label, report)
+        if "merge_within_m" in clean:
+            check_added_apart(added, stops, clean["merge_within_m"], geo["utm_epsg"], label)
+        stops += added
+        report.funnels[label].append((f"added by config (+{len(added)})", 0, len(stops)))
     return stops
 
 
@@ -398,17 +463,10 @@ def import_shared_source(config, source_name, modes, report) -> list[Stop]:
     funnel = report.funnels[source_name]
     funnel.append(("excluded by rule", excluded_count, len(stops)))
 
-    for entry in source.get("add", []):
-        if any(name_key(s.source_name) == name_key(entry["name"]) for s in stops):
-            raise ImportFailure(
-                f"{source_name}: '{entry['name']}' is in `add` but the source already has it")
-        stop_id, osm_id = make_id(source["id_prefix"], entry["osm_id"],
-                                  entry["lon"], entry["lat"])
-        stops.append(Stop(entry["lon"], entry["lat"], entry["name"], {}, "config:add",
-                          stop_id=stop_id, mode=entry["mode"], osm_id=osm_id))
-        report.rules.append((source_name, "add", entry["name"], entry["mode"], entry["reason"]))
-    added = len(source.get("add", []))
-    funnel.append((f"added by rule (+{added})", 0, len(stops)))
+    added = add_stations(source.get("add", []), stops, source["id_prefix"], source_name,
+                         None, report)
+    stops += added
+    funnel.append((f"added by rule (+{len(added)})", 0, len(stops)))
     return stops
 
 
@@ -446,6 +504,27 @@ def dedupe_coordinates(config, stops, report) -> list[Stop]:
     return sorted(seen.values(), key=lambda s: (rank[s.mode], id_order(s.stop_id)))
 
 
+def apply_station_info(config, stops) -> None:
+    """Set official_name and lines from a mode's station_info CSV, matched on
+    stop_id. Every stop of the mode needs a row, and every row a stop."""
+    for mode in config.modes:
+        if "station_info" not in mode:
+            continue
+        with open(config.path(mode["station_info"]), encoding="utf-8-sig", newline="") as handle:
+            rows = {r["stop_id"].strip(): r for r in csv.DictReader(handle) if r["stop_id"]}
+        members = {s.stop_id: s for s in stops if s.mode == mode["id"]}
+        problems = [f"no row for {i} ({members[i].name or '(unnamed)'})"
+                    for i in sorted(set(members) - set(rows))]
+        problems += [f"row for {i}, which is not an imported {mode['id']} stop"
+                     for i in sorted(set(rows) - set(members))]
+        if problems:
+            raise ImportFailure(f"{mode['station_info']}: " + "; ".join(problems))
+        for stop_id, stop in members.items():
+            official, lines = (rows[stop_id][c].strip() for c in STATION_INFO_COLUMNS[1:])
+            stop.official_name = official
+            stop.lines = [line.strip() for line in lines.split(";")]
+
+
 def check_ids(stops) -> None:
     repeated = sorted(i for i, n in Counter(s.stop_id for s in stops).items() if n > 1)
     if repeated:
@@ -467,6 +546,7 @@ def import_stations(config: CityConfig) -> tuple[list[Stop], Report]:
     check_ids(stops)
     apply_names(config, stops, report)
     stops = dedupe_coordinates(config, stops, report)
+    apply_station_info(config, stops)
 
     counts = Counter(s.mode for s in stops)
     for mode in config.modes:
@@ -491,7 +571,9 @@ def to_geojson(stops) -> str:
             "properties": {
                 "stop_id": s.stop_id,
                 "transit_type": s.mode,
-                "name": s.name or None,
+                "stop_name": s.name or None,
+                "official_name": s.official_name,
+                "lines": s.lines,
                 "source_name": s.source_name or None,
                 "name_en": s.props.get("name:en"),
                 "osm_id": s.osm_id,
@@ -557,6 +639,11 @@ def build_report(config, stops, report) -> str:
     out += table(["Source", "Rule", "Station", "Result", "Reason"],
                  [list(row) for row in report.rules])
 
+    out += ["## Flagged stations", ""]
+    out += table(["ID", "Station", "OSM object", "Lon", "Lat", "Flag"],
+                 [[s.stop_id, s.name, osm, f"{s.lon:.7f}", f"{s.lat:.7f}", flag]
+                  for s, osm, flag in report.flags])
+
     out += ["## Duplicate coordinates", ""]
     out += table(
         ["Dropped", "Dropped ID", "Kept", "Kept ID"],
@@ -570,7 +657,7 @@ def build_report(config, stops, report) -> str:
     with_english = sum(bool(s.props.get("name:en")) for s in unnamed)
     out += ["## Unnamed stops", "",
             f"{len(unnamed)} stops have no name. {with_english} of them have a `name:en` tag. "
-            "The import leaves `name` empty; naming is a later step.", ""]
+            "The import leaves `stop_name` empty; naming is a later step.", ""]
     out += table(["Mode", "ID", "Lon", "Lat", "name:en"],
                  [[s.mode, s.stop_id, f"{s.lon:.6f}", f"{s.lat:.6f}",
                    s.props.get("name:en") or ""] for s in unnamed])
@@ -617,6 +704,7 @@ def main(argv=None) -> int:
     print(f"  coordinate dupes  {len(report.coord_dupes)}")
     print(f"  renamed           {sum(s.renamed for s in stops)}")
     print(f"  unnamed           {sum(not s.name for s in stops)}")
+    print(f"  flagged           {len(report.flags)}")
     print(f"  warnings          {len(report.warnings)}")
     for warning in report.warnings:
         print(f"    - {warning}")

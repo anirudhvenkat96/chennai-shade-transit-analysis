@@ -23,6 +23,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_VERSION = 1
 NAMES_COLUMNS = ["mode", "source_name", "name", "note"]
+STATION_INFO_COLUMNS = ["stop_id", "official_name", "lines"]    # lines: "Blue;Green"
 
 _ID = re.compile(r"[a-z][a-z0-9_]*")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -256,7 +257,16 @@ def _check_clean(v, owner: dict, where: str):
     where = f"{where}.clean"
     clean = v.section(owner, "clean", where, optional=(
         "clip_to_bbox", "drop_unnamed", "dedupe_by", "exclude_contains", "exclude_suffixes",
-        "merge_within_m", "prefer_latin_name", "expected_count"))
+        "merge_within_m", "prefer_latin_name", "expected_count", "keep"))
+    kept: set = set()
+    for index, raw in enumerate(v.items(clean, "keep", where)):
+        rule_where = f"{where}.keep[{index}]"
+        rule = v.mapping(raw, rule_where, required=("source_id", "reason"))
+        v.field(rule, "reason", rule_where, _is_text, "text")
+        if v.field(rule, "source_id", rule_where, _is_text, "an ID from the source file"):
+            if rule["source_id"] in kept:
+                v.fail(rule_where, f"'{rule['source_id']}' is listed twice")
+            kept.add(rule["source_id"])
     for key in ("clip_to_bbox", "drop_unnamed", "prefer_latin_name"):
         v.field(clean, key, where, _is_bool, "true or false")
     for key in ("exclude_contains", "exclude_suffixes"):
@@ -276,7 +286,28 @@ def _check_file_source(v, source: dict, where: str):
     v.field(source, "id_field", where, lambda x: x is None or _is_text(x), "a field name or null")
 
 
-def _check_modes(v, data: dict, sources: dict) -> tuple[set, dict]:
+def _check_added(v, raw, where: str, extra: tuple, added: set, bbox: list | None) -> dict:
+    """Check one entry of an `add` list. `extra` holds further required keys."""
+    rule = v.mapping(raw, where, required=("name", "lon", "lat", "osm_id", "reason", *extra),
+                     optional=("flag",))
+    v.field(rule, "reason", where, _is_text, "text")
+    v.field(rule, "flag", where, _is_text, "text")
+    if v.field(rule, "name", where, _is_text, "a station name"):
+        if rule["name"] in added:
+            v.fail(where, f"'{rule['name']}' is added twice")
+        added.add(rule["name"])
+    if v.field(rule, "osm_id", where, _matches(_OSM_ID), "like 'node/123'"):
+        if not rule["osm_id"].startswith("node/") and "flag" not in rule:
+            v.fail(where, "is not taken from a node, so it needs a 'flag' saying so")
+    lon_ok = v.field(rule, "lon", where, _is_number, "a longitude")
+    lat_ok = v.field(rule, "lat", where, _is_number, "a latitude")
+    if lon_ok and lat_ok and bbox:
+        if not (bbox[0] <= rule["lon"] <= bbox[2] and bbox[1] <= rule["lat"] <= bbox[3]):
+            v.fail(where, "lon/lat is outside geo.bbox")
+    return rule
+
+
+def _check_modes(v, data: dict, sources: dict, bbox: list | None) -> tuple[set, dict]:
     """Check transit_modes. Returns the mode IDs and which modes use each source."""
     mode_ids: set[str] = set()
     users: dict[str, set] = {name: set() for name in sources}
@@ -287,7 +318,10 @@ def _check_modes(v, data: dict, sources: dict) -> tuple[set, dict]:
 
     for index, raw in enumerate(modes):
         where = f"transit_modes[{index}]"
-        mode = v.mapping(raw, where, required=("id", "label", "color", "source"), optional=("clean",))
+        mode = v.mapping(raw, where, required=("id", "label", "color", "source"),
+                         optional=("clean", "station_info"))
+        if "station_info" in mode:
+            _check_station_info(v, mode, where)
         mode_id = None
         if v.field(mode, "id", where, _matches(_ID), "lowercase letters, digits and underscores"):
             mode_id = mode["id"]
@@ -329,8 +363,12 @@ def _check_modes(v, data: dict, sources: dict) -> tuple[set, dict]:
             _check_clean(v, mode, where)
         else:
             checked = v.mapping(source, source_where,
-                                required=("type", "path", "name_fields", "id_field"))
+                                required=("type", "path", "name_fields", "id_field"),
+                                optional=("add",))
             _check_file_source(v, checked, source_where)
+            added: set[str] = set()
+            for number, entry in enumerate(v.items(checked, "add", source_where)):
+                _check_added(v, entry, f"{source_where}.add[{number}]", (), added, bbox)
             _check_clean(v, mode, where)
     return mode_ids, users
 
@@ -340,36 +378,27 @@ def _check_station_rules(v, name: str, source: dict, allowed: set, bbox: list | 
     required = {
         "exclude": ("source_name", "reason"),
         "assign": ("source_name", "mode", "reason"),
-        "add": ("name", "mode", "lon", "lat", "osm_id", "reason"),
+        "add": ("mode",),                 # beyond the keys every added station has
     }
     decided: dict[str, str] = {}
     added: set[str] = set()
     for kind, keys in required.items():
         for index, raw in enumerate(v.items(source, kind, f"sources.{name}")):
             where = f"sources.{name}.{kind}[{index}]"
-            rule = v.mapping(raw, where, required=keys)
-            v.field(rule, "reason", where, _is_text, "text")
+            if kind == "add":
+                rule = _check_added(v, raw, where, keys, added, bbox)
+            else:
+                rule = v.mapping(raw, where, required=keys)
+                v.field(rule, "reason", where, _is_text, "text")
             if "mode" in keys and v.field(rule, "mode", where, _is_text, "a mode id"):
                 if rule["mode"] not in allowed:
                     v.fail(f"{where}.mode",
                            f"'{rule['mode']}' is not a mode that uses this source ({sorted(allowed)})")
-            if kind != "add":
-                if v.field(rule, "source_name", where, _is_text, "a station name"):
-                    station = rule["source_name"]
-                    if station in decided:
-                        v.fail(where, f"'{station}' already has a rule in '{decided[station]}'")
-                    decided[station] = kind
-                continue
-            if v.field(rule, "name", where, _is_text, "a station name"):
-                if rule["name"] in added:
-                    v.fail(where, f"'{rule['name']}' is added twice")
-                added.add(rule["name"])
-            v.field(rule, "osm_id", where, _matches(_OSM_ID), "like 'node/123'")
-            lon_ok = v.field(rule, "lon", where, _is_number, "a longitude")
-            lat_ok = v.field(rule, "lat", where, _is_number, "a latitude")
-            if lon_ok and lat_ok and bbox:
-                if not (bbox[0] <= rule["lon"] <= bbox[2] and bbox[1] <= rule["lat"] <= bbox[3]):
-                    v.fail(where, "lon/lat is outside geo.bbox")
+            if kind != "add" and v.field(rule, "source_name", where, _is_text, "a station name"):
+                station = rule["source_name"]
+                if station in decided:
+                    v.fail(where, f"'{station}' already has a rule in '{decided[station]}'")
+                decided[station] = kind
 
 
 def _check_naming(v, naming: dict) -> Path | None:
@@ -451,7 +480,7 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
         v.field(source, "id_prefix", where, _matches(_ID), "lowercase letters, digits and underscores")
         _check_clean(v, source, where)
 
-    mode_ids, users = _check_modes(v, top, sources)
+    mode_ids, users = _check_modes(v, top, sources, bbox)
     for name, source in sources.items():
         if not users[name]:
             v.fail(f"sources.{name}", "is not used by any transit mode")
@@ -470,6 +499,36 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
                      required=("title", "subtitle", "center", "zoom", "network_min_zoom"))
     _check_map(v, view, bbox)
     return names_path, mode_ids
+
+
+def _check_station_info(v: _Validator, mode: dict, where: str) -> None:
+    """Check a station_info CSV. The import checks that its IDs match the stops."""
+    path = v.file(mode, "station_info", where)
+    if path is None:
+        return
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as handle:
+            rows = list(csv.reader(handle, strict=True))
+    except (csv.Error, UnicodeDecodeError) as exc:
+        v.fail(path.name, f"cannot be read as UTF-8 CSV: {exc}")
+        return
+    if not rows or rows[0] != STATION_INFO_COLUMNS:
+        v.fail(path.name, f"first line must be '{','.join(STATION_INFO_COLUMNS)}'")
+        return
+    seen: set[str] = set()
+    for number, row in enumerate(rows[1:], start=2):
+        if not row:
+            continue
+        at = f"{path.name} row {number}"
+        if len(row) != len(STATION_INFO_COLUMNS):
+            v.fail(at, f"has {len(row)} columns, expected {len(STATION_INFO_COLUMNS)}")
+            continue
+        stop_id, official, lines = (cell.strip() for cell in row)
+        if not stop_id or not official or not all(x.strip() for x in lines.split(";")):
+            v.fail(at, "stop_id, official_name and lines are required")
+        if stop_id in seen:
+            v.fail(at, f"second row for {stop_id}")
+        seen.add(stop_id)
 
 
 # ── Loading ─────────────────────────────────────────────────────────────────

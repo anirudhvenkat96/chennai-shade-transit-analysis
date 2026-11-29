@@ -512,7 +512,7 @@ def main(argv=None) -> int:
         if settings["graph"] != network.fingerprint:
             raise CompareError("the saved walk network is not the one this run used")
         with open(output / "stations_input.geojson", encoding="utf-8") as handle:
-            labels = {f["properties"]["stop_id"]: f["properties"]["name"] or "(unnamed)"
+            labels = {f["properties"]["stop_id"]: f["properties"]["stop_name"] or "(unnamed)"
                       for f in json.load(handle)["features"]}
         rows, skipped, april_left = compare(config, run_dir, baseline, CityEdges(network), labels)
         if not rows:
