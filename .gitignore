@@ -13,6 +13,7 @@ data/*/interim/
 data/ahmedabad/private/
 outputs/ahmedabad/
 outputs/*/run/
+outputs/*/spotcheck/
 baseline/
 index.html
 

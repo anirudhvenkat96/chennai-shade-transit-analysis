@@ -352,9 +352,12 @@ class NetworkWalker:
             if len(blocked) and distance[blocked[0]] < snap_m - SAME_M:
                 rejected = blocked[0]
 
-        # Ambiguous side: a nearby street that is a long walk from the start.
+        # Ambiguous side: a nearby street that is a long walk from the start. A stop
+        # very close to its street is clearly on it, so it is not looked at.
         worst_walk, worst_way = 0.0, None
         near = order[eligible[order] & (distance[order] <= snap_m + rules["ambiguous_extra_m"])]
+        if snap_m < rules["ambiguous_min_snap_m"]:
+            near = near[:0]
         for row in near:
             number, at, _ = locate(row)
             street = streets[number]

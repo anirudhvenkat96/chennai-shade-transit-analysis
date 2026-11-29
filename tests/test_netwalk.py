@@ -48,7 +48,7 @@ from pipeline.waytags import TAGS, WayTags, is_off_ground, table_from_ways  # no
 LON0, LAT0 = 80.2, 13.0
 PER_DEGREE = math.pi * 6_371_009 / 180
 SNAP = {"max_m": 500, "flag_distance_m": 100, "ambiguous_extra_m": 20,
-        "ambiguous_walk_m": 150, "min_piece_m": 1}
+        "ambiguous_walk_m": 150, "ambiguous_min_snap_m": 5, "min_piece_m": 1}
 BOX = [79.0, 12.0, 81.5, 14.0]
 
 
@@ -322,6 +322,16 @@ class AmbiguousSideTest(unittest.TestCase):
         d = walk_from(walker(divided_road(400)), 0, 8).diagnostics
         self.assertTrue(d["ambiguous_side"])
         self.assertIsNone(d["ambiguous_walk_m"])
+
+    def test_a_stop_clearly_on_one_street_is_not_flagged(self):
+        w = walker(divided_road(400))
+        self.assertFalse(walk_from(w, 0, 2).diagnostics["ambiguous_side"])
+        self.assertTrue(walk_from(w, 0, 5.5).diagnostics["ambiguous_side"])
+
+    def test_a_stop_in_the_middle_of_a_10_m_median_is_flagged(self):
+        ways = {1: [(-900, 0), (400, 0), (900, 0)], 2: [(-900, 11), (400, 11), (900, 11)],
+                3: [(400, 0), (400, 11)]}
+        self.assertTrue(walk_from(walker(ways), 0, 5.4).diagnostics["ambiguous_side"])
 
     def test_a_nearby_crossing_is_not_flagged(self):
         self.assertFalse(walk_from(walker(divided_road(30)), 0, 8).diagnostics["ambiguous_side"])

@@ -1,6 +1,6 @@
 # Step 6 design: 600 m network walking distance
 
-Status: **approved 2026-11-29; built and tested on made-up data only (section 7). No real-data run yet.** Decisions are at the end. Only `walk.method` changes from 5b. Segment weighting, the undirected graph and the exclusion of missing NDVI stay.
+Status: **approved 2026-11-29; built, and tested on made-up data, 50 stops and 8 fragment stops. The full run has not started.** Real-data results are in `REFACTOR_PLAN.md` section 7. Decisions are at the end. Only `walk.method` changes from 5b. Segment weighting, the undirected graph and the exclusion of missing NDVI stay.
 
 ## 1. No downloads, and no per-stop bbox query
 
@@ -62,6 +62,7 @@ The 50-stop test records the actual peak. 5b took about 60 minutes for 1,179 sto
 Tags cannot solve this. A median or wall is often not mapped, and a station point in the middle of a divided road has no correct single side.
 
 - **Use one start point.** Starting from both sides would let the walk cross a barrier for free.
+- **Narrowed after the 50-stop test:** only a stop with a snap distance of 5 m or more is checked (`ambiguous_min_snap_m`).
 - **Flag "ambiguous side":** look for other eligible streets within `snap distance + 20 m`. Flag the stop if the walk from the chosen point to the nearest point on one of them is over 150 m, or impossible. The walk is recorded only if it is within 600 m. This catches close streets that are far apart on foot.
 - Both thresholds are starting values to review after the test. The flag does not change the score.
 - It cannot detect a barrier that OSM shows as crossable, or a stop mapped on the wrong side. A flyover with no bridge tag is also missed.
@@ -185,12 +186,6 @@ Step 6 keeps April's segment weighting; length weighting is step 7. It is built 
 - **Rounding noise:** dropped pieces are totalled per stop (`dropped_m`) for the cross-check.
 - **Cross-check limit:** it counts each pair of nodes once. Two different ways drawn over the same two nodes would show as a mismatch to examine. It has the same window and length rules in common with the walker, but not simplification or the start-street rule.
 
-**Tested on made-up data only:** 109 of 110 tests pass. The one not run (`ExcludedChennaiStopsTest`) reads the real Chennai sources. They include the trimming case, stops on bridges, isolated fragments and loops, divided roads, the cross-check on 25 random grids, and the real commands on a made-up city. Switching off the whole-street fix, the start-street rule or the level rule makes tests fail.
+**Tests (2026-11-29):** 111 of 112 pass on made-up data. The one not run (`ExcludedChennaiStopsTest`) reads the real Chennai sources; its expected exclusions changed to 10 and it has not been run since. The tests include the trimming case, stops on bridges, isolated fragments and loops, divided roads, the narrowed ambiguous-side rule, the cross-check on 25 random grids, and the real commands on a made-up city. Before that rule was added, switching off the whole-street fix, the start-street rule or the level rule made tests fail.
 
-**Not verified:** reading tags from the January PBF; anything on the real walk network; memory and time.
-
-**Order of real-data steps,** one at a time, in the foreground:
-
-1. `python pipeline/04_network.py --city chennai --way-tags`
-2. `python pipeline/05_analyze.py --city chennai --stops cities/chennai.test_stops.csv --limit 1 --new-run` (one stop; `--new-run` archives the step 4 test run, and is used only this once)
-3. After review: the same command without `--limit` and `--new-run`, then the checks, the comparison and the fragment fixtures.
+**On real data:** the way-tag read, 50 stops (50 complete; `netcheck` 50 passed) and 8 fragment stops (8 complete) have run. Results are in `REFACTOR_PLAN.md` section 7. `pipeline/spotcheck.py` makes the review maps. **Not run:** the full run, and any run with the narrowed ambiguous-side rule.

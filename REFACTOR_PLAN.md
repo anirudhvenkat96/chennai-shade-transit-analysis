@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is built and tested on made-up data; it has not run on real data (`docs/step6_design.md`, section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is built and tested on 50 stops and 8 fragment stops; the full run has not started (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -693,6 +693,76 @@ Report: `outputs/chennai/comparison/5b_vs_5a.md`, comparing the 5b run with 5a (
 
 **Two independent 5b runs gave identical results.** The archive's `20261129073450-5ae9e28b` is your own earlier 5b run (13:04 to 14:12 IST on 2026-11-29); the current run started at 16:18. Their settings, 1,179 result rows (ignoring `updated_at`) and 1,179 network files are identical. The runs were separate, with the same code, inputs and settings, so this shows the results repeat; it is not a check by a different method. **Keep this folder.**
 
+### Step 6 test results (2026-11-29); full run not started
+
+You ran the way-tag read, the one-stop run, the 50 stops, the netcheck and the fragment run. The settings were those of commit `b23d3f2`.
+
+**50 test stops:** 50 complete, 0 failed, about 1 second per stop, peak memory 413 MB (your figures). `netcheck`: 50 passed, 0 with problems. Compared with the same stops in the full 5b run (`outputs/chennai/comparison/6_test50_vs_5b.md`; explanations in `6_test50_changes.md`):
+
+| Mode | Stops | 5b mean | Step 6 mean | Change |
+|---|---|---|---|---|
+| bus | 36 | 28.58 | 22.18 | -6.39 |
+| metro | 4 | 10.62 | 9.45 | -1.18 |
+| mrts | 5 | 19.94 | 18.66 | -1.28 |
+| suburban_rail | 5 | 15.58 | 10.52 | -5.06 |
+| All | 50 | 24.98 | 19.65 | -5.33 |
+
+- 39 stops fell and 11 rose, from -28.7 to +15.6. The rail groups are small, and the 50 are not a city sample.
+- Streets counted (summed over stops) fell from 16,821 to 8,098. Untrimmed streets in both runs have identical NDVI. Most of the large changes come from streets in 5b's square that are not within a 600 m walk.
+- 707 streets have under 10 m reached and still count as full segments. Leaving them out would change scores by +0.08 on average, and 5 stops by 2 points or more (largest +4.7). Step 7 addresses this.
+- Flags: `far_snap` 0, `far_scored` 0, `walk_ends_early` 0, `level_rule_applied` 2 (St Thomas Mount, snap 50.0 m; Thiruvallikeni), `ambiguous_side` 14 under the first rule. Both level-rule cases passed over a footbridge (`bridge=yes`, `layer=1`).
+- To check later: at `bus-n9865222174`, 45 shaded streets in 5b come within 300 m of the start in a straight line but are not in the walk. Saved results cannot tell a barrier from a missing link in OSM.
+
+**Spot-check maps** (`python -m pipeline.spotcheck`; 7 stops; the HTML files are not committed): you reviewed them and they look right. **Keep the bridge rule, including St Thomas Mount's start point.**
+
+**8 fragment stops:** 8 complete, 0 failed; every walk reaches 600 m.
+
+| Stop | 5a | Step 6 | Streets | Snap | Flags |
+|---|---|---|---|---|---|
+| `bus-n4384985391` | 100% of 6, 702 m away | 90.9% | 22 | 8.8 m | none |
+| `bus-n4384980791` | 100% of 6, 698 m away | 90.9% | 22 | 4.6 m | none |
+| `bus-n4385062589` | 69.2% of 26, 570 m away | 90.9% | 22 | 37.9 m | none |
+| `bus-n4385062689` | 69.2% of 52, 508 m away | 90.9% | 22 | 133.5 m | `far_snap`, `far_scored` |
+| `bus-n4384979890` | failed | 100.0% | 15 | 5.8 m | none |
+| `bus-n4384995091` | failed | 100.0% | 9 | 6.9 m | none |
+| `bus-n4384996591` | failed | 90.0% | 20 | 16.4 m | none |
+| `bus-n4385029489` | failed | 90.0% | 20 | 3.5 m | none |
+
+The four stops with April's flaw now score streets next to their own start point. For all four, the nearest scored street is the one they snap to.
+
+#### Campus stops (2026-11-29)
+
+Both "Admin bus stop" stops, `bus-n4385062589` and `bus-n4385062689`, are inside the IIT Madras campus, 344 m and 305 m inside its boundary. **Excluded** as campus shuttle stops whose operator tag is missing in OSM. This makes 10 exclusions: **1,177 stops** expected (1,052 bus), once the import is run again. `stations_input.geojson` still lists 1,179 until then. They remain in the fragment fixtures.
+
+- **Method:** OSM way `24730814`, "Indian Institute of Technology - Madras" (`amenity=university`), outline of 90 points (2.46 km²), looked up on Nominatim on 2026-11-29. © OpenStreetMap contributors, ODbL. It is today's outline, not the January extract's. All 8 earlier exclusions also fall inside it. No stop of another mode does.
+- **Other bus stops inside, not excluded (13):** for your decision. Distances are metres inside the boundary.
+
+| Stop | OSM name or tags | Inside |
+|---|---|---|
+| `bus-n5632367706` | none | 283 m |
+| `bus-n330780591` | none | 270 m |
+| `bus-n5632367707` | Campus cafe | 270 m |
+| `bus-n330654132` | operator `IIT-M` | 233 m |
+| `bus-n2245351858` | none | 187 m |
+| `bus-n4385019892` | D Type bus stop | 159 m |
+| `bus-n330780587` | none | 149 m |
+| `bus-n5628388498` | Taramani Guest House | 124 m |
+| `bus-n330780590` | Taramani Guest House | 107 m |
+| `bus-n4384995092` | MOH bus stop | 104 m |
+| `bus-n4385019891` | MOH bus stop | 94 m |
+| `bus-n5631301422` | IIT Gate Bus Stop | 64 m |
+| `bus-n325191941` | IIT/CLRI | 5 m |
+
+Being inside does not show that a stop is a shuttle stop. `bus-n330654132` has direct evidence (its operator tag). The last two are by the boundary and, from their names, may be public stops at the gate. `IIT/CLRI` `bus-n310100943` is 24 m outside.
+
+#### Narrower ambiguous-side rule (2026-11-29)
+
+**Added:** a stop is checked only if its snap distance is at least `walk.snap.ambiguous_min_snap_m` = **5 m**. A stop nearer its street than that is taken to be on it. The other conditions are unchanged. Scores do not change.
+
+- **On the 50 saved results:** 14 flags become **8** (Alandur, Wimco Nagar, Velachery, Thiruvallikeni, Thirumayilai, Puzhuthivakkam, Tambaram, Avadi). All 6 bus flags drop: they were 1.0 to 4.2 m from their street, with the other street about 11 to 21 m away. This was counted by filtering the saved snap distances, not by a new run.
+- **Why 5 m:** it assumes two carriageways are at least 10 m apart, so a stop between them is at least 5 m from each. A narrower median could be missed.
+- **Full-run estimate, by mode:** the test set has far more rail than the city (28% against 11%), so scaling its overall share overstates the count. By mode, rail and metro give about 71 flags (8 of 14, over 125 stops). Bus stops had 0 of 36 under the new rule; that does not mean none, and up to roughly 8% of them would still be compatible with it. So expect roughly 70 to 160. The same method gives about 250 for the old rule, not the 330 reported earlier.
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -752,6 +822,9 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 28 | Small isolated pieces (2026-11-29) | Flag for review; no automatic switch. | 4.3 |
 | 29 | Divided roads (2026-11-29) | One start point, plus an ambiguous-side flag. | 4.3 |
 | 30 | Trimming (2026-11-29) | Also keep up to 600 m each way along the start street. | 4.3 |
+| 31 | Bridge rule after map review (2026-11-29) | Keep it as it is, including St Thomas Mount's start point. | 7, step 6 test results |
+| 32 | "Admin bus stop" stops (2026-11-29) | Both are inside the IIT Madras campus; exclude them as campus shuttle stops. Expected total 1,177. | 7, step 6 test results |
+| 33 | Ambiguous-side flag (2026-11-29) | Narrowed: only for a snap of 5 m or more (asked for a narrower rule, to be built if small). | 7, step 6 test results |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

@@ -48,6 +48,7 @@ walk:
     flag_distance_m: 100            # flag a start point or scored street beyond this
     ambiguous_extra_m: 20           # look at streets this much farther than the start ...
     ambiguous_walk_m: 150           # ... and flag one that is a longer walk than this
+    ambiguous_min_snap_m: 5         # a stop nearer its street than this is clearly on it
     min_piece_m: 1                  # shorter trimmed pieces are rounding noise
 
 network:
@@ -81,6 +82,12 @@ exclude_stops:
     reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
   - stop_id: bus-n4385029489
     reason: IIT Madras campus shuttle stop (IITM Transport Cell), not public transit
+  # "Admin bus stop": no operator tag. Checked against the campus outline,
+  # OSM way 24730814 (2026-11-29).
+  - stop_id: bus-n4385062589
+    reason: IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit
+  - stop_id: bus-n4385062689
+    reason: IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit
 
 # Sources shared by more than one mode
 sources:

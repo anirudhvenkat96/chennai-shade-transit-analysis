@@ -228,7 +228,8 @@ def _check_ndvi(v, ndvi):
     v.field(gee, "file_format", where, _one_of("GeoTIFF"), "'GeoTIFF'")
 
 
-SNAP_KEYS = ("max_m", "flag_distance_m", "ambiguous_extra_m", "ambiguous_walk_m", "min_piece_m")
+SNAP_KEYS = ("max_m", "flag_distance_m", "ambiguous_extra_m", "ambiguous_walk_m",
+             "ambiguous_min_snap_m", "min_piece_m")
 
 
 def _check_snap(v, walk) -> None:

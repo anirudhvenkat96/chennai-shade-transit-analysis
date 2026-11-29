@@ -153,19 +153,23 @@ class ExcludedChennaiStopsTest(unittest.TestCase):
 
     IITM = {f"bus-n{n}" for n in (4384940991, 4384940992, 4384979890, 4384980791,
                                   4384985391, 4384995091, 4384996591, 4385029489)}
+    # Inside the campus, with no operator tag in OSM ("Admin bus stop").
+    UNTAGGED = {"bus-n4385062589", "bus-n4385062689"}
 
-    def test_exactly_the_iitm_transport_cell_stops_are_excluded(self):
+    def test_exactly_the_campus_shuttle_stops_are_excluded(self):
         if not (REPO_ROOT / "data/chennai/raw/chennai_ndvi_2023.tif").is_file():
             self.skipTest("the Chennai NDVI raster is not present, so the config cannot load")
         stops, report = importer.import_stations(load_config("chennai"))
-        self.assertEqual({s.stop_id for s, _ in report.removed}, self.IITM)
-        self.assertEqual(len(report.removed), 8)
-        self.assertFalse(self.IITM & {s.stop_id for s in stops})
+        excluded = self.IITM | self.UNTAGGED
+        self.assertEqual({s.stop_id for s, _ in report.removed}, excluded)
+        self.assertEqual(len(report.removed), 10)
+        self.assertFalse(excluded & {s.stop_id for s in stops})
         for stop, why in report.removed:
             self.assertEqual(stop.mode, "bus")
-            self.assertIn("IITM Transport Cell", why)
-            self.assertIn("iitm transport cell",
-                          " ".join(str(v) for v in stop.props.values()).lower())
+            tagged = stop.stop_id in self.IITM
+            self.assertIn("IITM Transport Cell" if tagged else "operator tag missing", why)
+            self.assertEqual("iitm transport cell" in
+                             " ".join(str(v) for v in stop.props.values()).lower(), tagged)
         # No other stop in the final list carries that label.
         self.assertEqual([s.stop_id for s in stops if "iitm transport cell" in
                           " ".join(str(v) for v in s.props.values()).lower()], [])
