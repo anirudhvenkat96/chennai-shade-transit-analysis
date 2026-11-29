@@ -2,7 +2,8 @@
 
 Built so far:
 
-    walk.method            bbox              (network: step 6)
+    walk.method            bbox or network   network walks 600 m (step 6); it needs
+                                             undirected and trim_at_limit true
     walk.undirected        false or true     true counts each street once (step 5b)
     walk.missing_segment   zero or exclude   exclude leaves a segment without NDVI
                                              out of the score (step 5b)
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import math
 
+import geopandas as gpd
 import numpy as np
 import osmnx as ox
 import rasterio
@@ -31,10 +33,12 @@ NO_DATA_COLOUR = "#8c8c8c"      # segments left out of the score (`exclude` only
 # April. NDVI lies between -1 and 1, so no real pixel has this value. NaN
 # pixels are ignored by rasterstats whatever the value.
 FALLBACK_NODATA = -9999
+# Step 6 diagnostics that mark a stop for review. They never change a score.
+FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side", "level_rule_applied")
 
-SUPPORTED = {"method": ("bbox",), "undirected": (False, True),
+SUPPORTED = {"method": ("bbox", "network"), "undirected": (False, True),
              "missing_segment": ("zero", "exclude"), "score_weighting": ("segment",)}
-BUILT_IN_STEP = {"method": "step 6", "score_weighting": "step 7"}
+BUILT_IN_STEP = {"score_weighting": "step 7"}
 
 
 class UnsupportedMethod(Exception):
@@ -45,6 +49,11 @@ def check_supported(walk: dict) -> None:
     wrong = [f"  walk.{key} = {walk[key]!r} (only "
              f"{' or '.join(repr(v) for v in allowed)} until {BUILT_IN_STEP.get(key, 'later')})"
              for key, allowed in SUPPORTED.items() if walk[key] not in allowed]
+    if walk["method"] == "network":
+        wrong += [f"  walk.{key} must be true with the network method"
+                  for key in ("undirected", "trim_at_limit") if walk.get(key) is not True]
+        if "snap" not in walk:
+            wrong.append("  walk.snap is needed with the network method")
     if wrong:
         raise UnsupportedMethod("these method settings are not built yet:\n" + "\n".join(wrong))
 
@@ -129,7 +138,7 @@ def segment_feature(geometry, value, threshold: float, missing_segment: str) -> 
 class StopAnalyser:
     """Turns one stop into a StopResult. Pass it to RunLog.process_pending."""
 
-    def __init__(self, config, network):
+    def __init__(self, config, network, way_tags=None):
         check_supported(config.data["walk"])
         self.network = network
         self.walk = config.data["walk"]
@@ -139,8 +148,19 @@ class StopAnalyser:
         self.missing_segment = self.walk["missing_segment"]
         self.raster = config.path(config.data["ndvi"]["path"])
         self.nodata = raster_nodata(self.raster, config.data["ndvi"]["nodata"])
+        self.walker = None
+        if self.walk["method"] == "network":
+            from pipeline.netwalk import NetworkWalker
+            if way_tags is None:
+                raise UnsupportedMethod("the network method needs the way tags")
+            self.walker = NetworkWalker(network, way_tags, self.utm_epsg,
+                                        self.walk["distance_m"], self.walk["snap"])
+            self.overrides = {o["stop_id"]: o["way_id"]
+                              for o in config.data.get("snap_overrides", [])}
 
     def __call__(self, stop: dict) -> StopResult:
+        if self.walker is not None:
+            return self._network_walk(stop)
         graph = self.network.local_graph(stop["lat"], stop["lon"], self.walk["distance_m"])
         edges = street_segments(graph, self.undirected)
         values = sample_mean_ndvi(edges.geometry, self.raster, self.utm_epsg,
@@ -148,4 +168,46 @@ class StopAnalyser:
         features = [segment_feature(geometry, value, self.threshold, self.missing_segment)
                     for geometry, value in zip(edges.geometry, values)]
         return StopResult(network={"type": "FeatureCollection", "features": features},
+                          **score_segments(values, self.threshold, self.missing_segment))
+
+    def _network_walk(self, stop: dict) -> StopResult:
+        walk = self.walker.walk(stop["lat"], stop["lon"],
+                                self.overrides.get(stop.get("stop_id")))
+        if not walk.streets:
+            raise UnsupportedMethod("the walk reached no street")
+        lines = gpd.GeoSeries([s.geometry for s in walk.streets], crs="EPSG:4326")
+        # A trimmed street is sampled on its reached pieces only.
+        values = sample_mean_ndvi(lines, self.raster, self.utm_epsg,
+                                  self.walk["segment_buffer_m"], self.nodata)
+
+        features = []
+        for street, geometry, value in zip(walk.streets, lines, values):
+            item = segment_feature(geometry, value, self.threshold, self.missing_segment)
+            item["properties"].update({
+                "street_key": street.key, "osmid": street.osmids,
+                "length_full_m": round(street.length_full, 2),
+                "length_reached_m": round(street.length_reached, 2),
+                "trimmed": street.trimmed, "pieces": len(street.pieces),
+                "intervals_m": [[round(a, 2), round(b, 2)] for a, b in street.intervals]})
+            features.append(item)
+
+        scored = self.walker.distance_to(
+            stop["lat"], stop["lon"], [g for g, v in zip(lines, values)
+                                       if v is not None or self.missing_segment == "zero"])
+        flag_m = self.walk["snap"]["flag_distance_m"]
+        diagnostics = {
+            **walk.diagnostics,
+            "nearest_scored_m": None if scored is None else round(scored, 1),
+            "far_scored": scored is None or scored > flag_m,
+            # Not used for the score until step 7.
+            "length_shaded_m": round(sum(
+                f["properties"]["length_reached_m"] for f in features
+                if f["properties"]["is_shaded"]), 1),
+        }
+        review = None
+        if any(diagnostics[flag] for flag in FLAGS):
+            review = {"type": "FeatureCollection", "features": walk.review + [
+                {**f, "properties": {"kind": "reached", **f["properties"]}} for f in features]}
+        return StopResult(network={"type": "FeatureCollection", "features": features},
+                          diagnostics=diagnostics, review=review,
                           **score_segments(values, self.threshold, self.missing_segment))

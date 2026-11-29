@@ -40,8 +40,7 @@ class SupportedMethodTest(unittest.TestCase):
                 check_supported(walk(undirected=undirected, missing_segment=missing))
 
     def test_later_steps_are_refused(self):
-        for key, value, step in [("method", "network", "step 6"),
-                                 ("score_weighting", "length", "step 7")]:
+        for key, value, step in [("score_weighting", "length", "step 7")]:
             with self.subTest(setting=key):
                 with self.assertRaises(UnsupportedMethod) as caught:
                     check_supported(walk(**{key: value}))

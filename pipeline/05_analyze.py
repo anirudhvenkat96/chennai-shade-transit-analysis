@@ -11,6 +11,8 @@ with the full run.
 
 Run the same command again to resume. Completed stops are skipped.
 
+    --fixtures FILE    analyse removed or made-up stops from a CSV with stop_id,
+                       mode, lon and lat, in outputs/{city}/run/fixtures-{name}/
     --new-run          archive the current run and start again. Use it once:
                        repeating it after an interruption starts over again.
     --repair STOP_ID   redo a completed stop whose network file is missing
@@ -31,9 +33,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.config import REPO_ROOT, ConfigError, load_config  # noqa: E402
 from pipeline.network import CityNetwork, NetworkError, graph_path  # noqa: E402
+from pipeline.resources import describe_peak  # noqa: E402
 from pipeline.runlog import (MAX_ATTEMPTS, RunLog, RunLogError,  # noqa: E402
                              build_settings, read_stops)
-from pipeline.shade import StopAnalyser, UnsupportedMethod, check_supported  # noqa: E402
+from pipeline.shade import (FLAGS, StopAnalyser, UnsupportedMethod,  # noqa: E402
+                            check_supported)
+from pipeline.waytags import WayTags, way_tags_path  # noqa: E402
 
 
 def read_labels(path: Path) -> dict:
@@ -49,6 +54,34 @@ def read_selection(path: Path) -> list[str]:
         if "stop_id" not in (reader.fieldnames or []):
             raise RunLogError(f"{path} needs a 'stop_id' column")
         return [row["stop_id"].strip() for row in reader if row["stop_id"].strip()]
+
+
+def read_fixtures(path: Path) -> tuple[list, dict]:
+    """Stops and labels from a CSV with stop_id, mode, lon, lat and name."""
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = {"stop_id", "mode", "lon", "lat"} - set(reader.fieldnames or [])
+        if missing:
+            raise RunLogError(f"{path} lacks the column(s) {', '.join(sorted(missing))}")
+        rows = list(reader)
+    stops = [{"stop_id": r["stop_id"], "mode": r["mode"], "lon": float(r["lon"]),
+              "lat": float(r["lat"])} for r in rows]
+    return stops, {r["stop_id"]: r.get("name") or "(unnamed)" for r in rows}
+
+
+def print_diagnostics(rows: list, labels: dict) -> None:
+    """Step 6 distances and flags. Nothing is printed for earlier methods."""
+    found = [(r, json.loads(r["diagnostics"])) for r in rows if r.get("diagnostics")]
+    if not found:
+        return
+    print("\nStep 6 flags (a stop can have several):")
+    for flag in FLAGS:
+        print(f"  {flag:<20} {sum(d[flag] for _, d in found)}")
+    for row, d in found:
+        raised = [flag for flag in FLAGS if d[flag]]
+        if raised:
+            print(f"  {row['stop_id']} {labels.get(row['stop_id'], '')}: {', '.join(raised)} "
+                  f"(snap {d['snap_m']} m, nearest scored {d['nearest_scored_m']} m)")
 
 
 def with_progress(analyser, labels: dict, total: int):
@@ -99,6 +132,7 @@ def print_summary(run: RunLog, labels: dict) -> None:
         print(f"  stops with any segment without NDVI: "
               f"{sum(r['segments_missing'] > 0 for r in complete)}; stops without a score: "
               f"{sum(r['shade_score'] is None for r in complete)}")
+    print_diagnostics(rows, labels)
     for row in rows:
         if row["status"] == "failed":
             print(f"  failed ({row['attempts']} attempt(s)): {row['stop_id']} "
@@ -113,6 +147,8 @@ def main(argv=None) -> int:
     parser.add_argument("--city", required=True)
     parser.add_argument("--stops", type=Path,
                         help="CSV with a stop_id column; analyse only these, in a test run")
+    parser.add_argument("--fixtures", type=Path,
+                        help="CSV with stop_id, mode, lon, lat; a separate run")
     parser.add_argument("--new-run", action="store_true",
                         help="archive the current run and start again")
     parser.add_argument("--repair", action="append", default=[], metavar="STOP_ID",
@@ -121,6 +157,8 @@ def main(argv=None) -> int:
     parser.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS)
     parser.add_argument("--root", default=REPO_ROOT, help="repository root (default: this repo)")
     args = parser.parse_args(argv)
+    if args.stops and args.fixtures:
+        parser.error("use --stops or --fixtures, not both")
     if args.new_run and args.repair:
         parser.error("--repair works on the current run, so it cannot be used with --new-run")
     if args.limit is not None and args.limit < 0:
@@ -144,6 +182,9 @@ def main(argv=None) -> int:
                                   f"{', '.join(unknown[:10])}")
             stops = [s for s in stops if s["stop_id"] in set(wanted)]
             base = base / f"test-{args.stops.stem}"
+        elif args.fixtures:                # never the full run's folder
+            stops, labels = read_fixtures(args.fixtures)
+            base = base / f"fixtures-{args.fixtures.stem}"
 
         print("Loading the walk network...", flush=True)
         started = time.monotonic()
@@ -151,10 +192,14 @@ def main(argv=None) -> int:
         print(f"  {network.metadata['nodes']:,} nodes, map date "
               f"{network.metadata['osm_date'] or 'current at download time'}, "
               f"{time.monotonic() - started:.0f} s")
-        analyser = StopAnalyser(config, network)
+        way_tags = None
+        if config.data["walk"]["method"] == "network":
+            way_tags = WayTags.load(way_tags_path(config))
+        analyser = StopAnalyser(config, network, way_tags)
         print("  method " + ", ".join(f"{key}={config.data['walk'][key]}" for key in (
             "method", "undirected", "missing_segment", "score_weighting")))
-        settings = build_settings(config, network.fingerprint)
+        settings = build_settings(config, network.fingerprint,
+                                  way_tags.fingerprint if way_tags else None)
         print(f"  raster {settings['raster_sha256'][:16]}")
 
         with RunLog.open(base, settings, new_run=args.new_run) as run:
@@ -183,6 +228,7 @@ def main(argv=None) -> int:
             if todo and not interrupted:
                 print(f"Processed {todo} stop(s) in {elapsed / 60:.1f} minutes "
                       f"({elapsed / todo:.1f} s per stop)")
+            print(describe_peak())
             if interrupted:
                 print("\nInterrupted. Completed stops are saved. Run the same command again "
                       "to resume, WITHOUT --new-run.")

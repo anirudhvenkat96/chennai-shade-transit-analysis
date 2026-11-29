@@ -10,7 +10,13 @@ Run from the repository root:
         --out outputs/chennai/comparison/5b_vs_5a.md
 
 Leave out --stops to compare the full run. The script only reads existing
-outputs and writes the report.
+outputs and writes the report. With --stops and --against, only the stops of
+the test run are compared.
+
+If the new run used the network method (step 6), a trimmed street is matched by
+its whole geometry. Its NDVI comes from the reached part, so it is counted
+apart from the NDVI check. The report then also lists lengths and flags. The
+April comparison cannot read such a run.
 
 Against an earlier run (--against, a folder holding run.sqlite), stops are
 matched by stop_id, and a matched stop must have the same mode and coordinates.
@@ -61,6 +67,7 @@ from shapely.geometry import LineString
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.config import REPO_ROOT, ConfigError, load_config  # noqa: E402
+from pipeline.netwalk import street_key  # noqa: E402
 from pipeline.network import CityNetwork, NetworkError, graph_path  # noqa: E402
 
 MATCH_M = 30
@@ -119,11 +126,21 @@ def run_settings(run_dir: Path) -> dict:
 def read_segments(path: Path) -> list[dict]:
     with open(path, encoding="utf-8") as handle:
         features = json.load(handle)["features"]
-    return [{"points": tuple((round(x, COORD_DECIMALS), round(y, COORD_DECIMALS))
-                             for x, y, *_ in f["geometry"]["coordinates"]),
-             "ndvi": f["properties"]["mean_ndvi"],           # None under `exclude`
-             "missing": bool(f["properties"].get("ndvi_missing", False)),
-             "shaded": bool(f["properties"]["is_shaded"])} for f in features]
+    segments = []
+    for f in features:
+        geometry, properties = f["geometry"], f["properties"]
+        lines = (geometry["coordinates"] if geometry["type"] == "MultiLineString"
+                 else [geometry["coordinates"]])
+        segments.append({
+            "points": tuple((round(x, COORD_DECIMALS), round(y, COORD_DECIMALS))
+                            for line in lines for x, y, *_ in line),
+            "ndvi": properties["mean_ndvi"],           # None under `exclude`
+            "missing": bool(properties.get("ndvi_missing", False)),
+            "shaded": bool(properties["is_shaded"]),
+            # Step 6 only: which whole street this is, and whether it was cut.
+            "street_key": properties.get("street_key"),
+            "trimmed": bool(properties.get("trimmed", False))})
+    return segments
 
 
 def check_score(stop_id: str, label: str, score: float, saved: list[dict],
@@ -477,7 +494,7 @@ def by_street(segments: list[dict]) -> dict:
     """Geometry ignoring direction -> the segments that have it."""
     streets = {}
     for segment in segments:
-        key = min(segment["points"], segment["points"][::-1])
+        key = segment.get("street_key") or street_key(segment["points"])
         streets.setdefault(key, []).append(segment)
     return streets
 
@@ -485,8 +502,12 @@ def by_street(segments: list[dict]) -> dict:
 def compare_streets(old: list[dict], new: list[dict]) -> dict:
     a, b = by_street(old), by_street(new)
     shared = a.keys() & b.keys()
+    cut = {key for key in shared if any(s.get("trimmed") for s in (*a[key], *b[key]))}
     gaps, ndvi_changed, shade_changed = [0.0], 0, 0
     for key in shared:
+        if key in cut:          # its NDVI comes from part of the street
+            shade_changed += {s["shaded"] for s in a[key]} != {s["shaded"] for s in b[key]}
+            continue
         values = [s["ndvi"] for s in (*a[key], *b[key]) if not s["missing"]]
         gap = max(values) - min(values) if values else 0.0
         gaps.append(gap)
@@ -498,6 +519,7 @@ def compare_streets(old: list[dict], new: list[dict]) -> dict:
             "old_repeated": sum(len(v) > 1 for v in a.values()),
             "new_repeated": sum(len(v) > 1 for v in b.values()),
             "ndvi_changed": ndvi_changed, "ndvi_gap": max(gaps),
+            "shared_trimmed": len(cut),
             "shade_changed": shade_changed}
 
 
@@ -513,12 +535,16 @@ def state(stop: dict) -> str:
     return f"{stop['status']}: {stop['error']}" if stop["error"] else stop["status"]
 
 
-def compare_runs(new_dir: Path, old_dir: Path) -> dict:
-    """Match two runs by stop_id. Reads both and writes nothing."""
+def compare_runs(new_dir: Path, old_dir: Path, only_new_stops: bool = False) -> dict:
+    """Match two runs by stop_id. Reads both and writes nothing.
+
+    only_new_stops leaves out the earlier run's other stops, for a test run."""
     if new_dir.resolve() == old_dir.resolve():
         raise CompareError("--against is the current run itself")
     new = {s["stop_id"]: s for s in read_run(new_dir)}
     old = {s["stop_id"]: s for s in read_run(old_dir)}
+    if only_new_stops:
+        old = {i: s for i, s in old.items() if i in new}
     settings = {"old": run_settings(old_dir), "new": run_settings(new_dir)}
     shared = sorted(new.keys() & old.keys())
     changed = [i for i in shared if new[i]["mode"] != old[i]["mode"]
@@ -546,7 +572,8 @@ def compare_runs(new_dir: Path, old_dir: Path) -> dict:
             "old_segments": a["segments_total"], "new_segments": b["segments_total"],
             "old_missing": a["segments_missing"], "new_missing": b["segments_missing"],
             **compare_streets(files["old"], files["new"])})
-    return {"rows": rows, "not_compared": not_compared, "settings": settings,
+    walks = {i: json.loads(s["diagnostics"]) for i, s in new.items() if s.get("diagnostics")}
+    return {"rows": rows, "not_compared": not_compared, "settings": settings, "walks": walks,
             "removed": [old[i] for i in sorted(old.keys() - new.keys())],
             "added": [new[i] for i in sorted(new.keys() - old.keys())],
             "counts": {side: Counter(s["status"] for s in stops.values())
@@ -561,6 +588,34 @@ def run_summary_row(label: str, rows: list[dict]) -> list:
             f"{max(abs(r['difference']) for r in rows):.1f}",
             f"{statistics.mean(r['old_score'] for r in rows):.2f}",
             f"{statistics.mean(r['new_score'] for r in rows):.2f}"]
+
+
+WALK_FLAGS = ("far_snap", "far_scored", "walk_ends_early", "ambiguous_side",
+              "level_rule_applied")
+
+
+def walk_section(walks: dict, rows: list[dict], name) -> list[str]:
+    """What a network walk run (step 6) adds to the comparison."""
+    found = list(walks.values())
+    total = lambda key: sum(d[key] for d in found)
+    out = ["", "## Walk distance (new run)", "",
+           f"- Streets in both runs but trimmed in the new one: "
+           f"{sum(r['shared_trimmed'] for r in rows):,}. Their NDVI is not part of the NDVI "
+           "check above.",
+           f"- Over the new run's stops: {total('streets_trimmed'):,} trimmed streets, "
+           f"{total('streets_under_10m'):,} streets with under 10 m reached, "
+           f"{total('length_reached_m') / 1000:,.1f} km reached.",
+           f"- Snap distance: median {statistics.median(d['snap_m'] for d in found):.1f} m, "
+           f"largest {max(d['snap_m'] for d in found):.1f} m.",
+           "", "A flag marks a stop for review and does not change its score.", ""]
+    out += table(["Flag", "Stops"], [[flag, sum(d[flag] for d in found)] for flag in WALK_FLAGS])
+    flagged = [[name(i), f"`{i}`", ", ".join(f for f in WALK_FLAGS if d[f]), d["snap_m"],
+                d["nearest_scored_m"], d["length_reached_m"], d["max_reached_m"]]
+               for i, d in sorted(walks.items()) if any(d[f] for f in WALK_FLAGS)]
+    out += ["", "### Flagged stops", ""]
+    out += table(["Stop", "ID", "Flags", "Snap (m)", "Nearest scored (m)", "Reached (m)",
+                  "Farthest walk (m)"], flagged) if flagged else ["None."]
+    return out
 
 
 def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -> str:
@@ -616,6 +671,8 @@ def build_run_report(context: dict, result: dict, labels: dict, reasons: dict) -
          stops_with("shade_changed")]])
     out += ["", f"Largest NDVI difference on a street both runs have: "
             f"{max((r['ndvi_gap'] for r in rows), default=0):.4f}."]
+    if result["walks"]:
+        out += walk_section(result["walks"], rows, name)
 
     out += ["", "## Missing NDVI", ""]
     out += table(["Measure (compared stops)", "Earlier", "New"], [
@@ -747,7 +804,7 @@ def main(argv=None) -> int:
             for folder in (run_dir, against):
                 if not (folder / "run.sqlite").is_file():
                     raise CompareError(f"no run at {folder}")
-            result = compare_runs(run_dir, against)
+            result = compare_runs(run_dir, against, only_new_stops=bool(args.stops))
             if not result["rows"]:
                 raise CompareError("no stop is scored in both runs")
             reasons = {r["stop_id"]: r["reason"]
@@ -767,6 +824,9 @@ def main(argv=None) -> int:
         network = CityNetwork.load(graph_path(config))
         if settings is None:
             raise CompareError(f"no run at {run_dir}")
+        if settings["method"] == "network":
+            raise CompareError("the April comparison cannot read a network walk run; "
+                               "compare it with an earlier run (--against)")
         if settings["graph"] != network.fingerprint:
             raise CompareError("the saved walk network is not the one this run used")
         rows, skipped, april_left = compare(config, run_dir, baseline, CityEdges(network), labels)

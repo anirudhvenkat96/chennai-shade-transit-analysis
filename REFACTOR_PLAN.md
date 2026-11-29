@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is built and tested on made-up data; it has not run on real data (`docs/step6_design.md`, section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -403,7 +403,7 @@ The padded bbox is about 57 × 59 km. Download time, memory use and load time ar
 **`method: bbox` (parity, built):** April's `graph_from_point` took a 600 m box, kept the nodes within the box widened by 500 m, took the largest weakly connected component, **simplified that piece**, kept the nodes within the box and took the largest component again. `CityNetwork.local_graph()` repeats these steps with OSMnx's own functions on the unsimplified city graph. Simplifying the whole city first would give different segments at box edges. On the 49 matched test stops, 99.2% of April's segments are identical, with the January 2026 PBF map. Not every remaining difference has been traced to its source. Without `--osm-date`, OSM edits since April also differ.
 
 **`method: network` (decided; approved in detail 2026-11-29):** the full design is in `docs/step6_design.md`.
-1. Cut a window from the saved city graph, large enough for the walk. Simplify it and make it undirected, with no largest-piece step.
+1. Cut a window from the saved city graph, large enough for the walk, following any cut street to its real end. Simplify it and make it undirected, with no largest-piece step and without removing isolated loops.
 2. **Snap the stop to the nearest point on a street** (not the nearest node). It may not snap to a bridge, a tunnel (except a building passage) or a non-zero layer; these stay walkable. No node is added, so the street is not split.
 3. Walk up to 600 m from that point along the streets. The snap distance is not subtracted.
 4. **Trim at the limit.** For an edge (u, v) of length L, keep the first `a = max(0, 600 − d(u))` metres from u and the last `b = max(0, 600 − d(v))` from v, using 0 for an unreached end. **On the start street, also keep up to 600 m each way from the start point.** Merge pieces that overlap.

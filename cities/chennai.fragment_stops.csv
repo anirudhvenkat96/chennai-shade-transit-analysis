@@ -1,0 +1,9 @@
+stop_id,mode,lon,lat,name,why
+bus-n4384985391,bus,80.2336686,12.9921946,Gajendra Circle,100% of 6 segments in 5a; streets 702 m away; IITM
+bus-n4384980791,bus,80.2337735,12.9920732,Gajendra Circle,100% of 6 segments in 5a; streets 698 m away; IITM
+bus-n4385062589,bus,80.2330109,12.9911913,Admin bus stop,69.2% of 26 segments in 5a; streets 570 m away
+bus-n4385062689,bus,80.2321166,12.9910868,Admin bus stop,69.2% of 52 segments in 5a; streets 508 m away
+bus-n4384979890,bus,80.2359191,12.9960586,E1 bus stop,failed in 5a; IITM
+bus-n4384995091,bus,80.2362203,12.9961354,E1 bus stop,failed in 5a; IITM
+bus-n4384996591,bus,80.2343355,12.9939545,Post office bus stop,failed in 5a; IITM
+bus-n4385029489,bus,80.2347372,12.9941561,Post office bus stop,failed in 5a; IITM

@@ -1,6 +1,6 @@
 # Step 6 design: 600 m network walking distance
 
-Status: **approved 2026-11-29, with one change (reading the tags, section 2); being built.** Decisions are at the end. Only `walk.method` changes from 5b. Segment weighting, the undirected graph and the exclusion of missing NDVI stay.
+Status: **approved 2026-11-29; built and tested on made-up data only (section 7). No real-data run yet.** Decisions are at the end. Only `walk.method` changes from 5b. Segment weighting, the undirected graph and the exclusion of missing NDVI stay.
 
 ## 1. No downloads, and no per-stop bbox query
 
@@ -15,7 +15,8 @@ It does **not** build one NetworkX graph of the whole city. For each stop:
 
 - **Why the window is enough:** a point within a 600 m walk of the start is also within 600 m of it in a straight line.
 - **Why edges are chosen by bounding box:** `raw_graph()` keeps an edge only if both ends are inside the window. The longest raw segment is 1,423 m (140 directed segments exceed 600 m), so it could drop the street beside the stop.
-- **Simplifying a window:** all edges at every reachable node are included, so junctions in reach stay junctions. A street cut at the window edge differs only beyond the limit. The cross-check in section 6 tests this.
+- **Whole streets (corrected while building):** this design first said that a street cut at the window edge differs only beyond the limit. **That was wrong.** A street that leaves the window and comes back, reached from both sides, was saved as two streets and would count twice. A made-up test found it; the length cross-check would not have. Now a cut street is followed to its real junction or dead end, and every junction or dead end of the city graph is marked so that simplification cannot merge through one whose other arms are outside the window. A test checks, on random made-up networks, that every street matches one from the whole graph.
+- **Isolated loops:** OSMnx removes them by default. Step 6 keeps them (`remove_rings=False`) and gives each one an end, so it counts as one street.
 
 ### Memory (estimates, not measured)
 
@@ -39,9 +40,9 @@ The 50-stop test records the actual peak. 5b took about 60 minutes for 1,179 sto
 
 **Method:**
 
-1. Simplify the local piece first. Find the closest point on any eligible street, measured in UTM 44N.
+1. Find the closest point on any eligible **raw segment** (one OSM way each), measured in UTM 44N, then locate it on the simplified street. This matters because simplification can join a bridge to its ground approaches.
 2. Do not add a node to the graph. If the point is `s` metres along street (u, v) of length L, start Dijkstra at u with distance `s` and at v with `L − s`. The street is not split, so it still counts once.
-3. Measure along streets with the same great-circle lengths the graph stores.
+3. Measure along streets with the same great-circle lengths the graph stores. Straight-line distances are in UTM; the two can differ by up to about 0.5%.
 4. The 600 m starts at the snapped point. The snap distance is not subtracted (as already decided).
 5. If no eligible street is within 500 m, the stop fails with that reason.
 
@@ -61,7 +62,7 @@ The 50-stop test records the actual peak. 5b took about 60 minutes for 1,179 sto
 Tags cannot solve this. A median or wall is often not mapped, and a station point in the middle of a divided road has no correct single side.
 
 - **Use one start point.** Starting from both sides would let the walk cross a barrier for free.
-- **Flag "ambiguous side":** look for other eligible streets within `snap distance + 20 m`. Flag the stop if the walk from the chosen point to the nearest point on one of them is over 150 m, or impossible. This catches close streets that are far apart on foot.
+- **Flag "ambiguous side":** look for other eligible streets within `snap distance + 20 m`. Flag the stop if the walk from the chosen point to the nearest point on one of them is over 150 m, or impossible. The walk is recorded only if it is within 600 m. This catches close streets that are far apart on foot.
 - Both thresholds are starting values to review after the test. The flag does not change the score.
 - It cannot detect a barrier that OSM shows as crossable, or a stop mapped on the wrong side. A flyover with no bridge tag is also missed.
 - A confirmed wrong snap gets a per-stop override in the city config (way ID and reason).
@@ -174,3 +175,22 @@ The new snap settings (method, search limit, level rule, tag file hash and overr
 5. **Trimming fix:** keep up to 600 m each way along the starting street.
 
 Step 6 keeps April's segment weighting; length weighting is step 7. It is built and tested on made-up graphs first. Before any run on real data, I stop so other apps can be closed. The first real run is a single stop, to measure time and memory. Heavy jobs run one at a time, in the foreground.
+
+## 7. Build status (2026-11-29)
+
+**Built:** `pipeline/netwalk.py` (the walk), `pipeline/waytags.py` (`04_network.py --way-tags`), `pipeline/netcheck.py` (the section 6 checks, run as `python -m pipeline.netcheck`), peak-memory reporting, diagnostics in the run log and CSV, `05_analyze.py --fixtures`, `cities/chennai.fragment_stops.csv`, and step 6 support in `06_compare.py`. The settings are in `walk.snap` in the city config; `cities/chennai.yaml` now says `method: network`. A 5b (`bbox`) run keeps the same settings fingerprint keys as before.
+
+- **Settings:** the snap values, way-tag fingerprint and overrides are part of a network run's fingerprint.
+- **Overrides:** `snap_overrides` in the city config (`stop_id`, `way_id`, `reason`).
+- **Rounding noise:** dropped pieces are totalled per stop (`dropped_m`) for the cross-check.
+- **Cross-check limit:** it counts each pair of nodes once. Two different ways drawn over the same two nodes would show as a mismatch to examine. It has the same window and length rules in common with the walker, but not simplification or the start-street rule.
+
+**Tested on made-up data only:** 109 of 110 tests pass. The one not run (`ExcludedChennaiStopsTest`) reads the real Chennai sources. They include the trimming case, stops on bridges, isolated fragments and loops, divided roads, the cross-check on 25 random grids, and the real commands on a made-up city. Switching off the whole-street fix, the start-street rule or the level rule makes tests fail.
+
+**Not verified:** reading tags from the January PBF; anything on the real walk network; memory and time.
+
+**Order of real-data steps,** one at a time, in the foreground:
+
+1. `python pipeline/04_network.py --city chennai --way-tags`
+2. `python pipeline/05_analyze.py --city chennai --stops cities/chennai.test_stops.csv --limit 1 --new-run` (one stop; `--new-run` archives the step 4 test run, and is used only this once)
+3. After review: the same command without `--limit` and `--new-run`, then the checks, the comparison and the fragment fixtures.

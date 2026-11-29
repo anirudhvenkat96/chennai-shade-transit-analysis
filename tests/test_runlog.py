@@ -320,7 +320,8 @@ class ChangedSettingsTest(TempRunTest):
             "geo": {"utm_epsg": 32644},
             "walk": {"distance_m": 600, "method": "bbox", "network_type": "walk",
                      "segment_buffer_m": 8, "score_weighting": "segment",
-                     "missing_segment": "zero", "undirected": False, "trim_at_limit": True},
+                     "missing_segment": "zero", "undirected": False, "trim_at_limit": True,
+                     "snap": {"max_m": 500}},
         }
         config = CityConfig(self.tmp, self.tmp / "city.yaml", data, ())
         original = build_settings(config, "graph-1")
@@ -340,12 +341,12 @@ class ChangedSettingsTest(TempRunTest):
             with self.subTest(setting=key):
                 old = data[section][key]
                 data[section][key] = value
-                refused(build_settings(config, "graph-1"))
+                refused(build_settings(config, "graph-1", "tags"))
                 data[section][key] = old
 
         # Same path, different contents.
         raster.write_bytes(b"second raster")
-        refused(build_settings(config, "graph-1"))
+        refused(build_settings(config, "graph-1", "tags"))
         raster.write_bytes(b"first raster")
         data["walk"]["distance_m"] = 600.0           # the same value as 600
         RunLog.open(self.base, build_settings(config, "graph-1")).close()

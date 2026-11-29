@@ -14,6 +14,11 @@ beside the new one, because a run started on it can only be resumed with it.
                fetches only what is missing. --max-attempts limits the retries.
     pbf        reads the extract named in network.pbf in the city config.
                Download it yourself first. Needs pyrosm.
+
+    python pipeline/04_network.py --city chennai --way-tags
+
+reads the bridge, tunnel and layer tags of the saved graph's ways from the same
+extract, into data/{city}/interim/way_tags.npz (needed by the network method).
 """
 
 from __future__ import annotations
@@ -65,6 +70,28 @@ def check_reusable(old: dict, source: str, date: str | None) -> None:
                            f"not {date}. Pass --refresh-network to replace it.")
 
 
+def save_way_tags(config, network, started: float) -> int:
+    from pipeline.resources import describe_peak
+    from pipeline.waytags import WayTags, build_way_tags, way_tags_path
+
+    path = way_tags_path(config)
+    tags = WayTags.load(path) if path.is_file() else None
+    if tags and tags.graph_fingerprint == network.fingerprint:
+        print("The way tags are already saved; nothing was built.")
+    else:
+        tags = build_way_tags(config, network)
+        tags.save(path)
+        print(f"\nSaved in {(time.monotonic() - started) / 60:.1f} minutes")
+    print(f"  file         {path}  ({path.stat().st_size / 1e6:.1f} MB)")
+    print(f"  ways         {tags.metadata['ways']:,}, all found")
+    for tag in ("bridge", "tunnel", "layer", "covered"):
+        print(f"  with {tag:<8} {int((tags.table[tag] != '').sum()):,}")
+    print(f"  not for snapping  {tags.blocked_count:,}")
+    print(f"  fingerprint  {tags.fingerprint[:16]}")
+    print(describe_peak())
+    return 0
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -79,6 +106,9 @@ def main(argv=None) -> int:
                         help="overpass only: attempts per request (default %(default)s)")
     parser.add_argument("--refresh-network", action="store_true",
                         help="build again even though a graph exists")
+    parser.add_argument("--way-tags", action="store_true",
+                        help="read bridge, tunnel and layer tags for the saved graph (step 6); "
+                             "walk.npz is not changed")
     parser.add_argument("--root", default=REPO_ROOT, help="repository root (default: this repo)")
     args = parser.parse_args(argv)
     if args.osm_date and args.source == "pbf":
@@ -91,6 +121,8 @@ def main(argv=None) -> int:
     try:
         config = load_config(args.city, args.root)
         path = graph_path(config)
+        if args.way_tags:
+            return save_way_tags(config, CityNetwork.load(path), started)
         old = None
         if path.is_file():
             old = CityNetwork.load(path).metadata

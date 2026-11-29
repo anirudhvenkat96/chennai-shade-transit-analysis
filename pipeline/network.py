@@ -169,6 +169,9 @@ class CityNetwork:
         self._first_edge = np.searchsorted(u_index, np.arange(len(self.node_id) + 1))
         self._by_lon = np.argsort(self.x, kind="stable")
         self._sorted_x = self.x[self._by_lon]
+        self._u_index = u_index
+        self._edge_boxes = None
+        self._neighbours = None
 
     @classmethod
     def load(cls, path: Path) -> "CityNetwork":
@@ -206,6 +209,89 @@ class CityNetwork:
                 self.u[edges].tolist(), self.v[edges].tolist(), self.key[edges].tolist(),
                 self.osmid[edges].tolist(), self.length[edges].tolist()))
         return graph
+
+    # Step 6 -----------------------------------------------------------------
+
+    def ends(self, edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The node positions (in node_id, x, y) of each edge's two ends."""
+        return self._u_index[edges], self._v_index[edges]
+
+    def edges_in(self, bounds: tuple) -> np.ndarray:
+        """Edges whose bounding box meets (west, south, east, north), whether or
+        not an end is inside. raw_graph() would drop a long street that passes
+        through the area with both ends outside it."""
+        if self._edge_boxes is None:
+            xa, xb = self.x[self._u_index], self.x[self._v_index]
+            ya, yb = self.y[self._u_index], self.y[self._v_index]
+            self._edge_boxes = (np.minimum(xa, xb), np.minimum(ya, yb),
+                                np.maximum(xa, xb), np.maximum(ya, yb))
+        low_x, low_y, high_x, high_y = self._edge_boxes
+        west, south, east, north = bounds
+        return np.flatnonzero((low_x <= east) & (high_x >= west)
+                              & (low_y <= north) & (high_y >= south))
+
+    def neighbour_counts(self) -> np.ndarray:
+        """For each node, how many different nodes it is joined to in the city."""
+        if self._neighbours is None:
+            # Every street is saved both ways, so a node's outgoing edges show
+            # all its neighbours. Edges are sorted by u, then v.
+            new = np.ones(len(self.u), dtype=bool)
+            new[1:] = (self.u[1:] != self.u[:-1]) | (self.v[1:] != self.v[:-1])
+            new &= self.u != self.v
+            self._neighbours = np.bincount(self._u_index[new], minlength=len(self.node_id))
+        return self._neighbours
+
+    def whole_streets(self, edges: np.ndarray) -> np.ndarray:
+        """Add edges until no street is cut between two junctions.
+
+        Without this, a street that leaves the area and comes back would be
+        simplified into two streets, and counted twice.
+        """
+        counts = self.neighbour_counts()
+        chosen = np.zeros(len(self.u), dtype=bool)
+        chosen[edges] = True
+        a, b = self.ends(edges)
+        joined: dict = {}                     # node -> the neighbours chosen so far
+        for i, j in zip(a.tolist(), b.tolist()):
+            if i != j:
+                joined.setdefault(i, set()).add(j)
+                joined.setdefault(j, set()).add(i)
+
+        # A node with two neighbours lies in the middle of a street.
+        waiting = [n for n, found in joined.items() if counts[n] == 2 and len(found) < 2]
+        while waiting:
+            node = waiting.pop()
+            for edge in range(self._first_edge[node], self._first_edge[node + 1]):
+                other = int(self._v_index[edge])
+                back = np.arange(self._first_edge[other], self._first_edge[other + 1])
+                chosen[edge] = True
+                chosen[back[self._v_index[back] == node]] = True
+                if other != node and other not in joined.get(node, ()):
+                    joined.setdefault(node, set()).add(other)
+                    joined.setdefault(other, set()).add(node)
+                    if counts[other] == 2 and len(joined[other]) < 2:
+                        waiting.append(other)
+        return np.flatnonzero(chosen)
+
+    def graph_of(self, edges: np.ndarray) -> nx.MultiDiGraph:
+        """Unsimplified graph of these edges and their end nodes. A node that is
+        a junction or dead end in the CITY graph is marked "city_end", even if
+        only two of its streets are among the edges."""
+        a, b = self.ends(edges)
+        nodes = np.unique(np.concatenate([a, b]))
+        graph = nx.MultiDiGraph(crs="epsg:4326")
+        ends = self.neighbour_counts()[nodes] != 2
+        graph.add_nodes_from(
+            (n, {"x": x, "y": y, **({"city_end": True} if end else {})}) for n, x, y, end in zip(
+                self.node_id[nodes].tolist(), self.x[nodes].tolist(), self.y[nodes].tolist(),
+                ends.tolist()))
+        graph.add_edges_from(
+            (u, v, k, {"osmid": osmid, "length": length}) for u, v, k, osmid, length in zip(
+                self.u[edges].tolist(), self.v[edges].tolist(), self.key[edges].tolist(),
+                self.osmid[edges].tolist(), self.length[edges].tolist()))
+        return graph
+
+    # April's method (5a and 5b) ---------------------------------------------
 
     def local_graph(self, lat: float, lon: float, distance_m: float) -> nx.MultiDiGraph:
         """The graph that April's per-stop query would build from this data."""

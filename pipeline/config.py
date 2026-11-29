@@ -228,6 +228,32 @@ def _check_ndvi(v, ndvi):
     v.field(gee, "file_format", where, _one_of("GeoTIFF"), "'GeoTIFF'")
 
 
+SNAP_KEYS = ("max_m", "flag_distance_m", "ambiguous_extra_m", "ambiguous_walk_m", "min_piece_m")
+
+
+def _check_snap(v, walk) -> None:
+    """Check walk.snap, which the network method needs."""
+    if walk.get("method") == "network" and "snap" not in walk:
+        v.fail("walk", "method 'network' needs a 'snap' section")
+    snap = v.section(walk, "snap", "walk.snap", required=SNAP_KEYS)
+    for key in SNAP_KEYS:
+        v.field(snap, key, "walk.snap", _is_positive, "a positive number")
+
+
+def _check_snap_overrides(v, data: dict) -> None:
+    """Check snap_overrides: stops whose start street is chosen by hand."""
+    seen: set[str] = set()
+    for index, raw in enumerate(v.items(data, "snap_overrides", "config")):
+        where = f"snap_overrides[{index}]"
+        rule = v.mapping(raw, where, required=("stop_id", "way_id", "reason"))
+        v.field(rule, "reason", where, _is_text, "text")
+        v.field(rule, "way_id", where, lambda x: _is_int(x) and x > 0, "an OSM way ID")
+        if v.field(rule, "stop_id", where, _matches(_STOP_ID), "a stop_id like 'bus-n123'"):
+            if rule["stop_id"] in seen:
+                v.fail(where, f"'{rule['stop_id']}' is listed twice")
+            seen.add(rule["stop_id"])
+
+
 def _check_walk_and_network(v, walk, network):
     v.field(walk, "distance_m", "walk", _is_positive, "a positive number")
     v.field(walk, "method", "walk", _one_of("bbox", "network"), "'bbox' or 'network'")
@@ -237,6 +263,7 @@ def _check_walk_and_network(v, walk, network):
     v.field(walk, "missing_segment", "walk", _one_of("zero", "exclude"), "'zero' or 'exclude'")
     v.field(walk, "network_type", "walk", _one_of("walk"), "'walk'")
     v.field(walk, "segment_buffer_m", "walk", _is_positive, "a positive number")
+    _check_snap(v, walk)
 
     v.field(network, "provider", "network", _one_of("osmnx"), "'osmnx'")
     # The extract is downloaded by hand, so the file need not exist yet.
@@ -457,8 +484,9 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
     top = v.mapping(data, "config", required=(
         "schema_version", "city", "geo", "ndvi", "walk", "network",
         "transit_modes", "naming", "dedupe", "map"),
-        optional=("sources", "exclude_stops"))
+        optional=("sources", "exclude_stops", "snap_overrides"))
     _check_excluded_stops(v, top)
+    _check_snap_overrides(v, top)
     v.field(top, "schema_version", "config",
             lambda x: _is_int(x) and x == SCHEMA_VERSION, str(SCHEMA_VERSION))
 
@@ -478,7 +506,7 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
 
     walk = v.section(top, "walk", "walk", required=(
         "distance_m", "method", "score_weighting", "undirected", "trim_at_limit",
-        "missing_segment", "network_type", "segment_buffer_m"))
+        "missing_segment", "network_type", "segment_buffer_m"), optional=("snap",))
     network = v.section(top, "network", "network", required=("provider", "download_pad_m"),
                         optional=("pbf",))
     _check_walk_and_network(v, walk, network)

@@ -64,7 +64,8 @@ _SCHEMA = (
         segments_missing INTEGER,
         network_file TEXT,
         error TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        diagnostics TEXT
     )""",
 )
 
@@ -102,6 +103,8 @@ class StopResult:
     segments_shaded: int
     segments_missing: int
     network: dict                 # GeoJSON for the stop's streets
+    diagnostics: dict | None = None      # step 6: distances and flags
+    review: dict | None = None           # step 6: GeoJSON for a flagged stop
 
 
 # ── Settings ────────────────────────────────────────────────────────────────
@@ -114,7 +117,8 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def build_settings(config, graph_fingerprint: str) -> dict:
+def build_settings(config, graph_fingerprint: str,
+                   way_tags_fingerprint: str | None = None) -> dict:
     """Collect everything that affects a stop's result.
 
     `config` is a CityConfig. `graph_fingerprint` identifies the cached walk
@@ -122,7 +126,7 @@ def build_settings(config, graph_fingerprint: str) -> dict:
     """
     data = config.data
     walk, ndvi = data["walk"], data["ndvi"]
-    return {
+    settings = {
         "analysis_version": ANALYSIS_VERSION,
         "graph": graph_fingerprint,
         "raster_sha256": file_sha256(config.path(ndvi["path"])),
@@ -139,6 +143,17 @@ def build_settings(config, graph_fingerprint: str) -> dict:
         "trim_at_limit": walk["trim_at_limit"],
         "all_touched": False,
     }
+    # Added only for the network method, so that earlier runs keep their settings.
+    if walk["method"] == "network":
+        if way_tags_fingerprint is None:
+            raise RunLogError("the network method needs the way tags")
+        settings["snap_to"] = "nearest_street"
+        for key, value in walk["snap"].items():
+            settings[f"snap_{key}"] = float(value)
+        settings["way_tags"] = way_tags_fingerprint
+        settings["snap_overrides"] = sorted(
+            [o["stop_id"], o["way_id"]] for o in data.get("snap_overrides", []))
+    return settings
 
 
 def _canonical(settings: dict) -> str:
@@ -272,6 +287,10 @@ class RunLog:
 
         meta = connection.execute("SELECT * FROM run_meta").fetchone()
         if meta["fingerprint"] == fingerprint:
+            # Runs started before step 6 have no diagnostics column.
+            columns = [r["name"] for r in connection.execute("PRAGMA table_info(stops)")]
+            if "diagnostics" not in columns:
+                connection.execute("ALTER TABLE stops ADD COLUMN diagnostics TEXT")
             return
         old = json.loads(meta["settings_json"])
         new = json.loads(_canonical(settings))
@@ -399,6 +418,8 @@ class RunLog:
                 raise ValueError(f"{name} must be a finite number or None, got {value!r}")
         for name in ("segments_total", "segments_shaded", "segments_missing"):
             int(getattr(result, name))        # fail here, before anything is written
+        for extra in (result.diagnostics, result.review):
+            json.dumps(extra, allow_nan=False)
         return json.dumps(result.network, ensure_ascii=False, allow_nan=False)
 
     def _require_open_stop(self, stop_id: str) -> None:
@@ -416,19 +437,25 @@ class RunLog:
         self._require_open_stop(stop_id)       # before touching its network file
         filename = f"{stop_id}.geojson"
         _write_atomic(self.networks_dir / filename, network_text)
+        if result.review is not None:
+            (self.run_dir / "review").mkdir(exist_ok=True)
+            _write_atomic(self.run_dir / "review" / filename,
+                          json.dumps(result.review, ensure_ascii=False, allow_nan=False))
         self._mark_success(stop_id, result, filename)
 
     def _mark_success(self, stop_id: str, result: StopResult, filename: str) -> None:
         cursor = self._db.execute(
             "UPDATE stops SET status = 'success', attempts = attempts + 1, shade_score = ?, "
             "mean_ndvi = ?, segments_total = ?, segments_shaded = ?, segments_missing = ?, "
-            "network_file = ?, error = NULL, updated_at = ? "
+            "network_file = ?, error = NULL, updated_at = ?, diagnostics = ? "
             "WHERE stop_id = ? AND status != 'success'",
             # sqlite3 rejects some NumPy number types, so convert to plain ones.
             (None if result.shade_score is None else float(result.shade_score),
              None if result.mean_ndvi is None else float(result.mean_ndvi),
              int(result.segments_total), int(result.segments_shaded),
-             int(result.segments_missing), filename, _now(), stop_id))
+             int(result.segments_missing), filename, _now(),
+             None if result.diagnostics is None
+             else json.dumps(result.diagnostics, allow_nan=False), stop_id))
         if cursor.rowcount != 1:
             raise RunLogError(f"{stop_id} could not be marked complete")
 
@@ -446,7 +473,8 @@ class RunLog:
         self._db.execute(
             "UPDATE stops SET status = 'pending', attempts = 0, shade_score = NULL, "
             "mean_ndvi = NULL, segments_total = NULL, segments_shaded = NULL, "
-            "segments_missing = NULL, network_file = NULL, error = NULL, updated_at = ? "
+            "segments_missing = NULL, network_file = NULL, error = NULL, diagnostics = NULL, "
+            "updated_at = ? "
             "WHERE stop_id = ?", (_now(), stop_id))
 
     def process_pending(self, process_stop, max_attempts: int = MAX_ATTEMPTS,
@@ -474,9 +502,17 @@ class RunLog:
         return self.progress()
 
     def export_csv(self, path: Path | str) -> None:
-        """Rebuild the CSV report from the database. Resume never reads it."""
+        """Rebuild the CSV report from the database. Resume never reads it.
+
+        Diagnostics, where a run has them, become one column each."""
+        rows = self.rows()
+        extra: dict = {}                      # an ordered set of names
+        for row in rows:
+            found = json.loads(row.pop("diagnostics", None) or "{}")
+            extra.update(dict.fromkeys(found))
+            row.update(found)
         buffer = io.StringIO()
-        writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator="\n")
+        writer = csv.DictWriter(buffer, fieldnames=[*COLUMNS, *extra], lineterminator="\n")
         writer.writeheader()
-        writer.writerows(self.rows())
+        writer.writerows(rows)
         _write_atomic(Path(path), buffer.getvalue())
