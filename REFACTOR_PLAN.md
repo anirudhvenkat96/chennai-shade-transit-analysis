@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **decisions recorded (section 8); early setup and step 1 done (section 7).** No old script was edited, no analysis script was run, and nothing was installed. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done and run 5a accepted; step 5a-plus is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -409,6 +409,26 @@ The padded bbox is about 57 × 59 km. Download time, memory use and load time ar
 4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step 6, which still weights by segment, a short trimmed piece counts as much as a long street; step 7 corrects this.
 5. Record the snap distance for each stop, and list stops far from any node for review.
 
+**Disconnected fragments (decided 2026-11-29; step 6 must fix this).** April's method, which `bbox` repeats, keeps only the largest connected piece of streets (before simplifying, and again after cutting to the box), even if the stop is not on it. A stop can then be scored on streets it is not connected to, or fail with no streets at all.
+
+- **Fix:** start from the stop's nearest walk node, and walk from there. Build the local graph from a piece large enough for the walk, and do not replace the start node's streets with a larger piece.
+- **Report for each stop:** the distance to its start node, and the distance to its nearest scored street. **Flag any stop where either is over 100 m.**
+- **Test cases:**
+
+| Stop | 5a result | 5a distance to nearest scored street | IITM (excluded from 5b) |
+|---|---|---|---|
+| `bus-n4384985391` | 100% of 6 segments | 702 m | yes |
+| `bus-n4384980791` | 100% of 6 segments | 698 m | yes |
+| `bus-n4385062589` | 69.2% of 26 segments | 570 m | no |
+| `bus-n4385062689` | 69.2% of 52 segments | 508 m | no |
+| `bus-n4384979890` | failed | none | yes |
+| `bus-n4384995091` | failed | none | yes |
+| `bus-n4384996591` | failed | none | yes |
+| `bus-n4385029489` | failed | none | yes |
+
+- The tests must still cover the IITM stops although they are left out of published results, so they cannot depend on those stops being in `stations_input.geojson`.
+- Distances above were measured from the saved 5a segments, from the stop to the nearest point of any of them. In that check, 25 successful stops were more than 100 m from every scored street. For 21 of them, a node of the city walk network was more than 100 m closer than that street. The cause was confirmed only for the first four stops in the table.
+
 **Undirected graph (decided):** convert each stop's local graph with `ox.convert.to_undirected` (present in OSMnx 2.1.0), so each street counts once. Parallel streets with different geometry must remain separate; test this. For step 6, the local graph must be built from a piece large enough for the walk.
 
 ### 4.4 Sample NDVI
@@ -549,7 +569,7 @@ The baseline folder is about 293 MB on disk and sits on the same drive as the or
 
 ### Order of method changes (confirmed 2026-11-27)
 
-Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report against the previous step** (5a is compared with April). Only the listed setting changes in each, so every change in the averages can be traced to one cause. All four runs use the same raster and cached walk graph. The stop list changes only once, in step 5a-plus (below), between 5a and 5b.
+Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report against the previous step** (5a is compared with April). Only the listed setting changes in each, so every change in the averages can be traced to one cause. All four runs use the same raster and cached walk graph. The stop list changes twice between 5a and 5b: step 5a-plus adds 15 stations, and the 5b run leaves out the 8 IITM shuttle stops (below). The 5b report compares only stops in both runs, and lists the removed ones separately.
 
 | Run | `method` | `undirected` | `missing_segment` | `score_weighting` | Compared with |
 |---|---|---|---|---|---|
@@ -560,9 +580,38 @@ Each of 5a, 5b, 6 and 7 is a **separate run with its own comparison report again
 
 5b changes two settings together, as confirmed. Its report counts the stops that had any missing segment, to help separate the two effects.
 
+### 5a result: accepted 2026-11-29
+
+Report: `outputs/chennai/comparison/5a_vs_april.md`. The run used the January 2026 PBF network: 1,168 stops complete and 4 failed, in 85 minutes. The same 4 stops failed in April.
+
+| Measure | All matched stops |
+|---|---|
+| Matched | 1,167 |
+| Median absolute difference | 0.00 points (pass rule: under 2) |
+| Mean absolute difference | 0.14 points |
+| 95th percentile absolute difference | 0.60 points |
+| Within 1 / 2 / 5 points | 1,147 / 1,163 / 1,165 |
+| Largest difference | 8.9 points (the two Ragas stops) |
+
+Not matched: Puzhuthivakkam (new, no April score); BALAJI NAGAR, ADAMBAKKAM and THILAI GANGA NAGAR (excluded by decision).
+
+**Largest differences, checked after the run:** for six of them (one Ragas stop, Birla planetarium / CLRI, Gandhinagar, `bus-n303569588`, `bus-n306551393` and Ration Shop), none of April's street steps that are missing from the new walk network were in the raw January extract, read with pyrosm before the walk filter. So the filter did not remove them. Streets added or redrawn after 1 January are the likely explanation. This does not rule out a pyrosm reading error, or date the edits. At Ration Shop, most of the change comes from streets cut off by the largest-connected-piece rule. Both Wimco Nagar stops gain streets through one junction; the cause could not be checked, because April's city map was not saved.
+
+**The 4 failed stops** are IIT Madras shuttle stops. Streets are 8 to 26 m away, but the largest-connected-piece rule discards them (section 4.3).
+
+### IITM shuttle stops: out of scope (decided 2026-11-29)
+
+All 8 stops that the raw bus file lists under "IITM Transport Cell" (one is spelled "iITM") are campus shuttle stops, not public transit:
+
+`bus-n4384940991`, `bus-n4384940992`, `bus-n4384979890`, `bus-n4384980791`, `bus-n4384985391`, `bus-n4384995091`, `bus-n4384996591`, `bus-n4385029489`
+
+- **When:** from the **5b run onward**, not in 5a or 5a-plus. A run refuses a stop that disappears from its input (section 5.2), so the exclusion starts with a new run.
+- **How (not built yet):** the config can exclude stations only from the shared rail source, by name. Add an exclusion of individual stops by `stop_id`, with a reason, for any mode. The import report lists each excluded stop, and an ID that matches no stop stops the import. Build it, and add the 8 entries to the config, only after 5a-plus has run.
+- **Counts:** 1,172 stops in 5a, 1,187 after 5a-plus, and 1,179 from 5b if all 15 additions are imported.
+
 ### Step 5a-plus: station additions (decided 2026-11-27, not implemented)
 
-Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. **Do not change the config, names or stops before 5a is accepted.**
+Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. 5a is accepted, so this step can start. Show the full station list with coordinates for approval before importing or running anything.
 
 1. **Add 14 metro stations.** Basis: `outputs/chennai/metro_coverage_report.md`.
    - Green Line (4): Shenoy Nagar, Anna Nagar East, Anna Nagar Tower, Thirumangalam.
@@ -588,7 +637,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 2b | **Metro coverage check:** compare metro stops with the official CMRL station list, including any stretches opened in 2026. Save the list under `data/chennai/reference/` with its source URL and retrieval date. Match by name and distance. | A report lists missing stations (such as Shenoy Nagar), extra stops and doubtful matches. **Done:** 15 names missing, none extra; matched by name only. Decisions are in step 5a-plus. |
 | 3 | `pipeline/runlog.py` and its tests (`python -m unittest tests.test_runlog -v`). **Done:** 16 tests OK, none skipped (run on 2026-11-27). | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), `network.py`, `shade.py`, `05_analyze.py` with April's method only (other method settings are refused). Test stops: `cities/chennai.test_stops.csv` (50). A test with `--stops` runs in its own folder, `run/test-{file}/`. **Done (2026-11-27):** the first Overpass download failed, so retries and a PBF source were added. On the January 2026 PBF network, 50 stops completed with 0 failed, and resume worked (10 skipped, 40 processed). `pipeline/06_compare.py` compares a run with April: 49 matched, mean absolute difference 0.09 points, all within 2; Puzhuthivakkam has no April score. Its number is the same as the planned `06_names.py` (step 8). | The 50 stops run and resume correctly |
-| 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April |
+| 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
@@ -600,7 +649,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 
 Stops added after the April run, such as Puzhuthivakkam, have no baseline score. Reports list them separately. Excluded stations are listed as removed.
 
-Keep the live map on the April results until step 9. This avoids publishing a mix of methods.
+Keep the live map on the April results until step 9. This avoids publishing a mix of methods. **Until then, the live map also shows the misleading scores caused by the disconnected-fragment flaw** (section 4.3), such as 100% from 6 segments about 700 m away at two IITM stops.
 
 ---
 
@@ -628,6 +677,10 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 18 | Metro display names (2026-11-27) | Short names in `stop_name`, CMRL long names in `official_name`; CMRL spellings where substantive; keep High Court. | 7, step 5a-plus |
 | 19 | Unnamed bus stops (2026-11-27) | `name:en` first, then reverse geocoding. | 7, step 8 |
 | 20 | Timing of new stations (confirmed 2026-11-27) | Add the 15 stations to the 5a run, with the same settings, after the April comparison is accepted. 5a-plus, 5b and later share the larger stop list. | 7, step 5a-plus |
+| 21 | 5a (2026-11-29) | Accepted. | 7, 5a result |
+| 22 | IITM shuttle stops (2026-11-29) | Exclude all 8 IITM Transport Cell stops (campus shuttle, not public transit), through a new config exclusion for individual stops, from the 5b run onward. | 7, IITM shuttle stops |
+| 23 | Disconnected fragments (2026-11-29) | Fix in step 6: start from the stop's nearest walk node; report the distances to the start node and to the nearest scored street; flag either over 100 m. | 4.3 |
+| 24 | Live map (2026-11-29) | It shows April's results, including the misleading scores from this flaw, until step 9. | 7 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
