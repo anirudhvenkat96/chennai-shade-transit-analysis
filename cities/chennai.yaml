@@ -88,6 +88,30 @@ exclude_stops:
     reason: IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit
   - stop_id: bus-n4385062689
     reason: IIT Madras campus shuttle stop (operator tag missing in OSM; inside the campus boundary), not public transit
+  # Inside the same campus outline (2026-11-29). IIT Gate Bus Stop and IIT/CLRI,
+  # at the public gate on the main road, are kept.
+  - stop_id: bus-n330654132
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n5632367707
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n5628388498
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n330780590
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n4384995092
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n4385019891
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n4385019892
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n5632367706
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n330780591
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n2245351858
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
+  - stop_id: bus-n330780587
+    reason: IIT Madras campus shuttle stop; IIT Madras is a gated campus not served by MTC buses inside it
 
 # Sources shared by more than one mode
 sources:

@@ -732,28 +732,37 @@ The four stops with April's flaw now score streets next to their own start point
 
 #### Campus stops (2026-11-29)
 
-Both "Admin bus stop" stops, `bus-n4385062589` and `bus-n4385062689`, are inside the IIT Madras campus, 344 m and 305 m inside its boundary. **Excluded** as campus shuttle stops whose operator tag is missing in OSM. This makes 10 exclusions: **1,177 stops** expected (1,052 bus), once the import is run again. `stations_input.geojson` still lists 1,179 until then. They remain in the fragment fixtures.
+**Decided: 21 IIT Madras campus shuttle stops are excluded.** Your reason: IIT Madras is a gated campus not served by MTC buses inside it. I have not checked MTC's routes independently.
 
-- **Method:** OSM way `24730814`, "Indian Institute of Technology - Madras" (`amenity=university`), outline of 90 points (2.46 km²), looked up on Nominatim on 2026-11-29. © OpenStreetMap contributors, ODbL. It is today's outline, not the January extract's. All 8 earlier exclusions also fall inside it. No stop of another mode does.
-- **Other bus stops inside, not excluded (13):** for your decision. Distances are metres inside the boundary.
+- **Excluded in three steps:** the 8 stops tagged `IITM Transport Cell` (from 5b); then the two "Admin bus stop" stops, whose operator tag is missing in OSM; then 11 more, including `bus-n330654132` (tagged operator `IIT-M`). In the config, the 11 carry your reason; the earlier 10 keep their original, more specific reasons.
+- **Kept:** IIT Gate Bus Stop (`bus-n5631301422`, 64 m inside) and IIT/CLRI (`bus-n325191941`, 5 m inside), which are at the public gate on the main road. A second IIT/CLRI stop, `bus-n310100943`, is 24 m outside.
+- **Counts expected from the next import:** **1,166 stops** (1,041 bus, 51 metro, 20 MRTS, 54 suburban rail), 21 excluded; 170 unnamed, 24 of them with `name:en`. These were worked out from the current stop list, not from an import. `stations_input.geojson` still lists 1,179 until then.
+- **Comparison with 5b:** step 6 will list 13 stops as removed (the 2 + 11). The 8 earlier ones are in neither run. None of the 21 is among the 50 test stops. The two "Admin bus stop" stops and 6 of the tagged stops stay in the fragment fixtures.
+- **Method:** OSM way `24730814`, "Indian Institute of Technology - Madras" (`amenity=university`), outline of 90 points (2.46 km²), looked up on Nominatim on 2026-11-29. © OpenStreetMap contributors, ODbL. It is today's outline, not the January extract's. All 21 fall inside it, as do the two kept gate stops. No stop of another mode does.
 
-| Stop | OSM name or tags | Inside |
-|---|---|---|
-| `bus-n5632367706` | none | 283 m |
-| `bus-n330780591` | none | 270 m |
-| `bus-n5632367707` | Campus cafe | 270 m |
-| `bus-n330654132` | operator `IIT-M` | 233 m |
-| `bus-n2245351858` | none | 187 m |
-| `bus-n4385019892` | D Type bus stop | 159 m |
-| `bus-n330780587` | none | 149 m |
-| `bus-n5628388498` | Taramani Guest House | 124 m |
-| `bus-n330780590` | Taramani Guest House | 107 m |
-| `bus-n4384995092` | MOH bus stop | 104 m |
-| `bus-n4385019891` | MOH bus stop | 94 m |
-| `bus-n5631301422` | IIT Gate Bus Stop | 64 m |
-| `bus-n325191941` | IIT/CLRI | 5 m |
-
-Being inside does not show that a stop is a shuttle stop. `bus-n330654132` has direct evidence (its operator tag). The last two are by the boundary and, from their names, may be public stops at the gate. `IIT/CLRI` `bus-n310100943` is 24 m outside.
+| # | Stop | OSM name or tag | Inside the boundary | Basis | Excluded from |
+|---|---|---|---|---|---|
+| 1 | `bus-n4384940991` | Vanavani | 173 m | `IITM Transport Cell` operator tag | 5b onward |
+| 2 | `bus-n4384940992` | Vanavani | 174 m | `IITM Transport Cell` operator tag | 5b onward |
+| 3 | `bus-n4384979890` | E1 bus stop | 104 m | `IITM Transport Cell` operator tag | 5b onward |
+| 4 | `bus-n4384980791` | Gajendra Circle | 305 m | `IITM Transport Cell` operator tag | 5b onward |
+| 5 | `bus-n4384985391` | Gajendra Circle | 288 m | `IITM Transport Cell` operator tag | 5b onward |
+| 6 | `bus-n4384995091` | E1 bus stop | 120 m | `IITM Transport Cell` operator tag | 5b onward |
+| 7 | `bus-n4384996591` | Post office bus stop | 160 m | `IITM Transport Cell` operator tag | 5b onward |
+| 8 | `bus-n4385029489` | Post office bus stop | 166 m | `IITM Transport Cell` operator tag | 5b onward |
+| 9 | `bus-n4385062589` | Admin bus stop | 344 m | inside the campus, no operator tag | step 6 |
+| 10 | `bus-n4385062689` | Admin bus stop | 305 m | inside the campus, no operator tag | step 6 |
+| 11 | `bus-n330654132` | operator `IIT-M` | 233 m | campus decision, operator tag | step 6 |
+| 12 | `bus-n5632367707` | Campus cafe | 270 m | campus decision | step 6 |
+| 13 | `bus-n5628388498` | Taramani Guest House | 124 m | campus decision | step 6 |
+| 14 | `bus-n330780590` | Taramani Guest House | 107 m | campus decision | step 6 |
+| 15 | `bus-n4384995092` | MOH bus stop | 104 m | campus decision | step 6 |
+| 16 | `bus-n4385019891` | MOH bus stop | 94 m | campus decision | step 6 |
+| 17 | `bus-n4385019892` | D Type bus stop | 159 m | campus decision | step 6 |
+| 18 | `bus-n5632367706` | none | 283 m | campus decision | step 6 |
+| 19 | `bus-n330780591` | none | 270 m | campus decision | step 6 |
+| 20 | `bus-n2245351858` | none | 187 m | campus decision | step 6 |
+| 21 | `bus-n330780587` | none | 149 m | campus decision | step 6 |
 
 #### Narrower ambiguous-side rule (2026-11-29)
 
@@ -823,8 +832,9 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 29 | Divided roads (2026-11-29) | One start point, plus an ambiguous-side flag. | 4.3 |
 | 30 | Trimming (2026-11-29) | Also keep up to 600 m each way along the start street. | 4.3 |
 | 31 | Bridge rule after map review (2026-11-29) | Keep it as it is, including St Thomas Mount's start point. | 7, step 6 test results |
-| 32 | "Admin bus stop" stops (2026-11-29) | Both are inside the IIT Madras campus; exclude them as campus shuttle stops. Expected total 1,177. | 7, step 6 test results |
+| 32 | "Admin bus stop" stops (2026-11-29) | Both are inside the IIT Madras campus; exclude them as campus shuttle stops. | 7, step 6 test results |
 | 33 | Ambiguous-side flag (2026-11-29) | Narrowed: only for a snap of 5 m or more (asked for a narrower rule, to be built if small). | 7, step 6 test results |
+| 34 | IIT Madras campus stops (2026-11-29) | Exclude 11 more (21 in all): a gated campus not served by MTC buses inside it. Keep IIT Gate Bus Stop and IIT/CLRI at the public gate. Expected total 1,166. | 7, step 6 test results |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

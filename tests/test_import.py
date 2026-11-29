@@ -155,19 +155,30 @@ class ExcludedChennaiStopsTest(unittest.TestCase):
                                   4384985391, 4384995091, 4384996591, 4385029489)}
     # Inside the campus, with no operator tag in OSM ("Admin bus stop").
     UNTAGGED = {"bus-n4385062589", "bus-n4385062689"}
+    # The rest of the stops inside the campus that are not at the public gate.
+    CAMPUS = {f"bus-n{n}" for n in (330654132, 5632367707, 5628388498, 330780590,
+                                    4384995092, 4385019891, 4385019892, 5632367706,
+                                    330780591, 2245351858, 330780587)}
+    GATE = {"bus-n5631301422", "bus-n325191941"}       # on the main road: kept
 
     def test_exactly_the_campus_shuttle_stops_are_excluded(self):
         if not (REPO_ROOT / "data/chennai/raw/chennai_ndvi_2023.tif").is_file():
             self.skipTest("the Chennai NDVI raster is not present, so the config cannot load")
         stops, report = importer.import_stations(load_config("chennai"))
-        excluded = self.IITM | self.UNTAGGED
+        excluded = self.IITM | self.UNTAGGED | self.CAMPUS
         self.assertEqual({s.stop_id for s, _ in report.removed}, excluded)
-        self.assertEqual(len(report.removed), 10)
+        self.assertEqual(len(report.removed), 21)
         self.assertFalse(excluded & {s.stop_id for s in stops})
+        self.assertLessEqual(self.GATE, {s.stop_id for s in stops})
+        self.assertEqual(len(stops), 1166)
+        self.assertEqual(sum(s.mode == "bus" for s in stops), 1041)
         for stop, why in report.removed:
             self.assertEqual(stop.mode, "bus")
             tagged = stop.stop_id in self.IITM
-            self.assertIn("IITM Transport Cell" if tagged else "operator tag missing", why)
+            expected = ("IITM Transport Cell" if tagged else
+                        "operator tag missing" if stop.stop_id in self.UNTAGGED else
+                        "not served by MTC buses")
+            self.assertIn(expected, why)
             self.assertEqual("iitm transport cell" in
                              " ".join(str(v) for v in stop.props.values()).lower(), tagged)
         # No other stop in the final list carries that label.
