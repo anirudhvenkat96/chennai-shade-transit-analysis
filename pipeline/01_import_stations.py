@@ -473,8 +473,10 @@ def import_shared_source(config, source_name, modes, report) -> list[Stop]:
 
 
 def apply_names(config, stops, report) -> None:
-    """Match overrides on mode and source name. An override is final."""
-    overrides = {(o.mode, o.source_name): o.name for o in config.name_overrides}
+    """Match overrides on mode and source name. An override is final. Rows for a
+    single stop_id are left to 07_names.py."""
+    overrides = {(o.mode, o.source_name): o.name
+                 for o in config.name_overrides if o.source_name}
     used = set()
     for stop in stops:
         key = (stop.mode, stop.source_name)

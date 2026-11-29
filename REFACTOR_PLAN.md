@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Step 8 (names) is next: proposal first (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Step 8's names are done and 3 stay flagged; the export is not built (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -846,6 +846,25 @@ Report: `outputs/chennai/comparison/7_vs_6.md`, against accepted step 6 (`run/ar
 - **Interpretation:** length weighting stops short unshaded junction pieces outvoting long shaded streets, so **the score now reflects the share of walking distance in shade.** Here, walking distance means the length of street reachable within 600 m, each street counted once, and shade means NDVI above the threshold beside the street. It is not measured along particular trips. Public wording (step 9) should keep to this.
 - **`mean_ndvi` (decided, was P10):** weight it by reached length too, leaving out streets without NDVI, as the score does. **The export computes it from the network files** (`mean_ndvi` to 4 decimals and `length_reached_m` to 0.01 m on every street), so no rerun is needed. The run log keeps the plain mean over streets.
 
+### Step 8, names: done 2026-11-29
+
+`python pipeline/07_names.py --city chennai` writes `outputs/chennai/stop_names.csv` and `names_report.md`. Rules are in `pipeline/naming.py`, transliteration in `pipeline/translit.py`. (06 is the comparison script, so names are 07 and the export will be 08.)
+
+- **Order:** override (final) → existing name in English letters → English name tag, unless generic → the tag from another stop with the same Tamil name → saved lookup as "Near …" → transliteration (always flagged). A disagreement between a name and its English tag is flagged unless an override settles it.
+- **No repeat numbers** (decision 46). They were dropped **because they implied an order along the road.** Where looked-up road names repeat, the saved locality is added if it tells them apart. Names that still match stay identical; `stop_id` keeps the stops distinct. A locality is the suburb in the saved label or, failing that, the next place in the saved address line. Where it is a Corporation zone, the stop is flagged.
+- **Lookups:** `cities/chennai.geocode_cache.csv` holds April's saved lookups for the 170 unnamed stops. No new request was made. Their accuracy has not been rechecked. `--geocode` is needed for any network use.
+- **Review notes:** `cities/chennai.name_review.csv` holds hand-written readings, extra flags (meaning, spelling) and suggestions. They never rename a stop. An approved suggestion becomes a row in `chennai.names.csv`, which can now name one stop by `stop_id`. Readings, meaning checks and spellings are the assistant's, not checked against an official source.
+- **Config:** `naming` in the city YAML sets the local script, generic names, casing words, files, "Near" wording and lookup patterns. A new script needs a transliterator in `translit.py`.
+- **First run:** 1,165 named: 923 existing names, 149 lookups, 70 English tags, 22 overrides, 1 borrowed. None is empty or in Tamil script. 136 are flagged. 78 looked-up stops share 29 names.
+- **Tests:** all 155 passed when built.
+
+#### Review approved (2026-11-29)
+
+- **Approved:** every suggestion except rows 16 (Arsasi Mandi), 28 (Moolakkothanam) and 29 (Sothupakkam Hd Rd), which are unchanged and stay flagged. Row 12 uses "Tambaram Bus Station". Rows 101–102 use the spelling "Mofussil". This added 31 overrides by `stop_id`.
+- **Title case, not overrides, for capitals** (`naming.title_case`): lowercase words get a capital, except listed connecting words after the first; listed acronyms are written in capitals when they are whole words (so "P.Orr & Sons" keeps "Orr"). It applies to every name except an override. It also gives rows 11, 31 and 55. Besides rows 57–110, it changed only those four stops.
+- **Settled:** the "Keep" rows and row 55 (36 stops) are recorded in `chennai.name_review.csv` as `settled_name` and `settled_reasons`. A stop is flagged again if either changes.
+- **Result:** 1,165 named: 905 existing names, 148 lookups, 58 English tags, 53 overrides, 1 borrowed. None is empty or in Tamil script. **3 remain flagged.** All 158 tests pass.
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -860,7 +879,7 @@ Report: `outputs/chennai/comparison/7_vs_6.md`, against accepted step 6 (`run/ar
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. **Done: accepted 2026-11-29** (1,165 stops; city mean 24.49% with 6 held out) |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6. **Done: accepted 2026-11-29** (city mean 26.12% with 6 held out) |
-| 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 8 | `07_names.py` (**done 2026-11-29**), `08_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
 | 11 | Add a second city using only YAML and data | No code changes needed |
@@ -918,6 +937,11 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 41 | Step 7 (2026-11-29) | Weight the score by reached length; keep the segment-count score as a secondary field; keep the `limited_walk_network` rule; skip the 50-stop test. | 7, step 7 |
 | 42 | Step 7 (2026-11-29) | Accepted: city mean 24.49% → 26.12% with 6 held out; segment-count scores equal step 6 for all 1,165 stops. | 7, step 7 accepted |
 | 43 | `mean_ndvi` (2026-11-29) | Weight it by reached length, as the score is. Apply it in the export from the saved files, without a rerun. | 7, step 7 accepted |
+| 44 | Names (2026-11-29) | An existing name in English letters wins over `name:en`; flag disagreements that no override settles. | 7, step 8 |
+| 45 | Names (2026-11-29) | Prefix looked-up names with "Near". Reuse April's saved lookups through a cache file. | 7, step 8 |
+| 46 | Names (2026-11-29) | **No repeat numbers, because they implied an order along the road.** Add the saved locality where it tells repeats apart; otherwise allow identical names, kept distinct by `stop_id`. Replaces duplicate numbering. | 7, step 8 |
+| 47 | Names (2026-11-29) | Flag English tags that mean something else than the Tamil name. Casing and typo fixes are suggested overrides, applied only after approval. | 7, step 8 |
+| 48 | Names review (2026-11-29) | Approve all suggestions except rows 16, 28 and 29; "Tambaram Bus Station"; "Mofussil". Capitals come from a title-case rule, not overrides. "Keep" rows are settled. | 7, step 8 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 

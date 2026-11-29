@@ -20,9 +20,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from pipeline.translit import SCHEMES
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_VERSION = 1
-NAMES_COLUMNS = ["mode", "source_name", "name", "note"]
+# A row names stops by mode and source name, or one stop by its ID.
+NAMES_COLUMNS = ["mode", "source_name", "stop_id", "name", "note"]
 STATION_INFO_COLUMNS = ["stop_id", "official_name", "lines"]    # lines: "Blue;Green"
 
 _ID = re.compile(r"[a-z][a-z0-9_]*")
@@ -39,9 +42,10 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class NameOverride:
     mode: str
-    source_name: str
+    source_name: str        # empty if the row is for one stop_id
     name: str
     note: str
+    stop_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -456,28 +460,63 @@ def _check_excluded_stops(v, data: dict) -> None:
             seen.add(rule["stop_id"])
 
 
+def _is_code_range(value) -> bool:
+    return (isinstance(value, list) and len(value) == 2 and all(_is_int(x) for x in value)
+            and 0 <= value[0] < value[1] <= 0x10FFFF)
+
+
+def _is_csv_path(value) -> bool:
+    return (_is_text(value) and value.endswith(".csv") and not Path(value).is_absolute()
+            and ".." not in Path(value).parts)
+
+
+def _check_local_script(v, naming: dict) -> None:
+    """null, or the script of names that need an English form."""
+    if naming.get("local_script") is None:
+        return
+    where = "naming.local_script"
+    script = v.section(naming, "local_script", where, required=("id", "unicode_range"))
+    v.field(script, "id", where, lambda x: x in SCHEMES,
+            f"a script with a transliterator ({', '.join(sorted(SCHEMES))})")
+    v.field(script, "unicode_range", where, _is_code_range, "[first, last] code points")
+
+
 def _check_naming(v, naming: dict) -> Path | None:
-    v.field(naming, "local_script", "naming",
-            lambda x: x is None or _one_of("tamil")(x), "'tamil' or null")
-    v.field(naming, "prefer_tags", "naming", _is_text_list, "a list of tag names")
-    v.field(naming, "number_duplicates", "naming",
-            _one_of("geocoded_only", "none"), "'geocoded_only' or 'none'")
+    _check_local_script(v, naming)
+    v.field(naming, "generic_names", "naming", _is_text_list, "a list of text values")
+    title = v.section(naming, "title_case", "naming.title_case",
+                      required=("acronyms", "lowercase_words"))
+    for key in ("acronyms", "lowercase_words"):
+        v.field(title, key, "naming.title_case", _is_text_list, "a list of text values")
+    v.field(naming, "max_name_length", "naming", lambda x: _is_int(x) and x > 0,
+            "a positive whole number")
+    # The review notes and the lookup cache may not exist yet.
+    v.field(naming, "review_notes", "naming", _is_csv_path,
+            "a relative .csv path inside the repository")
     names_path = v.file(naming, "overrides", "naming")
 
     where = "naming.reverse_geocode"
     geocode = v.section(naming, "reverse_geocode", where,
-                        required=("enabled", "zooms", "strip_patterns", "reject_patterns"))
+                        required=("enabled", "zooms", "cache", "name_format",
+                                  "admin_area_patterns", "reject_patterns"))
+    v.field(geocode, "cache", where, _is_csv_path, "a relative .csv path inside the repository")
+    v.field(geocode, "name_format", where,
+            lambda x: _is_text(x) and x.count("{name}") == 1
+            and x.count("{") == 1 and x.count("}") == 1, "text with one {name}")
     v.field(geocode, "enabled", where, _is_bool, "true or false")
     v.field(geocode, "zooms", where,
             lambda x: isinstance(x, list) and len(x) > 0
             and all(_is_int(z) and 0 <= z <= 18 for z in x),
             "a list of zoom levels from 0 to 18")
-    for key in ("strip_patterns", "reject_patterns"):
+    for key, groups in (("admin_area_patterns", 1), ("reject_patterns", 0)):
         for pattern in v.items(geocode, key, where):
             try:
-                re.compile(pattern)
+                compiled = re.compile(pattern)
             except (re.error, TypeError) as exc:
                 v.fail(f"{where}.{key}", f"invalid regular expression {pattern!r}: {exc}")
+                continue
+            if compiled.groups < groups:
+                v.fail(f"{where}.{key}", f"{pattern!r} needs a group around the place name")
     return names_path
 
 
@@ -546,7 +585,8 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
             _check_station_rules(v, name, source, users[name], bbox)
 
     naming = v.section(top, "naming", "naming", required=(
-        "local_script", "prefer_tags", "overrides", "reverse_geocode", "number_duplicates"))
+        "local_script", "generic_names", "title_case", "max_name_length", "overrides",
+        "review_notes", "reverse_geocode"))
     names_path = _check_naming(v, naming)
 
     dedupe = v.section(top, "dedupe", "dedupe", required=("coordinate_precision",))
@@ -646,15 +686,18 @@ def _read_names(v: _Validator, path: Path, mode_ids: set) -> tuple[NameOverride,
             v.fail(where, f"has {len(row)} columns, expected {len(NAMES_COLUMNS)} "
                           "(quote values that contain commas)")
             continue
-        mode, source_name, name, note = (cell.strip() for cell in row)
+        mode, source_name, stop_id, name, note = (cell.strip() for cell in row)
         if mode not in mode_ids:
             v.fail(where, f"unknown mode '{mode}'")
-        if not source_name or not name:
-            v.fail(where, "source_name and name are required")
-        if (mode, source_name) in seen:
-            v.fail(where, f"second entry for {mode} '{source_name}'")
-        seen.add((mode, source_name))
-        overrides.append(NameOverride(mode, source_name, name, note))
+        if bool(source_name) == bool(stop_id) or not name:
+            v.fail(where, "needs a name, and either source_name or stop_id")
+        if stop_id and not _STOP_ID.fullmatch(stop_id):
+            v.fail(where, f"'{stop_id}' is not a stop_id")
+        key = (mode, source_name, stop_id)
+        if key in seen:
+            v.fail(where, f"second entry for {mode} '{source_name or stop_id}'")
+        seen.add(key)
+        overrides.append(NameOverride(mode, source_name, name, note, stop_id))
     return tuple(overrides)
 
 

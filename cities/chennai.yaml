@@ -285,16 +285,26 @@ transit_modes:
           - SOUTHERN RAILWAYS SUBURBAN _TAMBARAM TO CHENGALPET
           - SOUTHERN RAILWAYS SUBURBAN _CHENGALPET TO TIRUMALPUR
 
+# Used by pipeline/07_names.py; the rules are in pipeline/naming.py.
 naming:
-  local_script: tamil
-  prefer_tags: ["name:en", "name"]
+  local_script:                     # null if names are already in Latin letters
+    id: tamil                       # the transliterator, used only as a last resort
+    unicode_range: [0x0B80, 0x0BFF]
+  generic_names: [bus stop, main road]  # an English name tag like these is ignored
+  title_case:                       # applied to every name except an override
+    acronyms: [ITC, TCS, ESI, CLRI, DRJ, CSI, MGR, SRS, HM, TVS, IT, ECR, RK, GST, ORR, MTC, IIT]
+    lowercase_words: [of, and, or, the, e]  # stay lowercase after the first word
+  max_name_length: 40               # a longer English name tag is flagged
   overrides: cities/chennai.names.csv   # applied first; an override is final
+  review_notes: cities/chennai.name_review.csv  # shown for approval, never applied
   reverse_geocode:
     enabled: true
     zooms: [17, 14, 12]
-    strip_patterns: [',\s*Zone\s+\d+\s+\w[\w\s]*$']
-    reject_patterns: ['^CMWSSB Division \d+']
-  number_duplicates: geocoded_only      # never renumber official station names
+    cache: cities/chennai.geocode_cache.csv    # seeded from April 2026's lookups
+    name_format: "Near {name}"
+    # Dropped from names; the captured place is used only to tell repeats apart.
+    admin_area_patterns: ['^Zone\s+\d+\s+(.+)$']
+    reject_patterns: ['^CMWSSB Division \d+', '^Ward \d+']
 
 dedupe:
   coordinate_precision: 6               # across modes; the first mode listed wins

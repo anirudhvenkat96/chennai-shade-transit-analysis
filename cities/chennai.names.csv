@@ -1,23 +1,54 @@
-mode,source_name,name,note
-metro,சைதாப்பேட்டை,Saidapet,from rename_metro.py
-metro,எல் ஐ சி,LIC,corrected (was LIC Colony); matches OSM name:en
-metro,அரசினர் தோட்டம்,Government Estate,from rename_metro.py
-metro,தேனாம்பேட்டை,Teynampet,from rename_metro.py
-metro,நந்தனம்,Nandanam,from rename_metro.py
-metro,சின்னமலை,Little Mount,corrected (was Shenoy Nagar); matches OSM name:en
-metro,கிண்டி,Guindy,from rename_metro.py
-metro,ஏ ஜி டி.எம்.எஸ்,AG-DMS,from rename_metro.py
-metro,ஆயிரம் விளக்கு,Thousand Lights,from rename_metro.py
-metro,தியாகராயா கல்லூரி,Sir Thiyagaraya College,CMRL spelling
-metro,விம்கோ நகர்,Wimco Nagar,from rename_metro.py
-metro,சுங்கச்சாவடி,Tollgate,corrected (was Customs); matches OSM name:en
-metro,புது வண்ணாரப்பேட்டை,New Washermenpet,CMRL spelling
-metro,Central Metro,Chennai Metro Central,from rename_metro.py
-metro,Thiruvottriyur,Thiruvotriyur,CMRL spelling
-metro,Thiruvottiyur Theradi,Thiruvottriyur Theradi,CMRL spelling
-metro,Washermanpet,Washermenpet,CMRL spelling
-mrts,Parktown,Park Town,spelling fix
-mrts,Tiruvelikeni,Thiruvallikeni,spelling fix
-mrts,Mundakanni Amman Koil,Mundakakanni Amman Koil,spelling fix
-mrts,Kasturiba Nagar,Kasturba Nagar,spelling fix
-suburban_rail,Charrjage Works,Carriage Works,spelling fix
+mode,source_name,stop_id,name,note
+metro,சைதாப்பேட்டை,,Saidapet,from rename_metro.py
+metro,எல் ஐ சி,,LIC,corrected (was LIC Colony); matches OSM name:en
+metro,அரசினர் தோட்டம்,,Government Estate,from rename_metro.py
+metro,தேனாம்பேட்டை,,Teynampet,from rename_metro.py
+metro,நந்தனம்,,Nandanam,from rename_metro.py
+metro,சின்னமலை,,Little Mount,corrected (was Shenoy Nagar); matches OSM name:en
+metro,கிண்டி,,Guindy,from rename_metro.py
+metro,ஏ ஜி டி.எம்.எஸ்,,AG-DMS,from rename_metro.py
+metro,ஆயிரம் விளக்கு,,Thousand Lights,from rename_metro.py
+metro,தியாகராயா கல்லூரி,,Sir Thiyagaraya College,CMRL spelling
+metro,விம்கோ நகர்,,Wimco Nagar,from rename_metro.py
+metro,சுங்கச்சாவடி,,Tollgate,corrected (was Customs); matches OSM name:en
+metro,புது வண்ணாரப்பேட்டை,,New Washermenpet,CMRL spelling
+metro,Central Metro,,Chennai Metro Central,from rename_metro.py
+metro,Thiruvottriyur,,Thiruvotriyur,CMRL spelling
+metro,Thiruvottiyur Theradi,,Thiruvottriyur Theradi,CMRL spelling
+metro,Washermanpet,,Washermenpet,CMRL spelling
+mrts,Parktown,,Park Town,spelling fix
+mrts,Tiruvelikeni,,Thiruvallikeni,spelling fix
+mrts,Mundakanni Amman Koil,,Mundakakanni Amman Koil,spelling fix
+mrts,Kasturiba Nagar,,Kasturba Nagar,spelling fix
+suburban_rail,Charrjage Works,,Carriage Works,spelling fix
+bus,,bus-n2495414567,Basin Bridge,"approved 2026-11-29, review row 1"
+bus,,bus-n3264883515,Little Mount Metro,"approved 2026-11-29, review row 2"
+bus,,bus-n4666745989,Cowl Bazaar,"approved 2026-11-29, review row 3"
+bus,,bus-n5259058521,Sadaiyappar Temple,"approved 2026-11-29, review row 4"
+bus,,bus-n3264828694,Ayyappanthangal,"approved 2026-11-29, review row 5"
+bus,,bus-n370969655,Ayyappanthangal,"approved 2026-11-29, review row 5"
+bus,,bus-n370969649,Kattupakkam,"approved 2026-11-29, review row 6"
+bus,,bus-n319473140,Near Pantheon Road,"approved 2026-11-29, review row 8"
+bus,,bus-n4402620433,Sholinganallur,"approved 2026-11-29, review row 10"
+bus,,bus-n6031412486,Tambaram Bus Station,"approved 2026-11-29, review row 12"
+bus,,bus-n3215416374,Adyar Signal,"approved 2026-11-29, review row 13"
+bus,,bus-n5259141322,Ambedkar Nagar,"approved 2026-11-29, review row 14"
+bus,,bus-n9331603402,Anakaputhur Ambedkar Silai,"approved 2026-11-29, review row 15"
+bus,,bus-n8976358611,Britannia Bus Stop,"approved 2026-11-29, review row 17"
+bus,,bus-n3016141194,Christ King Convent,"approved 2026-11-29, review row 18"
+bus,,bus-n4758897023,Gnayuru Outer Ring Road,"approved 2026-11-29, review row 19"
+bus,,bus-n9402032624,Gowrivakkam,"approved 2026-11-29, review row 20"
+bus,,bus-n3216991543,Income Tax Office,"approved 2026-11-29, review row 21"
+bus,,bus-n4411849791,Jayanthi Theatre,"approved 2026-11-29, review row 22"
+bus,,bus-n11953087588,Kathirvedu Bypass,"approved 2026-11-29, review row 23"
+bus,,bus-n2376817233,Kumaran Kundram,"approved 2026-11-29, review row 24"
+bus,,bus-n11953087586,Madhavaram Roundtana,"approved 2026-11-29, review row 25"
+bus,,bus-n11953087587,Madhavaram Roundtana,"approved 2026-11-29, review row 25"
+suburban_rail,,rail-g164189d95e,Minjur,"approved 2026-11-29, review row 26"
+bus,,bus-n9370309976,Mogappair Junction,"approved 2026-11-29, review row 27"
+bus,,bus-n7169419214,St Thomas Hospital,"approved 2026-11-29, review row 30"
+bus,,bus-n10291068729,Thirumangalam,"approved 2026-11-29, review row 32"
+bus,,bus-n318069500,Thiruvanmiyur ECR Mofussil Bus Stop,"approved 2026-11-29, review row 101"
+bus,,bus-n5631301423,Thiruvanmiyur ECR Mofussil Bus Stop,"approved 2026-11-29, review row 101"
+bus,,bus-n246866326,Thiruvanmiyur Mofussil Bus Stop,"approved 2026-11-29, review row 102"
+bus,,bus-n5631301107,Thiruvanmiyur Mofussil Bus Stop,"approved 2026-11-29, review row 102"
