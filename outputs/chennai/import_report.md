@@ -5,10 +5,10 @@
 | Mode | Stops | Renamed | Unnamed |
 | --- | --- | --- | --- |
 | bus | 1062 | 0 | 188 |
-| metro | 36 | 15 | 0 |
+| metro | 51 | 17 | 0 |
 | mrts | 20 | 4 | 0 |
 | suburban_rail | 54 | 1 | 0 |
-| **total** | 1172 | 20 | 188 |
+| **total** | 1187 | 22 | 188 |
 
 ## Warnings
 
@@ -28,8 +28,9 @@ None.
 | --- | --- | --- |
 | raw rows | 0 | 124 |
 | unnamed | 41 | 83 |
-| name filters (entrance, exit, depot, suffix) | 10 | 73 |
-| merge within 100 m | 37 | 36 |
+| name filters (entrance, exit, depot, suffix) | 9 | 74 |
+| merge within 100 m | 37 | 37 |
+| added by config (+14) | 0 | 51 |
 
 ### rail
 
@@ -89,7 +90,6 @@ Unnamed and out-of-bbox rows are counted above but not listed.
 | metro | Thirumangalam Metro Entrance/Exit | node/9360208171 | name contains 'entrance' |
 | metro | Shenoy Nagar Metro Entrance - North East | node/9391348571 | name contains 'entrance' |
 | metro | Shenoy Nagar Metro Entrance - North West | node/9391348572 | name contains 'entrance' |
-| metro | Wimco Nagar Depot | node/9857416360 | name contains 'depot' |
 | metro | High Court A4 | node/9980951873 | name ends with ' a4' |
 | metro | High Court A2 | node/11035843675 | name ends with ' a2' |
 | metro | High Court A1 | node/11037119026 | name ends with ' a1' |
@@ -101,11 +101,35 @@ For `exclude`, the result is the ID the stop would have had.
 
 | Source | Rule | Station | Result | Reason |
 | --- | --- | --- | --- | --- |
+| metro | keep | Wimco Nagar Depot | kept although its name contains 'depot' | Wimco Nagar Depot is a passenger station |
+| metro | add | Shenoy Nagar | metro | Green Line station missing from the source file |
+| metro | add | Anna Nagar East | metro | Green Line station missing from the source file |
+| metro | add | Anna Nagar Tower | metro | Green Line station missing from the source file |
+| metro | add | Thirumangalam | metro | Green Line station missing from the source file |
+| metro | add | Poonamallee Bypass | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Poonamallee Bus Stand | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Poonamallee Government Hospital | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Karayanchavadi | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Kumananchavadi | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Kattupakkam | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Iyappanthangal | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Thelliyaragaram | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Porur Bypass | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
+| metro | add | Porur Junction | metro | Yellow Line, open since 11 October 2026; OSM node added after the January 2026 extract |
 | rail | assign | St Thomas Mount | mrts | MRTS extension to St Thomas Mount open since March 2026 |
 | rail | exclude | BALAJI NAGAR | rail-g1f78d118be | Excluded by decision. 48 m from the OSM Puzhuthivakkam station added below. |
 | rail | exclude | ADAMBAKKAM | rail-g764a0e3dea | Excluded for now: verify whether trains stop here |
 | rail | exclude | THILAI GANGA NAGAR | rail-g2a8b70190e | Excluded by decision |
 | rail | add | Puzhuthivakkam | mrts | MRTS extension open since March 2026 |
+
+## Flagged stations
+
+| ID | Station | OSM object | Lon | Lat | Flag |
+| --- | --- | --- | --- | --- | --- |
+| metro-w393560244 | Shenoy Nagar | way/393560244 | 80.2252010 | 13.0789536 | No station node: coordinates are the centre of the bounding box of station outline way/393560244 |
+| metro-w1314817097 | Anna Nagar East | way/1314817097 | 80.2191116 | 13.0846594 | No station node: coordinates are the centre of the bounding box of station outline way/1314817097 |
+| metro-w1314817095 | Anna Nagar Tower | way/1314817095 | 80.2086000 | 13.0851400 | No station node: coordinates are the centre of the bounding box of station outline way/1314817095 |
+| metro-w1314817096 | Thirumangalam | way/1314817096 | 80.2015200 | 13.0852800 | No station node: coordinates are the centre of the bounding box of station outline way/1314817096 |
 
 ## Duplicate coordinates
 
@@ -120,6 +144,7 @@ For `exclude`, the result is the ID the stop would have had.
 | metro | சைதாப்பேட்டை | Saidapet | metro-n5337407333 |
 | metro | எல் ஐ சி | LIC | metro-n5337407350 |
 | metro | அரசினர் தோட்டம் | Government Estate | metro-n5337407354 |
+| metro | Washermanpet | Washermenpet | metro-n5337658099 |
 | metro | தேனாம்பேட்டை | Teynampet | metro-n6285857242 |
 | metro | நந்தனம் | Nandanam | metro-n6285857243 |
 | metro | சின்னமலை | Little Mount | metro-n6285857246 |
@@ -127,11 +152,12 @@ For `exclude`, the result is the ID the stop would have had.
 | metro | ஏ ஜி டி.எம்.எஸ் | AG-DMS | metro-n6285857249 |
 | metro | Central Metro | Chennai Metro Central | metro-n6285857251 |
 | metro | ஆயிரம் விளக்கு | Thousand Lights | metro-n6397600723 |
-| metro | தியாகராயா கல்லூரி | Thyagaraya College | metro-n8430632406 |
+| metro | தியாகராயா கல்லூரி | Sir Thiyagaraya College | metro-n8430632406 |
 | metro | விம்கோ நகர் | Wimco Nagar | metro-n8430636713 |
-| metro | Thiruvottriyur | Thiruvottiyur | metro-n8430636714 |
+| metro | Thiruvottriyur | Thiruvotriyur | metro-n8430636714 |
 | metro | சுங்கச்சாவடி | Tollgate | metro-n8430636716 |
-| metro | புது வண்ணாரப்பேட்டை | New Washermanpet | metro-n8430636817 |
+| metro | புது வண்ணாரப்பேட்டை | New Washermenpet | metro-n8430636817 |
+| metro | Thiruvottiyur Theradi | Thiruvottriyur Theradi | metro-n9580013601 |
 | mrts | Kasturiba Nagar | Kasturba Nagar | rail-g61643e5381 |
 | mrts | Tiruvelikeni | Thiruvallikeni | rail-gbf230a5b2e |
 | mrts | Mundakanni Amman Koil | Mundakakanni Amman Koil | rail-gc002506b41 |
@@ -140,7 +166,7 @@ For `exclude`, the result is the ID the stop would have had.
 
 ## Unnamed stops
 
-188 stops have no name. 37 of them have a `name:en` tag. The import leaves `name` empty; naming is a later step.
+188 stops have no name. 37 of them have a `name:en` tag. The import leaves `stop_name` empty; naming is a later step.
 
 | Mode | ID | Lon | Lat | name:en |
 | --- | --- | --- | --- | --- |

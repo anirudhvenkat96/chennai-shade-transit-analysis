@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, run 5a accepted, and the 5a-plus import changes made; the 5a-plus import and run are next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, run 5a accepted and 5a-plus complete; 5b is next (section 7).** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -609,7 +609,7 @@ All 8 stops that the raw bus file lists under "IITM Transport Cell" (one is spel
 - **How (not built yet):** the config can exclude stations only from the shared rail source, by name. Add an exclusion of individual stops by `stop_id`, with a reason, for any mode. The import report lists each excluded stop, and an ID that matches no stop stops the import. Build it, and add the 8 entries to the config, only after 5a-plus has run.
 - **Counts:** 1,172 stops in 5a, 1,187 after 5a-plus, and 1,179 from 5b if all 15 additions are imported.
 
-### Step 5a-plus: station additions (decided 2026-11-27; code and config done, not yet imported or run)
+### Step 5a-plus: station additions (decided 2026-11-27; complete 2026-11-29)
 
 Runs **after the 5a comparison**, so 5a stays on April's 36 metro stations. 5a is accepted. The list of 15 stations was approved on 2026-11-29 (see below).
 
@@ -641,6 +641,25 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 - **Checked without writing to the real run:** the new list has 1,187 stops (51 metro). The 1,172 existing stops keep their IDs, coordinates and modes; five metro display names change spelling. A copy of the 5a run log accepted the list and added exactly 15 pending stops.
 - **5a backup:** `outputs/chennai/run/backup/5a-accepted-2026-11-29/` (run folder, stop list, import report and SHA-256 list). It is gitignored and on the same drive.
 
+#### 5a-plus result: complete 2026-11-29
+
+- **Import:** 1,187 stops (1,062 bus, 51 metro, 20 MRTS, 54 suburban rail), 17 merged groups, 1 coordinate duplicate, 22 renamed, 188 unnamed, 4 flagged, 0 warnings.
+- **Analysis:** all 15 new stations scored, with 0 failures. Run totals: **1,183 complete, 4 failed** (the IITM stops). Metro mean: **21.8%** (51 stops).
+- **Checked against the 5a backup:** the 1,168 earlier successful rows and their network files are unchanged, and the run settings are the same.
+- **Missing NDVI:** no segment in the run lacks a value (0 of 780,734).
+
+#### Findings to report (recorded 2026-11-29)
+
+| Group | Stations | Scores |
+|---|---|---|
+| Yellow Line, added in 5a-plus | 10 | 2.7% (Porur Junction) to 16.2% (Poonamallee Bypass) |
+| Green Line, Anna Nagar area, added in 5a-plus (Shenoy Nagar, Anna Nagar East, Anna Nagar Tower, Thirumangalam) | 4 | 40.5% to 66.3% |
+
+- Porur Junction is the lowest of the Yellow Line stations and the **second lowest** of the 51 metro stations. The lowest is Thiruvottriyur Theradi, at 2.0%.
+- Wimco Nagar Depot, the 15th added station, scores 7.7%.
+- **Caveat:** Yellow Line scores use January 2026 streets and 2023 NDVI, both from before these stations opened (11 October 2026). Later changes around them are not reflected.
+- These are 5a-method scores (April's method). Steps 5b, 6 and 7 change the method.
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -651,7 +670,7 @@ With 15 stations added, **metro has 51 stops after 5a-plus** (confirmed) and the
 | 3 | `pipeline/runlog.py` and its tests (`python -m unittest tests.test_runlog -v`). **Done:** 16 tests OK, none skipped (run on 2026-11-27). | The tests in 5.4 pass |
 | 4 | `04_network.py` (single download), `network.py`, `shade.py`, `05_analyze.py` with April's method only (other method settings are refused). Test stops: `cities/chennai.test_stops.csv` (50). A test with `--stops` runs in its own folder, `run/test-{file}/`. **Done (2026-11-27):** the first Overpass download failed, so retries and a PBF source were added. On the January 2026 PBF network, 50 stops completed with 0 failed, and resume worked (10 skipped, 40 processed). `pipeline/06_compare.py` compares a run with April: 49 matched, mean absolute difference 0.09 points, all within 2; Puzhuthivakkam has no April score. Its number is the same as the planned `06_names.py` (step 8). | The 50 stops run and resume correctly |
 | 5a | **Baseline comparison:** all stops, April's exact method (bbox, segment weighting, directed graph, missing = zero); report missing segments per stop. Goal: show that the refactor reproduces April's results. | **Gate:** you accept the report against April. **Done: accepted 2026-11-29** (median 0.00) |
-| 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; import and run still to do |
+| 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; imported and run (1,183 complete, 4 failed, of 1,187) |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6 |
