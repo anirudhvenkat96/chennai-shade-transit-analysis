@@ -402,17 +402,18 @@ The padded bbox is about 57 × 59 km. Download time, memory use and load time ar
 ### 4.3 Extract per stop (no network calls)
 **`method: bbox` (parity, built):** April's `graph_from_point` took a 600 m box, kept the nodes within the box widened by 500 m, took the largest weakly connected component, **simplified that piece**, kept the nodes within the box and took the largest component again. `CityNetwork.local_graph()` repeats these steps with OSMnx's own functions on the unsimplified city graph. Simplifying the whole city first would give different segments at box edges. On the 49 matched test stops, 99.2% of April's segments are identical, with the January 2026 PBF map. Not every remaining difference has been traced to its source. Without `--osm-date`, OSM edits since April also differ.
 
-**`method: network` (decided; applied after the baseline comparison):**
-1. Find the nearest network node to the stop. This is the **stop node**.
-2. Run `nx.single_source_dijkstra_path_length(G, stop_node, cutoff=600, weight="length")`. The 600 m is measured from the stop node, so the snap distance is not subtracted.
-3. **Trim edges at the limit.** For an edge (u, v) of length L, let `a = max(0, 600 − d(u))` and `b = max(0, 600 − d(v))`, using 0 for an unreached end. If `a + b ≥ L`, keep the whole edge. Otherwise keep the first `a` metres from u and the last `b` metres from v. Cut the geometry from the correct end.
-4. A street counts once, even when two reachable pieces remain. Its NDVI comes from the reachable pieces only. During step 6, which still weights by segment, a short trimmed piece counts as much as a long street; step 7 corrects this.
-5. Record the snap distance for each stop, and list stops far from any node for review.
+**`method: network` (decided; approved in detail 2026-11-29):** the full design is in `docs/step6_design.md`.
+1. Cut a window from the saved city graph, large enough for the walk. Simplify it and make it undirected, with no largest-piece step.
+2. **Snap the stop to the nearest point on a street** (not the nearest node). It may not snap to a bridge, a tunnel (except a building passage) or a non-zero layer; these stay walkable. No node is added, so the street is not split.
+3. Walk up to 600 m from that point along the streets. The snap distance is not subtracted.
+4. **Trim at the limit.** For an edge (u, v) of length L, keep the first `a = max(0, 600 − d(u))` metres from u and the last `b = max(0, 600 − d(v))` from v, using 0 for an unreached end. **On the start street, also keep up to 600 m each way from the start point.** Merge pieces that overlap.
+5. A street counts once, even when two or three reachable pieces remain. Its NDVI comes from the reachable pieces only. During step 6, which still weights by segment, a short trimmed piece counts as much as a long street; step 7 corrects this.
+6. Record each stop's snap distance. Flag, without changing the result, a stop whose walk ends early or whose side of the road is ambiguous.
 
 **Disconnected fragments (decided 2026-11-29; step 6 must fix this).** April's method, which `bbox` repeats, keeps only the largest connected piece of streets (before simplifying, and again after cutting to the box), even if the stop is not on it. A stop can then be scored on streets it is not connected to, or fail with no streets at all.
 
-- **Fix:** start from the stop's nearest walk node, and walk from there. Build the local graph from a piece large enough for the walk, and do not replace the start node's streets with a larger piece.
-- **Report for each stop:** the distance to its start node, and the distance to its nearest scored street. **Flag any stop where either is over 100 m.**
+- **Fix:** start from the nearest point on a street, and walk from there. Build the local graph from a piece large enough for the walk, and do not replace the start point's streets with a larger piece. A small isolated piece is flagged for review, with no automatic switch.
+- **Report for each stop:** the distance to its start point, and the distance to its nearest scored street. **Flag any stop where either is over 100 m.**
 - **Test cases:**
 
 | Stop | 5a result | 5a distance to nearest scored street | IITM (excluded from 5b) |
@@ -690,7 +691,7 @@ Report: `outputs/chennai/comparison/5b_vs_5a.md`, comparing the 5b run with 5a (
 - **Comparison:** `06_compare.py --against <run folder>` matches by `stop_id`, lists removed, added and unscored stops separately, and checks whether both runs used the same streets with the same NDVI. It has no pass rule.
 - **The 5a run** (with 5a-plus) moved to `outputs/chennai/run/archive/20261127125525-5c36e31c/` when 5b started with `--new-run`.
 
-**Run folders:** the archive also holds `20261129073450-5ae9e28b`, an earlier complete 5b run (13:04 to 14:12 IST on 2026-11-29). It was archived when a run with the same settings started at 16:18. Its settings, its 1,179 result rows (ignoring `updated_at`) and its 1,179 network files are identical to the current run's.
+**Two independent 5b runs gave identical results.** The archive's `20261129073450-5ae9e28b` is your own earlier 5b run (13:04 to 14:12 IST on 2026-11-29); the current run started at 16:18. Their settings, 1,179 result rows (ignoring `updated_at`) and 1,179 network files are identical. The runs were separate, with the same code, inputs and settings, so this shows the results repeat; it is not a check by a different method. **Keep this folder.**
 
 ### Remaining phases
 
@@ -743,10 +744,14 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 20 | Timing of new stations (confirmed 2026-11-27) | Add the 15 stations to the 5a run, with the same settings, after the April comparison is accepted. 5a-plus, 5b and later share the larger stop list. | 7, step 5a-plus |
 | 21 | 5a (2026-11-29) | Accepted. | 7, 5a result |
 | 22 | IITM shuttle stops (2026-11-29) | Exclude all 8 IITM Transport Cell stops (campus shuttle, not public transit), through a new config exclusion for individual stops, from the 5b run onward. | 7, IITM shuttle stops |
-| 23 | Disconnected fragments (2026-11-29) | Fix in step 6: start from the stop's nearest walk node; report the distances to the start node and to the nearest scored street; flag either over 100 m. | 4.3 |
+| 23 | Disconnected fragments (2026-11-29; start changed the same day) | Fix in step 6: start from the **nearest point on a street** (replaces "nearest walk node"); report the distances to the start point and to the nearest scored street; flag either over 100 m. | 4.3 |
 | 24 | Live map (2026-11-29) | It shows April's results, including the misleading scores from this flaw, until step 9. | 7 |
 | 25 | 5a-plus stations (2026-11-29) | All 15 approved, with outline centres for the four Green Line stations; Vadapalani one stop with lines Green and Yellow; "Bus Stand". The 10 Yellow Line stations are newer in OSM than the January extract, so their scores use January streets and 2023 NDVI. | 7, step 5a-plus |
 | 26 | 5b (2026-11-29) | Accepted. April's percentages were unaffected by the doubled directed segments; its segment counts were doubled. | 7, step 5b |
+| 27 | Level of the start street (2026-11-29) | Read `bridge`, `tunnel` and `layer` with pyrosm into a side file; no snapping to these (building passages excepted), but they stay walkable. | 4.3 |
+| 28 | Small isolated pieces (2026-11-29) | Flag for review; no automatic switch. | 4.3 |
+| 29 | Divided roads (2026-11-29) | One start point, plus an ambiguous-side flag. | 4.3 |
+| 30 | Trimming (2026-11-29) | Also keep up to 600 m each way along the start street. | 4.3 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
