@@ -78,6 +78,9 @@ MATCH_M = 30
 # New mode -> the April transit_type it is matched against.
 APRIL_MODE = {"bus": "bus", "metro": "metro", "mrts": "mrts", "suburban_rail": "mrts"}
 COORD_DECIMALS = 7          # OSM's own precision
+# A network file gives reached lengths to 0.01 m, and a saved score has one decimal.
+LENGTH_ERROR_M = 0.005
+SCORE_ERROR = 0.05
 COVER_M = 2                 # a segment this close to the other run's lines is covered
 COVER_SHARE = 0.95
 NDVI_SAME = 0.0001          # saved NDVI has four decimals
@@ -149,17 +152,44 @@ def read_segments(path: Path) -> list[dict]:
     return segments
 
 
+def length_score_range(scored: list[dict]) -> tuple[float, float]:
+    """The lowest and highest length-weighted score that the exact lengths behind
+    a network file's rounded ones could give."""
+    def total(shaded: bool, shift: float) -> float:
+        return sum(max(s["length"] + shift, 0.0) for s in scored if s["shaded"] == shaded)
+
+    def share(part: float, rest: float) -> float:
+        return 100 * part / (part + rest) if part else 0.0
+
+    # Lowest: shaded streets all shorter and the others all longer. Highest: the reverse.
+    return (share(total(True, -LENGTH_ERROR_M), total(False, LENGTH_ERROR_M)),
+            share(total(True, LENGTH_ERROR_M), total(False, -LENGTH_ERROR_M)))
+
+
 def check_score(stop_id: str, label: str, score: float, saved: list[dict],
                 missing_segment: str, weighting: str = "segment") -> None:
-    """The saved score must be the one its network file gives."""
+    """The saved score must be the one its network file gives.
+
+    A segment count is exact. Lengths are rounded in the file, while the saved
+    score used the exact ones and was then rounded. So a length-weighted score
+    passes only if some exact lengths within the file's rounding give it. Rounding
+    the file's own result first would reject a score that sits near x.x5.
+    """
     scored = [s for s in saved if not (missing_segment == "exclude" and s["missing"])]
     weight = (lambda s: s["length"]) if weighting == "length" else (lambda s: 1)
     total = sum(map(weight, scored))
-    from_file = (round(100 * sum(weight(s) for s in scored if s["shaded"]) / total, 1)
+    from_file = (100 * sum(weight(s) for s in scored if s["shaded"]) / total
                  if total else 0.0)
-    if abs(from_file - score) > 0.051:
+    if weighting == "length" and total:
+        low, high = length_score_range(scored)
+        matches = (low - SCORE_ERROR - 1e-9 <= score <= high + SCORE_ERROR + 1e-9)
+        shown = f"{from_file:.4f}"
+    else:
+        matches = abs(round(from_file, 1) - score) <= 0.051
+        shown = f"{round(from_file, 1)}"
+    if not matches:
         raise CompareError(f"{stop_id}: the {label} network file gives "
-                           f"{from_file}%, but the saved score is {score}%")
+                           f"{shown}%, but the saved score is {score}%")
 
 
 def match_stops(new: list[dict], april: list[dict]) -> tuple[dict, dict]:

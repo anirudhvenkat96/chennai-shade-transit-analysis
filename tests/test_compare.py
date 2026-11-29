@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.runlog import RunLog, StopResult  # noqa: E402
+from pipeline.shade import score_by_length  # noqa: E402
 
 comparison = importlib.import_module("pipeline.06_compare")
 
@@ -169,6 +170,35 @@ class CompareRunsTest(unittest.TestCase):
         for score, weighting in ((50.0, "length"), (25.0, "segment")):
             with self.subTest(weighting=weighting), self.assertRaises(comparison.CompareError):
                 comparison.check_score("bus-a", "new", score, saved, "exclude", weighting)
+
+    def test_length_rounding_near_a_half_does_not_fail_the_check(self):
+        # Exact lengths give just over 14.05, saved as 14.1. Rounded to 0.01 m
+        # they give just under it, which on its own rounds to 14.0.
+        exact = [(True, 14.0504), (False, 40.0051), (False, 45.9451)]
+        score, _ = score_by_length([m for _, m in exact],
+                                   [0.5 if shaded else 0.1 for shaded, _ in exact],
+                                   0.3, "exclude")
+        saved = [{"missing": False, "shaded": shaded, "length": round(m, 2)}
+                 for shaded, m in exact]
+        from_file = 100 * saved[0]["length"] / sum(s["length"] for s in saved)
+        self.assertEqual((score, round(from_file, 1)), (14.1, 14.0))
+        comparison.check_score("bus-a", "new", score, saved, "exclude", "length")
+
+    def test_the_length_tolerance_is_no_wider_than_the_rounding(self):
+        # 1,000 m of street: rounding can move the score by about 0.001 points.
+        def street(shaded, length):
+            return {"missing": False, "shaded": shaded, "length": length}
+
+        for shaded_m, accepted in ((140.50, True), (140.49, False), (141.50, True),
+                                   (141.51, False)):
+            saved = [street(True, shaded_m), street(False, round(1000 - shaded_m, 2))]
+            with self.subTest(shaded_m=shaded_m):
+                if accepted:
+                    comparison.check_score("bus-a", "new", 14.1, saved, "exclude", "length")
+                else:
+                    with self.assertRaises(comparison.CompareError):
+                        comparison.check_score("bus-a", "new", 14.1, saved, "exclude",
+                                               "length")
 
     def test_a_trimmed_street_is_checked_only_when_the_same_part_was_reached(self):
         def street(ndvi, intervals):

@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is built and tested, and not yet run (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 has been run, and its comparison and your decision are next (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -823,7 +823,7 @@ Your rerun, with the changes above: **1,165 complete; `netcheck` 1,165 passed.**
 - **City mean: 24.49%** over the 1,159 counted stops (24.41% for the same stops in the first run).
 - **Removed:** Bus stop 2.
 
-### Step 7: built 2026-11-29, not yet run
+### Step 7: run 2026-11-29, awaiting the comparison and your decision
 
 - **Score:** `100 × shaded reached length ÷ scored reached length` (`walk.score_weighting: length`). A trimmed street weighs only its reached length. A street without NDVI is left out with its length. With nothing to score, the score is empty.
 - **Secondary field:** `segment_score`, the share of streets (step 6's score), is kept in each stop's diagnostics and in `analysis_log.csv`. `length_scored_m` and `length_shaded_m` record the two lengths. **The export (step 8) should carry `segment_score`.**
@@ -831,7 +831,10 @@ Your rerun, with the changes above: **1,165 complete; `netcheck` 1,165 passed.**
 - **Needs the network method:** `length` with `bbox` is refused.
 - **Comparison:** `06_compare.py` checks each saved score by its run's own weighting. Against a segment-weighted run it reports how many stops have a `segment_score` equal to the earlier score, which should be all of them. A trimmed street is now included in the NDVI check when both runs reached the same part.
 - **No 50-stop test** (your decision): step 7 changes only the scoring, and the comparison above checks that on every stop.
-- **Tests:** all 131 pass (2026-11-29). Weighting every street equally makes the length-weighting tests fail. Not run on real data.
+- **Tests:** all 131 passed when built. Weighting every street equally makes the length-weighting tests fail.
+- **Full run:** 1,165 stops, 18 minutes (your run).
+- **Comparison check fixed:** the first comparison stopped on `bus-n5259141322` (file 14.0%, saved 14.1%). The file gives lengths to 0.01 m, and the check rounded its own result before comparing. A length-weighted score must now be one that lengths within 0.005 m of the file's can round to. The segment-count check is unchanged.
+- **Read-only check of all 1,165 saved scores:** the old check rejects 3 (`bus-n5259141322`, `bus-n9554098006`, `bus-n9859554219`), all within 0.00006 points of an x.x5 boundary. Rounded lengths can move a score by at most 0.0060 points. No saved score is unexplained, so no rerun is needed. Every stop's saved streets, and its `segment_score`, equal accepted step 6.
 
 ### Remaining phases
 
@@ -846,7 +849,7 @@ Your rerun, with the changes above: **1,165 complete; `netcheck` 1,165 passed.**
 | 5a-plus | **Station additions:** 14 new metro stations and Wimco Nagar Depot; metro names (see above) | **Gate:** you accept the list of added stations, node IDs and flags. **Done:** accepted 2026-11-29; imported and run (1,183 complete, 4 failed, of 1,187) |
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. **Done: accepted 2026-11-29** (1,165 stops; city mean 24.49% with 6 held out) |
-| 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6. Built and tested; not yet run |
+| 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6. Run 2026-11-29; awaiting the comparison and your decision |
 | 8 | `06_names.py`, `07_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
 | 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
@@ -994,3 +997,4 @@ Non-blocking issues are noted here from 2026-11-29 on, and not fixed straight aw
 | P8 | 2026-11-29 | Possible OSM gaps next to the isolated pieces (4.7 to 52 m) could be checked and fixed in OSM. Not verified on the ground. |
 | P9 | 2026-11-29 | The spot-check map panel labels the two runs "Step 6" and "5b" whatever they are, so it would mislabel a step 7 comparison. |
 | P10 | 2026-11-29 | `mean_ndvi` is still the plain mean over streets, not weighted by length. Decide before the export publishes it beside a length-weighted score. |
+| P11 | 2026-11-29 | Network files give reached lengths to 0.01 m, so the comparison needs a rounding tolerance for length-weighted scores. Saving exact lengths would need a new run; consider it with the next change that needs one. |
