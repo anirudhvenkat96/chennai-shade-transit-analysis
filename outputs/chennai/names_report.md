@@ -6,10 +6,10 @@
 
 | Source | Stops |
 | --- | --- |
-| name | 905 |
+| name | 904 |
 | lookup | 148 |
 | name:en | 58 |
-| override | 53 |
+| override | 54 |
 | borrowed name:en | 1 |
 
 ## Looked-up names shared by several stops

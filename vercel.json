@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node build.js",
-  "outputDirectory": ".",
+  "buildCommand": "node web/build.js",
+  "outputDirectory": "web/dist",
   "installCommand": ""
 }

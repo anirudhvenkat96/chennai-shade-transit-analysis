@@ -522,6 +522,11 @@ def _check_naming(v, naming: dict) -> Path | None:
 
 def _check_map(v, view: dict, bbox: list | None):
     v.field(view, "title", "map", _is_text, "text")
+    v.field(view, "imagery_name", "map", _is_text, "text")
+    v.field(view, "ranked_stops", "map", lambda x: _is_int(x) and x > 0,
+            "a positive whole number")
+    v.field(view, "coordinate_decimals", "map", lambda x: _is_int(x) and 4 <= x <= 7,
+            "a whole number from 4 to 7")
     v.field(view, "subtitle", "map", _is_text, "text")
     v.field(view, "zoom", "map", _between(0, 22), "a number from 0 to 22")
     v.field(view, "network_min_zoom", "map", _between(0, 22), "a number from 0 to 22")
@@ -594,7 +599,8 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
             lambda x: _is_int(x) and 0 <= x <= 10, "an integer from 0 to 10")
 
     view = v.section(top, "map", "map",
-                     required=("title", "subtitle", "center", "zoom", "network_min_zoom"))
+                     required=("title", "subtitle", "center", "zoom", "network_min_zoom",
+                               "imagery_name", "ranked_stops", "coordinate_decimals"))
     _check_map(v, view, bbox)
     return names_path, mode_ids
 

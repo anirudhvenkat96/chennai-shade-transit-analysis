@@ -1,6 +1,6 @@
 # Refactoring Plan: City-Agnostic Transit Shade Pipeline
 
-Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Step 8's names are done and 3 stay flagged; the export is not built (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
+Status: **steps 1 to 4 done, runs 5a and 5b accepted, and 5a-plus complete. Step 6 is accepted. Step 7 is accepted. Step 8 is accepted. Step 9 (export and web map) is built; its preview awaits your approval (section 7). Non-blocking issues are in section 10.** Decisions are in section 8. Sections 1 and 0.3 describe the code and data as they were before the refactor.
 
 ## 0. Read this first
 
@@ -865,6 +865,17 @@ Report: `outputs/chennai/comparison/7_vs_6.md`, against accepted step 6 (`run/ar
 - **Settled:** the "Keep" rows and row 55 (36 stops) are recorded in `chennai.name_review.csv` as `settled_name` and `settled_reasons`. A stop is flagged again if either changes.
 - **Result:** 1,165 named: 905 existing names, 148 lookups, 58 English tags, 53 overrides, 1 borrowed. None is empty or in Tamil script. **3 remain flagged.** All 158 tests pass.
 
+### Step 8: accepted 2026-11-29
+
+With one more correction: "Ashoknagar Moffussil" → "Ashok Nagar Mofussil" (override).
+
+### Step 9, export and web map: built 2026-11-29; preview awaiting approval
+
+- **Export:** `python pipeline/08_export.py --city chennai` writes `web/dist/data/chennai/`: `stations.geojson`, one `networks/{stop_id}.geojson` per stop (`s`: 1 shaded, 0 not, null no NDVI; `m`: reached metres) and `summary.json`. It refuses an unfinished run, other settings or inputs, or stops that differ from the stop list or names. The folder is **tracked**, because Vercel cannot run the pipeline. This replaces `outputs/{city}/web/` in section 3.
+- **Figures:** `mean_ndvi` is weighted by reached length (decision 43); NDVI to 3 decimals, street lines to 5. Held-out stops are in no mean, ranking or cluster colour. City mean 26.12% over 1,159 stops, as accepted at step 7. About 30 MB of network files.
+- **Web:** the template and `build.js` are in `web/`; `vercel.json` publishes only `web/dist`. `web/dist/index.html` is built with the token and is not tracked. The build refuses a token that does not start with `pk.`. Names are escaped and the stray fence is gone (section 0.2, items 7–9). The shade colours are defined once; the legend keeps its gradient. There was no stats panel before, so "City summary" is new, in the title panel with "Method".
+- **Checked:** all 176 tests pass. The page was run in headless Edge with a stand-in for Mapbox GL JS on the real data: panels, popups, network loading and escaping. **The basemap, map styling and cluster behaviour need the real preview.**
+
 ### Remaining phases
 
 | Step | Work | Done when |
@@ -879,8 +890,8 @@ Report: `outputs/chennai/comparison/7_vs_6.md`, against accepted step 6 (`run/ar
 | 5b | **Data handling:** undirected graph, exclude missing NDVI; new run | **Gate:** you accept the report against 5a. **Done: accepted 2026-11-29** (all 1,179 scores identical) |
 | 6 | **Walk distance:** `method: network`, 600 m, trimmed; new run | **Gate:** you accept the report against 5b. **Done: accepted 2026-11-29** (1,165 stops; city mean 24.49% with 6 held out) |
 | 7 | **Scoring:** `score_weighting: length`; new run | **Gate:** you accept the report against step 6. **Done: accepted 2026-11-29** (city mean 26.12% with 6 held out) |
-| 8 | `07_names.py` (**done 2026-11-29**), `08_export.py`. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
-| 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment |
+| 8 | `07_names.py` (**accepted 2026-11-29**); `08_export.py` is built with step 9. Unnamed bus stops: use `name:en` first (37 stops up to 5a-plus; 29 from 5b, as all 8 IITM stops have one), then reverse geocoding for the rest. | No coordinate or Tamil-script names remain, or each is listed for review; the corrections and spelling fixes appear |
+| 9 | `web/` and Vercel: four modes, new wording and score explanation | You approve a preview deployment. Built; awaiting approval |
 | 10 | Remove obsolete files, with your confirmation; settle the open items | Only the new pipeline remains |
 | 11 | Add a second city using only YAML and data | No code changes needed |
 
@@ -942,6 +953,8 @@ Keep the live map on the April results until step 9. This avoids publishing a mi
 | 46 | Names (2026-11-29) | **No repeat numbers, because they implied an order along the road.** Add the saved locality where it tells repeats apart; otherwise allow identical names, kept distinct by `stop_id`. Replaces duplicate numbering. | 7, step 8 |
 | 47 | Names (2026-11-29) | Flag English tags that mean something else than the Tamil name. Casing and typo fixes are suggested overrides, applied only after approval. | 7, step 8 |
 | 48 | Names review (2026-11-29) | Approve all suggestions except rows 16, 28 and 29; "Tambaram Bus Station"; "Mofussil". Capitals come from a title-case rule, not overrides. "Keep" rows are settled. | 7, step 8 |
+| 49 | Step 8 (2026-11-29) | Accepted, with "Ashok Nagar Mofussil". | 7, step 8 accepted |
+| 50 | Step 9 (2026-11-29) | Export to `web/dist/data/{city}/` and publish only `web/dist`. Show held-out stops with a caveat. | 7, step 9 |
 
 Rows 8–14 were confirmed after rows 1–7, also on 2026-11-26. Row 8 records your statement about the opening; I did not confirm it independently.
 
@@ -1034,3 +1047,6 @@ Non-blocking issues are noted here from 2026-11-29 on, and not fixed straight aw
 | P9 | 2026-11-29 | The spot-check map panel labels the two runs "Step 6" and "5b" whatever they are, so it would mislabel a step 7 comparison. |
 | P10 | 2026-11-29 | **Decided 2026-11-29 (decision 43):** weight it by reached length in the export. The run log's value stays the plain mean over streets. |
 | P11 | 2026-11-29 | Network files give reached lengths to 0.01 m, so the comparison needs a rounding tolerance for length-weighted scores. Saving exact lengths would need a new run; consider it with the next change that needs one. |
+| P12 | 2026-11-29 | Clicking a cluster may not zoom: the page awaits `getClusterExpansionZoom`, which I believe takes a callback in Mapbox GL JS 3. Unchanged from the old page and not verified; try it on the preview. |
+| P13 | 2026-11-29 | On a narrow phone screen the info panel covers the title panel, as before. |
+| P14 | 2026-11-29 | The old April web data (`outputs/networks/`, about 164 MB) and old scripts are still tracked. They are no longer published. |

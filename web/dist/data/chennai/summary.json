@@ -1,0 +1,141 @@
+{
+ "city": {
+  "id": "chennai",
+  "name": "Chennai"
+ },
+ "map": {
+  "title": "Chennai Transit Shade Analysis",
+  "subtitle": "Street-level vegetation near transit stops",
+  "center": [
+   80.2707,
+   13.0827
+  ],
+  "zoom": 11,
+  "network_min_zoom": 12
+ },
+ "walk_distance_m": 600,
+ "stops": 1165,
+ "held_out": 6,
+ "without_score": 0,
+ "counted": 1159,
+ "mean_score": 26.12,
+ "modes": [
+  {
+   "id": "bus",
+   "label": "Bus",
+   "color": "#e8720c",
+   "stops": 1040,
+   "held_out": 4,
+   "counted": 1036,
+   "mean_score": 26.41
+  },
+  {
+   "id": "metro",
+   "label": "Metro",
+   "color": "#1a6fd4",
+   "stops": 51,
+   "held_out": 0,
+   "counted": 51,
+   "mean_score": 18.29
+  },
+  {
+   "id": "mrts",
+   "label": "MRTS",
+   "color": "#7b2d8b",
+   "stops": 20,
+   "held_out": 0,
+   "counted": 20,
+   "mean_score": 31.64
+  },
+  {
+   "id": "suburban_rail",
+   "label": "Suburban Rail",
+   "color": "#0f8b8d",
+   "stops": 54,
+   "held_out": 2,
+   "counted": 52,
+   "mean_score": 25.93
+  }
+ ],
+ "shadiest": {
+  "stops": [
+   {
+    "stop_id": "bus-n4421925892",
+    "stop_name": "College Road",
+    "transit_type": "bus",
+    "shade_score": 95.7
+   },
+   {
+    "stop_id": "bus-n3263017226",
+    "stop_name": "Anna University",
+    "transit_type": "bus",
+    "shade_score": 95.0
+   },
+   {
+    "stop_id": "bus-n303536869",
+    "stop_name": "Near St. Mary's Road",
+    "transit_type": "bus",
+    "shade_score": 94.4
+   },
+   {
+    "stop_id": "bus-n3216991399",
+    "stop_name": "Haddows Road",
+    "transit_type": "bus",
+    "shade_score": 94.3
+   },
+   {
+    "stop_id": "bus-n6057945756",
+    "stop_name": "Bus Stop",
+    "transit_type": "bus",
+    "shade_score": 94.1
+   }
+  ],
+  "stops_at_last_score": 1
+ },
+ "least_shaded": {
+  "stops": [
+   {
+    "stop_id": "bus-n3264840298",
+    "stop_name": "Ambedkar Nagar",
+    "transit_type": "bus",
+    "shade_score": 0.0
+   },
+   {
+    "stop_id": "bus-n12147208813",
+    "stop_name": "Ayurveda Ashramam",
+    "transit_type": "bus",
+    "shade_score": 0.0
+   },
+   {
+    "stop_id": "metro-n5321248890",
+    "stop_name": "CMBT",
+    "transit_type": "metro",
+    "shade_score": 0.0
+   },
+   {
+    "stop_id": "bus-n9859637814",
+    "stop_name": "Chikkarayapuram",
+    "transit_type": "bus",
+    "shade_score": 0.0
+   },
+   {
+    "stop_id": "bus-n3264712469",
+    "stop_name": "Guindy",
+    "transit_type": "bus",
+    "shade_score": 0.0
+   }
+  ],
+  "stops_at_last_score": 13
+ },
+ "method": {
+  "summary": "600 m network walk, length-weighted, NDVI threshold 0.3, Sentinel-2 dry season 2023, OpenStreetMap January 2026",
+  "points": [
+   "We follow the walkable streets from each stop for up to 600 m, cutting streets where the limit is reached. Each street counts once.",
+   "A street is counted as shaded if the average NDVI within 8 m of it is above 0.3. The score is the shaded share of that street length.",
+   "NDVI is a satellite measure of vegetation (Sentinel-2, median of January to April 2023). It does not measure shadows, or shade from buildings and shelters.",
+   "The score describes the streets within reach, not particular journeys.",
+   "Stops with very little walkable network nearby are shown, and are left out of averages and rankings."
+  ],
+  "credits": "Walk network: © OpenStreetMap contributors, January 2026. Contains modified Copernicus Sentinel data 2023."
+ }
+}

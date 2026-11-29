@@ -315,3 +315,6 @@ map:
   center: [80.2707, 13.0827]            # [lon, lat]
   zoom: 11
   network_min_zoom: 12
+  imagery_name: Sentinel-2          # names the NDVI source in the method note
+  ranked_stops: 5                   # shadiest and least shaded stops in the summary
+  coordinate_decimals: 5            # street lines, about 1 m; stop points get one more
