@@ -1,0 +1,51 @@
+stop_id,mode,name,why
+metro-n10076859848,metro,Paldi,Metro station on the Paldi side; compare Paldi AMTS stops
+metro-n5622701075,metro,Commerce Six Roads,"Navrangpura, dense urban core"
+metro-n5622701067,metro,Old High Court,Near the Sabarmati riverfront
+metro-n10076616710,metro,Gandhigram,"Central west bank, near Law Garden/Ellisbridge"
+metro-n5622701055,metro,Gheekanta,"Old city, near Lal Darwaja; narrow streets"
+metro-n5622701044,metro,Kalupur Railway Station,"Old city, Kalupur; very dense and low green"
+metro-n13457569566,metro,Akshardham,"Gandhinagar metro station (planned, green city)"
+metro-n11115121956,metro,Infocity,"Gandhinagar metro station, new campus area"
+metro-n7944287422,metro,Sabarmati Railway Station,Flagged station added from config; north edge
+metro-n5622776445,metro,Motera Stadium,"Northern edge, large open sites"
+metro-n11115111903,metro,Thaltej Gam,"Western edge, new development"
+metro-n6432742909,metro,Vastral Gam,"Eastern edge, industrial and residential"
+brts-gcb38905ba0,brts,Law Garden,Law Garden: known green space at a station
+brts-g7812e102cb,brts,Himmatlal Park,Closest BRTS station to IIM Ahmedabad (campus trees)
+brts-g93b8061622,brts,Kalupur,Standalone cabin at Kalupur; old city
+brts-g4956143b83,brts,Haridarshan Char Rasta,Standalone cabin in Naroda; outer industrial/residential
+brts-g1aefa4190c,brts,Swaminarayan Park,"Standalone cabin, Naroda area"
+brts-g00ec2c7d38,brts,Khurshid Park,"Standalone cabin, west side"
+brts-g9717a6328d,brts,Lokamanya Tilak Bag,Near Lal Darwaja; park and old city edge
+brts-g775f07684c,brts,Jawahar Chowk,"Maninagar, dense eastern core"
+brts-g6450fbea2f,brts,Rambaug,"Maninagar, near Rambaug"
+brts-g0e1238ad2b,brts,Chandola Lake,"Southeast, near the lake"
+brts-ge3f55da568,brts,M J Library,"Near the Sabarmati riverfront, Ellisbridge"
+brts-g06416ccd28,brts,Andhjan Mandal,"Vastrapur side, near the lake"
+brts-g7867d7000d,brts,Amba Township,"Standalone cabin, far northwest (Gandhinagar side)"
+brts-g4e4ceba6af,brts,Muktidham Naroda,"Standalone cabin, Naroda industrial belt"
+amts-3709,amts,Patel Society,"Law Garden, 77 m"
+amts-6244,amts,New Garden Flat(Mayor Bunglows),CG Road
+amts-3707,amts,Telephone Exchange (Cg Road),CG Road
+amts-1107,amts,Commerce College,Navrangpura
+amts-4696,amts,Ishwar Bhuvan,"Navrangpura, residential side"
+amts-4598,amts,Mahalakshmi Char Rasta,Paldi
+amts-2059,amts,Tripura Society,"Paldi, residential street"
+amts-2130,amts,Nehru Park (Vastrapur Talav),Vastrapur Lake
+amts-1983,amts,Himanshu Vidyalay,"Vastrapur, near the lake"
+amts-1409,amts,Himmatlal Park,IIM Ahmedabad area
+amts-2162,amts,Mill Owners Association,"Sabarmati Riverfront, Ashram Road"
+amts-1076,amts,Apna Bazar,Lal Darwaja
+amts-3733,amts,Kalupur Terminus,Kalupur
+amts-2871,amts,Vallabhwadi,Maninagar
+amts-2145,amts,Krushna bag,"Maninagar, residential"
+amts-1442,amts,St. Xaviers English School,Naroda
+amts-8374,amts,Puskar Industries,Vatva industrial area
+amts-8376,amts,Machhunagar,Vatva industrial area
+amts-3146,amts,Klockner - Windsor,Vatva industrial area
+amts-7224,amts,Dabhoda Highway Cross,"Gandhinagar district edge, highway"
+amts-6307,amts,Shrinath Residency,Spread filler: far from the other test stops (merged platforms)
+amts-2727,amts,Airforce Gate,Spread filler: far from the other test stops (merged platforms)
+amts-4558,amts,Gopinath Mahadevnagar,Spread filler: far from the other test stops (merged platforms)
+amts-3282,amts,Asian Paints,Spread filler: far from the other test stops (merged platforms)

@@ -119,7 +119,8 @@ def main(argv=None) -> int:
 
     started = time.monotonic()
     try:
-        config = load_config(args.city, args.root)
+        # The network never reads the NDVI raster, so it can be built before the export.
+        config = load_config(args.city, args.root, require_raster=False)
         path = graph_path(config)
         if args.way_tags:
             return save_way_tags(config, CityNetwork.load(path), started)
