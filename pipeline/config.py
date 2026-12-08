@@ -303,11 +303,36 @@ def _check_walk_and_network(v, walk, network):
             v.fail("network.download_pad_m", f"must be at least walk.distance_m ({distance})")
 
 
+def _check_merges(v, clean: dict, where: str) -> None:
+    """merge_platforms and merge_satellites (pipeline/stopmerge.py)."""
+    if "merge_platforms" in clean:
+        at = f"{where}.merge_platforms"
+        rule = v.section(clean, "merge_platforms", at, required=("max_distance_m",),
+                         optional=("identity_fields", "direction_field", "barrier_roads"))
+        v.field(rule, "max_distance_m", at, _is_positive, "a positive number")
+        v.field(rule, "identity_fields", at, _is_text_list, "a list of field names")
+        v.field(rule, "direction_field", at, lambda x: x is None or _is_text(x), "a field name or null")
+        roads = v.section(rule, "barrier_roads", f"{at}.barrier_roads", required=("path",))
+        if roads:
+            v.file(roads, "path", f"{at}.barrier_roads")
+        if not rule.get("direction_field") and not roads and rule:
+            v.fail(at, "needs a direction_field or barrier_roads to tell the sides of a road apart")
+    if "merge_satellites" in clean:
+        at = f"{where}.merge_satellites"
+        rule = v.section(clean, "merge_satellites", at,
+                         required=("field", "satellite", "anchor", "within_m", "flag"))
+        for key in ("field", "satellite", "anchor", "flag"):
+            v.field(rule, key, at, _is_text, "text")
+        v.field(rule, "within_m", at, _is_positive, "a positive number")
+
+
 def _check_clean(v, owner: dict, where: str):
     where = f"{where}.clean"
     clean = v.section(owner, "clean", where, optional=(
         "clip_to_bbox", "drop_unnamed", "dedupe_by", "exclude_contains", "exclude_suffixes",
-        "merge_within_m", "prefer_latin_name", "expected_count", "keep"))
+        "merge_within_m", "prefer_latin_name", "expected_count", "keep",
+        "merge_platforms", "merge_satellites"))
+    _check_merges(v, clean, where)
     kept: set = set()
     for index, raw in enumerate(v.items(clean, "keep", where)):
         rule_where = f"{where}.keep[{index}]"

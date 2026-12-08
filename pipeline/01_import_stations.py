@@ -11,7 +11,8 @@ Writes, under outputs/{city}/:
 
 Every cleaning rule comes from cities/{city}.yaml. For each source, in order:
 bounding-box clip, unnamed stops, name filters (entrances, exits, depots),
-nearby-stop merge, de-duplication by name. `clean.keep` exempts listed source
+satellite merge (cabins into stations), platform merge (several platforms of
+one stop; pipeline/stopmerge.py), nearby-stop merge, de-duplication by name. `clean.keep` exempts listed source
 IDs from the name filters. Shared sources (rail) then apply exclude, assign and
 each mode's `where` rule. Both kinds of source then apply `add`. Name overrides
 come next. Next, stops at the same coordinates are de-duplicated across modes.
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import os
 import re
@@ -47,6 +49,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.config import (REPO_ROOT, STATION_INFO_COLUMNS, CityConfig,  # noqa: E402
                              ConfigError, load_config)
+from pipeline.stopmerge import (MergeError, load_roads, merge_platforms,  # noqa: E402
+                                merge_satellites)
 
 KML_NS = "{http://www.opengis.net/kml/2.2}"
 
@@ -79,6 +83,7 @@ class Stop:
     merged_ids: list = field(default_factory=list)
     official_name: str | None = None
     lines: list | None = None
+    flags: list = field(default_factory=list)   # for example ["cabin"]
 
 
 @dataclass
@@ -92,6 +97,10 @@ class Report:
     flags: list = field(default_factory=list)         # (Stop, OSM object, flag)
     removed: list = field(default_factory=list)       # (Stop, reason), from exclude_stops
     warnings: list = field(default_factory=list)
+    satellites: list = field(default_factory=list)    # (source, anchor Stop, satellite Stop, distance_m)
+    standalone: list = field(default_factory=list)    # (source, satellite Stop)
+    platforms: list = field(default_factory=list)     # (source, group dict), see stopmerge
+    platform_stats: dict = field(default_factory=dict)  # source -> {platforms, separated_by_road}
 
 
 # ── Reading ─────────────────────────────────────────────────────────────────
@@ -386,6 +395,37 @@ def import_own_source(config, mode, report) -> list[Stop]:
     records = read_source(config, source, label)
     records = filter_records(records, source, clean, geo["bbox"], label, report)
     stops = [to_stop(r, source, label) for r in records]
+    if "merge_satellites" in clean:
+        before = len(stops)
+        stops, merged, standalone = merge_satellites(stops, clean["merge_satellites"],
+                                                     geo["utm_epsg"], id_order)
+        report.satellites += [(label, a, s, d) for a, s, d in merged]
+        report.standalone += [(label, s) for s in standalone]
+        report.funnels[label].append(
+            (f"{clean['merge_satellites']['satellite']} merged into a {clean['merge_satellites']['anchor']}"
+             f" within {clean['merge_satellites']['within_m']} m", before - len(stops), len(stops)))
+    if "merge_platforms" in clean:
+        settings = clean["merge_platforms"]
+        roads = None
+        if settings.get("barrier_roads"):
+            try:
+                roads = load_roads(config.path(settings["barrier_roads"]["path"]), geo["utm_epsg"])
+            except MergeError as exc:
+                raise ImportFailure(f"{label}: {exc}") from exc
+        before = len(stops)
+        try:
+            stops, groups, separated = merge_platforms(stops, settings, geo["utm_epsg"], roads, id_order)
+        except MergeError as exc:
+            raise ImportFailure(f"{label}: {exc}") from exc
+        report.platforms += [(label, g) for g in groups]
+        report.platform_stats[label] = {"platforms": before, "separated_by_road": separated}
+        report.funnels[label].append(
+            (f"platforms merged (<= {settings['max_distance_m']} m)", before - len(stops), len(stops)))
+        for g in groups:
+            if g["span_m"] > 2 * settings["max_distance_m"]:
+                report.warnings.append(
+                    f"{label}: merged group at {g['kept'].source_name!r} ({g['kept'].stop_id}) "
+                    f"spans {g['span_m']:.0f} m")
     if "merge_within_m" in clean:
         stops = merge_nearby(stops, clean["merge_within_m"], clean.get("prefer_latin_name", False),
                              geo["utm_epsg"], label, report)
@@ -600,6 +640,7 @@ def to_geojson(stops) -> str:
                 "osm_id": s.osm_id,
                 "source": s.source,
                 "merged_ids": s.merged_ids,
+                "flags": s.flags,
             },
             "geometry": {"type": "Point", "coordinates": [s.lon, s.lat]},
         }
@@ -647,6 +688,34 @@ def build_report(config, stops, report) -> str:
           f"{span:.0f}"]
          for label, kept, others, span in report.merges])
 
+    out += ["## Satellites merged into stations", "",
+            "A satellite (for example a BRTS cabin) within the configured distance of a station "
+            "is part of it. The station keeps its name and position.", ""]
+    out += table(["Source", "Station", "Station ID", "Merged in (name, ID)", "Distance (m)"],
+                 [[label, a.source_name, a.stop_id, f"{s.source_name} ({s.stop_id})", f"{d:.0f}"]
+                  for label, a, s, d in report.satellites])
+    out += ["## Standalone satellites", "",
+            "No station near enough: kept as stops, with the flag shown.", ""]
+    out += table(["Source", "Name", "ID", "Lon", "Lat", "Flags"],
+                 [[label, s.source_name, s.stop_id, f"{s.lon:.6f}", f"{s.lat:.6f}", ", ".join(s.flags)]
+                  for label, s in report.standalone])
+
+    out += ["## Platform merges", ""]
+    for label, stats in report.platform_stats.items():
+        groups = [g for lab, g in report.platforms if lab == label]
+        merged_away = sum(g["size"] - 1 for g in groups)
+        out += [f"**{label}:** {stats['platforms']} platforms, {stats['platforms'] - merged_away} stops "
+                f"after merging ({len(groups)} merged groups). {stats['separated_by_road']} nearby "
+                "same-identity pairs were kept apart because a major road lies between them. "
+                "Every group is in `platform_merges.csv`.", ""]
+        by_identity = Counter("+".join(sorted(g["identity"])) for g in groups)
+        by_side = Counter("+".join(sorted(g["side"])) for g in groups)
+        by_size = Counter(g["size"] for g in groups)
+        out += table(["Rule", "Value", "Groups"],
+                     [["identity", k, v] for k, v in sorted(by_identity.items())]
+                     + [["side", k, v] for k, v in sorted(by_side.items())]
+                     + [["group size", k, v] for k, v in sorted(by_size.items())])
+
     out += ["## Rows with the same name", ""]
     out += table(["Source", "Name", "Rows", "Span (m)"],
                  [[a, b, c, f"{d:.1f}"] for a, b, c, d in report.name_dupes])
@@ -692,6 +761,19 @@ def build_report(config, stops, report) -> str:
     return "\n".join(out)
 
 
+def platform_merges_csv(report) -> str:
+    rows = [["source", "group_size", "kept_id", "kept_name", "lon", "lat", "merged_ids",
+             "span_m", "identity", "side"]]
+    for label, g in report.platforms:
+        k = g["kept"]
+        rows.append([label, g["size"], k.stop_id, k.source_name, f"{k.lon:.7f}", f"{k.lat:.7f}",
+                     ";".join(k.merged_ids), f"{g['span_m']:.1f}", "+".join(sorted(g["identity"])),
+                     "+".join(sorted(g["side"]))])
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\n").writerows(rows)
+    return out.getvalue()
+
+
 def write_atomic(path: Path, text: str) -> None:
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(text, encoding="utf-8", newline="\n")
@@ -723,6 +805,8 @@ def main(argv=None) -> int:
     report_path = folder / "import_report.md"
     write_atomic(stations_path, to_geojson(stops))
     write_atomic(report_path, build_report(config, stops, report))
+    if report.platforms:
+        write_atomic(folder / "platform_merges.csv", platform_merges_csv(report))
 
     counts = Counter(s.mode for s in stops)
     print(f"Imported {len(stops)} stops for {config.data['city']['name']}")

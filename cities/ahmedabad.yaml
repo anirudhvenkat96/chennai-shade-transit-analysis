@@ -77,10 +77,19 @@ transit_modes:
       type: file
       path: data/ahmedabad/private/brts-stations.geojson
       name_fields: [name]
-      id_field: sr
+      id_field: null                # ID from the rounded coordinates, not the workbook row number
     clean:
       clip_to_bbox: true
       drop_unnamed: true
+      # A cabin is a small ticket or boarding booth next to a full station. Within
+      # 75 m of a station it is part of it (the station keeps its name and position);
+      # farther away it stays a stop, flagged "cabin".
+      merge_satellites:
+        field: category
+        satellite: Cabin
+        anchor: Station
+        within_m: 75
+        flag: cabin
       # No merge_within_m: nearby stations may be distinct.
 
   - id: amts
@@ -96,6 +105,15 @@ transit_modes:
     clean:
       clip_to_bbox: true
       drop_unnamed: true
+      # The export lists platforms, so one stop can appear several times. Merge
+      # platforms that are the same stop on the same side of the road (rules in
+      # pipeline/stopmerge.py). Opposite sides stay separate.
+      merge_platforms:
+        max_distance_m: 75
+        identity_fields: [station_code]   # or the same normalised name
+        direction_field: null             # the export has none
+        barrier_roads:                    # no major road between the two platforms
+          path: data/ahmedabad/raw/ahmedabad-major-roads.geojson   # OSM trunk to tertiary; 00_fetch_osm_roads.py
 
   - id: metro
     label: Metro

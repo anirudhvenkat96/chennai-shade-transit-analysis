@@ -1,0 +1,850 @@
+source,group_size,kept_id,kept_name,lon,lat,merged_ids,span_m,identity,side
+amts,2,amts-1051,Gujarat University,72.5488210,23.0346300,amts-8214,19.8,code+name,no major road between
+amts,2,amts-1052,Suchita Apartment (Vijay Char Rasta),72.5486750,23.0428930,amts-3839,60.3,code+name,no major road between
+amts,2,amts-1054,Jain Upashray (Hira Panna Flats),72.5539380,23.0402580,amts-4181,4.0,code+name,no major road between
+amts,2,amts-1055,Vastrapur Railway Crossing,72.5201380,23.0080050,amts-1148,9.6,code+name,no major road between
+amts,2,amts-1064,Sharda Society,72.5486530,23.0130130,amts-1139,7.6,code+name,no major road between
+amts,2,amts-1082,Delhi Chakla,72.5881660,23.0360300,amts-1256,55.9,code+name,no major road between
+amts,2,amts-1083,Kadiya Naka,72.5896480,23.0354260,amts-1119,51.5,code+name,no major road between
+amts,2,amts-1084,Dariyapur Tower,72.5919850,23.0355700,amts-1118,62.9,code+name,no major road between
+amts,2,amts-1086,Prem Darwaja,72.5966850,23.0360860,amts-1159,62.9,code+name,no major road between
+amts,2,amts-1087,Idga,72.5965710,23.0393400,amts-1115,56.3,code+name,no major road between
+amts,2,amts-1093,Ambli Gam (BRT),72.4821180,23.0264580,amts-1096,12.6,code+name,no major road between
+amts,2,amts-1095,Mukhini Chali,72.6108680,23.0505750,amts-1104,51.5,code+name,no major road between
+amts,2,amts-1102,Rohidasnagar,72.6139430,23.0497760,amts-5602,4.0,code+name,no major road between
+amts,2,amts-1103,Umiyanagar,72.6125870,23.0512560,amts-7046,63.8,code+name,no major road between
+amts,2,amts-1105,M.L.A. Quarters,72.6087810,23.0498600,amts-1586,31.5,code+name,no major road between
+amts,2,amts-1110,Civil Hospital,72.6025650,23.0493050,amts-4858,56.2,code+name,no major road between
+amts,2,amts-1111,Baliya Limbdi,72.6014550,23.0475600,amts-4859,2.2,code+name,no major road between
+amts,2,amts-1113,Ashok Vatika (BRT),72.4956290,23.0279710,amts-1114,14.1,code+name,no major road between
+amts,10,amts-1125,Lal Darwaja,72.5785510,23.0244020,amts-2222;amts-4103;amts-4104;amts-5976;amts-5977;amts-5978;amts-5979;amts-8431;amts-8721,75.9,code+name,no major road between
+amts,2,amts-1161,Shuddodhannagar,72.6132330,23.0199330,amts-1202,41.8,code+name,no major road between
+amts,2,amts-1162,Gomtipur Darwaja,72.6142060,23.0172110,amts-7774,3.3,code+name,no major road between
+amts,2,amts-1163,Chhinkaniwala Estate,72.6175400,23.0171900,amts-7775,2.6,code+name,no major road between
+amts,2,amts-1165,Anant Society,72.6226400,23.0172900,amts-7777,49.0,code+name,no major road between
+amts,2,amts-1166,Chakudiya Mahadev,72.6249730,23.0174110,amts-7778,0.3,code+name,no major road between
+amts,4,amts-1167,Gravity House,72.6265760,23.0143300,amts-1196;amts-7700;amts-7779,13.7,code+name,no major road between
+amts,2,amts-1171,Ashwamegh Society (Nagarvel),72.6340880,23.0089750,amts-7783,25.7,code+name,no major road between
+amts,2,amts-1177,Rajendra Park,72.6403750,23.0149950,amts-7661,4.5,code+name,no major road between
+amts,2,amts-1178,Mukeshnagar,72.6423760,23.0147410,amts-1185,23.1,code+name,no major road between
+amts,2,amts-1179,Radheshyam Society,72.6445010,23.0147810,amts-1184,4.6,code+name,no major road between
+amts,2,amts-1181,Arbudanagar,72.6448000,23.0093210,amts-1182,49.9,code+name,no major road between
+amts,2,amts-1192,Ashwamegh Society (Nagarvel),72.6337030,23.0090530,amts-7696,4.3,code+name,no major road between
+amts,2,amts-1194,Nagarvel Hanuman,72.6307930,23.0116710,amts-7009,58.9,code+name,no major road between
+amts,2,amts-1198,Anant Society,72.6225330,23.0172110,amts-7702,2.1,code+name,no major road between
+amts,2,amts-1199,Government Quarters (Gomtipur),72.6195410,23.0172900,amts-7703,5.4,code+name,no major road between
+amts,2,amts-1200,Chhinkaniwala Estate,72.6178860,23.0171700,amts-7704,4.4,code+name,no major road between
+amts,2,amts-1201,Gomtipur Darwaja,72.6140210,23.0171710,amts-7705,6.2,code+name,no major road between
+amts,2,amts-1204,Sarangpur,72.5987290,23.0221860,amts-1489,43.5,code+name,no major road between
+amts,2,amts-1222,Gujarat University,72.5490480,23.0345430,amts-8137,7.5,code+name,no major road between
+amts,2,amts-1224,Sarkhej Railway Station (St 31 36 150),72.4982110,22.9830810,amts-1271,21.0,code+name,no major road between
+amts,2,amts-1244,Tatanagar,72.6160150,23.0535470,amts-4853,66.8,code+name,no major road between
+amts,3,amts-1254,Cancer Hospital,72.6062300,23.0488290,amts-4857;amts-9213,71.2,code+name,no major road between
+amts,3,amts-1286,Vasna,72.5474390,23.0021460,amts-1598;amts-3713,63.9,code+name,no major road between
+amts,2,amts-1290,Fatehnagar,72.5589680,23.0078950,amts-3051,63.4,code+name,no major road between
+amts,2,amts-1296,SP Ring Road Approach-Odhav (BRT),72.6715360,23.0248910,amts-1817,14.2,code+name,no major road between
+amts,2,amts-1302,Bopal Approach BRT,72.4778690,23.0258730,amts-1337,10.3,code+name,no major road between
+amts,2,amts-1303,Parsi Agiyari,72.5972440,23.0121140,amts-4867,33.9,code+name,no major road between
+amts,2,amts-1309,Jay Ambe Apartment,72.6098480,23.0020100,amts-1330,4.6,code+name,no major road between
+amts,2,amts-1311,Maninagar Railway Crossing,72.6132060,22.9943310,amts-1328,25.0,code+name,no major road between
+amts,2,amts-1313,Aradhana Society,72.6122500,22.9913550,amts-1326,71.5,code+name,no major road between
+amts,2,amts-1314,Kumbhanath Society,72.6112310,22.9896750,amts-1325,28.5,code+name,no major road between
+amts,2,amts-1319,Sahyadri Bunglows,72.6083200,22.9790230,amts-1320,14.0,code+name,no major road between
+amts,3,amts-1331,Punit Ashram,72.6074660,23.0029550,amts-4377;amts-5166,56.7,code+name,no major road between
+amts,2,amts-1345,Museum (Sanskar Kendra),72.5688850,23.0118350,amts-4388,57.0,code+name,no major road between
+amts,2,amts-1365,But Bhavani Mandir,72.5162950,23.0062900,amts-3478,3.9,code+name,no major road between
+amts,2,amts-1411,Shivranjni Society,72.5293880,23.0244650,amts-1569,43.9,code+name,no major road between
+amts,2,amts-1415,Bhav Nirzar,72.5176210,23.0275730,amts-8111,3.8,code+name,no major road between
+amts,2,amts-1419,Antariksh Colony (Joitaramno Kuvo),72.5030430,23.0275080,amts-8115,5.9,code+name,no major road between
+amts,2,amts-1421,Jyantilalpark,72.4906150,23.0284100,amts-8117,4.0,code+name,no major road between
+amts,2,amts-1422,Ambli,72.4835100,23.0269400,amts-8118,1.2,code+name,no major road between
+amts,2,amts-1429,Purushottamnagar (Bopal),72.4652900,23.0338430,amts-8124,4.4,code+name,no major road between
+amts,2,amts-1433,Vidyanagar High School (Ghuma),72.4552580,23.0314100,amts-8128,15.7,code+name,no major road between
+amts,2,amts-1434,Naroda,72.6557600,23.0771820,amts-1543,11.2,code+name,no major road between
+amts,2,amts-1436,Kathwada Turning,72.6591200,23.0746050,amts-3821,27.9,code+name,no major road between
+amts,2,amts-1437,Kathwada Fanta,72.6598350,23.0729580,amts-1540,9.0,code+name,no major road between
+amts,2,amts-1439,Nobal School,72.6647830,23.0713250,amts-1538,11.0,code+name,no major road between
+amts,2,amts-1448,Dastan Circle(S.P.Ring Road),72.6895500,23.0656970,amts-5808,62.5,code+name,no major road between
+amts,2,amts-1450,Suman Royal Industries,72.6953650,23.0639160,amts-1527,27.7,code+name,no major road between
+amts,2,amts-1451,Jogni Matanu Mandir,72.6981710,23.0621110,amts-1526,22.0,code+name,no major road between
+amts,2,amts-1452,Gokul Galaxy Flat,72.7016350,23.0600260,amts-1525,40.8,code+name,no major road between
+amts,2,amts-1453,Murlidhar Farm,72.7038410,23.0590700,amts-1524,15.2,code+name,no major road between
+amts,2,amts-1455,Chunarawas,72.7061350,23.0559350,amts-1522,5.0,code+name,no major road between
+amts,2,amts-1457,Tubewell,72.7004780,23.0461700,amts-1520,7.8,code+name,no major road between
+amts,2,amts-1459,Gujarat Concrete Corporation,72.6925600,23.0351130,amts-1518,10.9,code+name,no major road between
+amts,3,amts-1473,Bhikshuk Gruh,72.6530330,23.0226150,amts-7534;amts-7545,41.7,code+name,no major road between
+amts,2,amts-1475,Quick Metal Industries,72.6459230,23.0215680,amts-7547,1.4,code+name,no major road between
+amts,2,amts-1503,Rabari Vasahat,72.6488760,23.0221650,amts-7533,0.4,code+name,no major road between
+amts,2,amts-1509,S.P.Ring Road (Odhav),72.6722510,23.0250310,amts-2569,3.6,code+name,no major road between
+amts,2,amts-1542,Naroda Gam,72.6559960,23.0750840,amts-3638,41.4,code+name,no major road between
+amts,2,amts-1545,Ghuma Gam,72.4502510,23.0305500,amts-8129,10.3,code+name,no major road between
+amts,2,amts-1548,Vidyanagar High School (Ghuma),72.4551680,23.0314760,amts-8013,1.3,code+name,no major road between
+amts,2,amts-1552,Purushottamnagar (Bopal),72.4651980,23.0340680,amts-8017,4.9,code+name,no major road between
+amts,2,amts-1553,Sterling Club,72.4671550,23.0333350,amts-8018,2.2,code+name,no major road between
+amts,2,amts-1555,Sarkari Tubewell,72.4733900,23.0307710,amts-8020,5.1,code+name,no major road between
+amts,2,amts-1588,Kalapinagar,72.6178410,23.0518580,amts-7302,4.6,code+name,no major road between
+amts,2,amts-1641,Iskcon Cross Road BRT,72.5084810,23.0271740,amts-1735,10.5,code+name,no major road between
+amts,2,amts-1696,Shivaji Chowk,72.6538550,23.0501460,amts-7367,17.1,code+name,no major road between
+amts,2,amts-1700,Nobal School,72.6475880,23.0548550,amts-4978,28.8,code+name,no major road between
+amts,2,amts-1702,Krushnanagar,72.6431500,23.0569830,amts-1747,20.9,code+name,no major road between
+amts,2,amts-1703,Nayannagar,72.6409100,23.0568350,amts-1746,14.5,code+name,no major road between
+amts,3,amts-1704,G.D.High School,72.6375880,23.0580180,amts-1745;amts-3629,74.4,code+name,no major road between
+amts,2,amts-1706,Memco Cross Road (BRT),72.6295700,23.0534150,amts-1743,13.9,code+name,no major road between
+amts,2,amts-1707,Naroda Fruit Market (BRT),72.6255630,23.0507860,amts-1742,11.1,code+name,no major road between
+amts,2,amts-1709,Geening Press (BRT),72.6160680,23.0443610,amts-1740,5.8,code+name,no major road between
+amts,2,amts-1710,Arvind Mills   (BRT),72.6125580,23.0418830,amts-1739,8.5,code+name,no major road between
+amts,2,amts-1711,G.C.S. Hospital (BRT),72.6090290,23.0392750,amts-1738,17.4,code+name,no major road between
+amts,3,amts-1753,Sitarambapa Chowk,72.6572930,23.0498760,amts-7319;amts-7366,19.4,code+name,no major road between
+amts,2,amts-1795,Soma Textiles (BRT),72.6289460,23.0201610,amts-1808,12.8,code+name,no major road between
+amts,2,amts-1800,Karnavati Chowk-4 (New Narol),72.5998500,22.9493840,amts-1802,31.7,code+name,no major road between
+amts,2,amts-1821,Subhash Bridge Circle,72.5836980,23.0656330,amts-2214,44.7,code+name,no major road between
+amts,2,amts-1825,Shahibag Underbridge Approach,72.5909450,23.0559530,amts-7287,12.5,code+name,no major road between
+amts,2,amts-1826,Circuit House,72.5923730,23.0606560,amts-7289,2.2,code+name,no major road between
+amts,2,amts-1828,Navroji Hall (Chandralok),72.5983760,23.0586200,amts-7291,10.5,code+name,no major road between
+amts,2,amts-1839,D.P.S. School,72.6558500,22.9967810,amts-1955,9.3,code+name,no major road between
+amts,4,amts-1840,Kisan Lend,72.6552980,22.9947800,amts-1954;amts-7804;amts-7934,11.1,code+name,no major road between
+amts,4,amts-1842,Galaxy Corel,72.6571430,22.9925680,amts-1952;amts-7808;amts-7930,20.0,code+name,no major road between
+amts,2,amts-1843,Government Press,72.6001280,23.0564180,amts-7292,12.2,code+name,no major road between
+amts,2,amts-1858,Saranagar,72.5736760,22.9972950,amts-1934,37.0,code+name,no major road between
+amts,2,amts-1859,National Cloth Mills,72.5725060,22.9952950,amts-1933,10.7,code+name,no major road between
+amts,2,amts-1873,Devraj Park,72.5498330,22.9385860,amts-1918,37.0,code+name,no major road between
+amts,2,amts-1874,Krishna Beverage,72.5485850,22.9360550,amts-1917,33.9,code+name,no major road between
+amts,2,amts-1928,Juna Octroinaka,72.5611080,22.9747660,amts-5333,67.3,code+name,no major road between
+amts,2,amts-1948,Officer's Quarters,72.6083130,23.0536950,amts-3924,60.7,code+name,no major road between
+amts,2,amts-1949,Iskcon mandir BRT,72.5051380,23.0274450,amts-1996,11.6,code+name,no major road between
+amts,3,amts-1951,Madhav Homes,72.6550600,22.9919950,amts-7809;amts-7929,29.3,code+name,no major road between
+amts,3,amts-1966,Idga Chowki,72.5967400,23.0388570,amts-3922;amts-4863,57.5,code+name,no major road between
+amts,2,amts-1973,C.N. Vidyalay,72.5528260,23.0212710,amts-2668,58.7,code+name,no major road between
+amts,2,amts-1990,Silver Star Mall,72.5468510,23.0832460,amts-8425,22.3,code+name,no major road between
+amts,2,amts-1995,Shrinath Avenue,72.5453460,23.0920080,amts-5039,7.4,code+name,no major road between
+amts,2,amts-2003,Godrejcity Phase-2,72.5512730,23.1141860,amts-8411,24.3,code+name,no major road between
+amts,2,amts-2004,Krushna Yaan,72.5543030,23.1137270,amts-8410,43.6,code+name,no major road between
+amts,2,amts-2005,Madhav Park,72.5583180,23.1141480,amts-8409,9.2,code+name,no major road between
+amts,2,amts-2006,Prahlad Park,72.5605980,23.1139910,amts-8408,32.6,code+name,no major road between
+amts,2,amts-2007,Uma Bhavani Society,72.5627780,23.1150830,amts-8407,42.2,code+name,no major road between
+amts,2,amts-2010,Sanskar Society,72.5657980,23.1079850,amts-8351,26.5,code+name,no major road between
+amts,2,amts-2014,Bhagwatinagar Vasahat,72.5683050,23.1143500,amts-8400,4.8,code+name,no major road between
+amts,2,amts-2015,Sahaj Residency,72.5722210,23.1146030,amts-8399,12.5,code+name,no major road between
+amts,2,amts-2016,Sneh Plaza,72.5728780,23.1116550,amts-4115,9.0,name,no major road between
+amts,2,amts-2018,Valinath Chowk,72.5771500,23.1129650,amts-8396,9.1,code+name,no major road between
+amts,3,amts-2020,Shailganga,72.5758100,23.1068130,amts-3498;amts-8394,14.4,code+name,no major road between
+amts,2,amts-2038,Krushnanagar (Nava Vadaj),72.5638030,23.0653610,amts-2102,12.4,code+name,no major road between
+amts,2,amts-2039,Vaishali Township,72.5381680,22.9924050,amts-2081,24.4,code+name,no major road between
+amts,2,amts-2040,River Side Park,72.5397500,22.9927780,amts-2080,6.3,code+name,no major road between
+amts,2,amts-2041,Swaminarayan Park,72.5418500,22.9928730,amts-2079,35.9,code+name,no major road between
+amts,2,amts-2042,Bhata Gam,72.5439510,22.9929200,amts-2078,43.3,code+name,no major road between
+amts,2,amts-2046,Anand Flats,72.5467310,22.9991300,amts-2073,11.3,code+name,no major road between
+amts,2,amts-2047,Amar Flats,72.5496110,23.0002400,amts-2072,5.0,code+name,no major road between
+amts,2,amts-2048,Ekta Tower,72.5511670,22.9981730,amts-2071,9.8,code+name,no major road between
+amts,2,amts-2049,Narayannagar,72.5540310,22.9983180,amts-2070,28.5,code+name,no major road between
+amts,2,amts-2050,Narayannagar Society,72.5554980,22.9990060,amts-2069,7.2,code+name,no major road between
+amts,2,amts-2052,Samast Brahamkshatriya Society,72.5610730,23.0013010,amts-2067,8.1,code+name,no major road between
+amts,2,amts-2053,Shantivan Society,72.5622080,23.0020180,amts-2066,35.1,code+name,no major road between
+amts,2,amts-2056,Vishwakunj Society,72.5667590,23.0076360,amts-7087,51.1,code+name,no major road between
+amts,2,amts-2085,Ramwadi (Nirnaynagar),72.5589980,23.0737730,amts-2098,28.0,code+name,no major road between
+amts,2,amts-2087,Vimal Tenaments,72.5629540,23.0788840,amts-2096,43.8,code+name,no major road between
+amts,2,amts-2089,Nataraj Shopping Centre,72.5673310,23.0803110,amts-2094,44.3,code+name,no major road between
+amts,2,amts-2090,Balolnagar Char Rasta,72.5684920,23.0800920,amts-2093,19.2,code+name,no major road between
+amts,2,amts-2111,Sabar Flats,72.5577930,23.0003520,amts-7020,13.6,code+name,no major road between
+amts,2,amts-2120,Vallabh Park,72.5767640,23.1015840,amts-8392,31.9,code+name,no major road between
+amts,2,amts-2124,Railway School,72.5820850,23.0946930,amts-8388,7.6,code+name,no major road between
+amts,3,amts-2125,Railway Colony Hospital,72.5838820,23.0939060,amts-3491;amts-8387,70.5,code+name,no major road between
+amts,2,amts-2143,Someshwar Park,72.5264660,23.0599680,amts-5279,10.9,code+name,no major road between
+amts,2,amts-2155,Majur Gam,72.5916150,23.0092930,amts-2228,6.5,code+name,no major road between
+amts,2,amts-2166,Lal Bangla (Abhay Ghat),72.5811160,23.0630810,amts-2216,35.8,code+name,no major road between
+amts,2,amts-2171,River Bridge,72.5892200,23.0656260,amts-2424,5.7,code+name,no major road between
+amts,3,amts-2176,Gram Panchayat Office,72.5877650,23.0810560,amts-2208;amts-8381,11.2,code+name,no major road between
+amts,3,amts-2177,Church,72.5854360,23.0848730,amts-2207;amts-8382,9.9,code+name,no major road between
+amts,2,amts-2178,Kabir Chowk,72.5850850,23.0875550,amts-8383,0.8,code+name,no major road between
+amts,3,amts-2191,Suryan Hope Town,72.5776000,23.1206710,amts-3503;amts-3504,37.5,code+name,no major road between
+amts,2,amts-2212,Railway Overbridge,72.5890490,23.0678560,amts-3589,28.8,code+name,no major road between
+amts,2,amts-2233,Amrakunj,72.5939330,23.0026350,amts-5708,21.8,code+name,no major road between
+amts,2,amts-2235,Pushpakunj-Shukladada Chowk,72.5987830,23.0028410,amts-4871,2.6,code+name,no major road between
+amts,2,amts-2236,Shelat Bhuvan,72.6005860,23.0002410,amts-4872,12.4,code+name,no major road between
+amts,4,amts-2237,Rambag,72.6018560,22.9995000,amts-4418;amts-4873;amts-5234,97.2,code+name,no major road between
+amts,2,amts-2238,Krushna bag,72.6036990,22.9976450,amts-4874,21.2,code+name,no major road between
+amts,2,amts-2242,Sarthak School (Sattadhar Cross Road),72.5309400,23.0639620,amts-4007,46.8,code+name,no major road between
+amts,2,amts-2248,Simandhar Complex,72.5444300,23.0693600,amts-7863,2.3,code+name,no major road between
+amts,2,amts-2292,Wanch Gam,72.6912710,22.9417360,amts-2462,0.1,code+name,no major road between
+amts,2,amts-2298,Bala Hanumannu Mandir,72.6735650,22.9663510,amts-2455,9.2,code+name,no major road between
+amts,2,amts-2302,Ramol Gam,72.6559800,22.9802710,amts-2451,40.1,code+name,no major road between
+amts,2,amts-2306,Krushnamacharini Chali,72.6453010,22.9880230,amts-2398,41.5,code+name,no major road between
+amts,2,amts-2320,Sandesh Farm House,72.6318060,23.1206310,amts-2383,31.9,code+name,no major road between
+amts,2,amts-2323,Bhartiya Udhyamita Vikash Sansthan,72.6311280,23.1138830,amts-2380,30.4,code+name,no major road between
+amts,2,amts-2335,Samarath Nagar,72.6344110,23.0821850,amts-2368,30.8,code+name,no major road between
+amts,2,amts-2340,Saibaba Mandir,72.6203830,23.0809110,amts-2363,41.2,code+name,no major road between
+amts,2,amts-2344,Camp Sadar Bazar,72.6055750,23.0747150,amts-2359,54.7,code+name,no major road between
+amts,2,amts-2349,Circuit House,72.5921250,23.0603200,amts-7396,0.7,code+name,no major road between
+amts,3,amts-2350,Shahibag Underbridge Approach,72.5911650,23.0560550,amts-3958;amts-7397,8.4,code+name,no major road between
+amts,2,amts-2370,Bhadreshwar Road,72.6391080,23.0855960,amts-3945,4.6,code+name,no major road between
+amts,2,amts-2412,Akashdarshan Society,72.6022000,23.1031530,amts-2434,25.8,code+name,no major road between
+amts,2,amts-2422,Palodiya panini taki,72.4392200,23.0563830,amts-3105,7.9,code+name,no major road between
+amts,3,amts-2464,Bhakti Circle,72.6816910,23.0519550,amts-5290;amts-5639,67.7,code+name,no major road between
+amts,2,amts-2468,New India Colony (Kelavani Dham),72.6744080,23.0550630,amts-2533,16.8,code+name,no major road between
+amts,2,amts-2469,Ankur Raw House,72.6731820,23.0534850,amts-2532,11.5,code+name,no major road between
+amts,2,amts-2470,Akanksha Tenament,72.6727400,23.0509030,amts-2531,5.5,code+name,no major road between
+amts,2,amts-2473,Saurashtra Patel Samajni Wadi,72.6649560,23.0504600,amts-7466,14.9,code+name,no major road between
+amts,2,amts-2474,Shukan Bunglows,72.6640210,23.0505650,amts-7467,4.9,code+name,no major road between
+amts,2,amts-2477,Green Field,72.4425590,23.0548450,amts-3100,6.8,code+name,no major road between
+amts,2,amts-2478,Khodiyar Mandir (Nikol),72.6627280,23.0409710,amts-5202,20.9,code+name,no major road between
+amts,2,amts-2480,Municipal Octroinaka (Nikol),72.6568800,23.0407130,amts-7473,3.3,code+name,no major road between
+amts,2,amts-2481,Swaminarayannagar,72.6540260,23.0404360,amts-7474,2.5,code+name,no major road between
+amts,2,amts-2482,Uttamnagar (Nikol),72.6501230,23.0393360,amts-7475,7.6,code+name,no major road between
+amts,3,amts-2483,Bhaththa (Swastiknagar),72.6472810,23.0384880,amts-2519;amts-7476,10.2,code+name,no major road between
+amts,5,amts-2484,New Silk Mills,72.6449050,23.0382900,amts-2518;amts-4266;amts-5059;amts-7477,8.1,code+name,no major road between
+amts,2,amts-2490,Anil Starch Tenament,72.6267210,23.0397580,amts-7439,7.9,code+name,no major road between
+amts,3,amts-2496,Bhagwatinagar Society,72.6089180,23.0344460,amts-2505;amts-7489,87.4,code+name,no major road between
+amts,2,amts-2516,Thakkarnagar Approach,72.6407600,23.0389350,amts-4265,55.4,code+name,no major road between
+amts,2,amts-2520,Uttamnagar (Nikol),72.6503680,23.0396280,amts-7446,3.6,code+name,no major road between
+amts,2,amts-2521,Swaminarayannagar,72.6537460,23.0405460,amts-7447,5.2,code+name,no major road between
+amts,2,amts-2522,Municipal Octroinaka (Nikol),72.6569050,23.0408650,amts-7448,42.7,code+name,no major road between
+amts,2,amts-2528,Saurashtra Patel Samajni Wadi,72.6651410,23.0505730,amts-7455,0.5,code+name,no major road between
+amts,2,amts-2530,Vaikunth Bunglows,72.6702900,23.0500360,amts-7457,3.8,code+name,no major road between
+amts,2,amts-2565,Grid Transformer,72.7084580,23.0308230,amts-2572,4.6,code+name,no major road between
+amts,2,amts-2567,Gopalnagar,72.6999660,23.0268960,amts-2570,2.2,code+name,no major road between
+amts,2,amts-2600,Gota Gam,72.5365700,23.0944800,amts-2789,40.3,code+name,no major road between
+amts,2,amts-2615,Satyakam Society,72.5406330,23.0224250,amts-8104,1.7,code+name,no major road between
+amts,2,amts-2616,Haridas Park,72.5364380,23.0229080,amts-8105,2.3,code+name,no major road between
+amts,2,amts-2618,Mumatpura Approach,72.4953750,23.0278480,amts-8116,0.8,code+name,no major road between
+amts,2,amts-2622,Soham City,72.4331510,23.0321630,amts-8131,4.3,code+name,no major road between
+amts,2,amts-2657,Soham City,72.4331580,23.0322660,amts-8010,4.1,code+name,no major road between
+amts,2,amts-2658,Pleasure Club,72.4443560,23.0334160,amts-8011,1.9,code+name,no major road between
+amts,2,amts-2661,Mumatpura Approach,72.4954630,23.0280680,amts-8025,2.3,code+name,no major road between
+amts,2,amts-2663,Haridas Park,72.5365550,23.0231510,amts-8036,4.3,code+name,no major road between
+amts,2,amts-2664,Satyakam Society,72.5406260,23.0226730,amts-8037,2.3,code+name,no major road between
+amts,2,amts-2681,Ankur Society,72.5559860,23.0588850,amts-3696,29.0,code+name,no major road between
+amts,2,amts-2682,Patrakar Colony (Vijaynagar),72.5585660,23.0598810,amts-5538,58.2,code+name,no major road between
+amts,5,amts-2686,Somnath Mahadev (Rameshwar Mahadev),72.6230960,23.0582450,amts-4299;amts-5110;amts-5540;amts-7305,93.4,code+name,no major road between
+amts,3,amts-2689,L.B.Shastri Market,72.6328430,23.0500030,amts-2840;amts-7377,50.2,code+name,no major road between
+amts,2,amts-2707,Municipal Slum Quarters,72.6191760,22.9977980,amts-5228,20.2,code+name,no major road between
+amts,2,amts-2711,Railway Crossing (Maninagar),72.6140780,22.9959160,amts-7003,15.0,code+name,no major road between
+amts,2,amts-2712,Railway Colony (Maninagar),72.6141990,23.0000490,amts-7002,9.5,code+name,no major road between
+amts,2,amts-2716,Jarmaliya Talavdi,72.5177850,23.1122930,amts-2782,5.7,code+name,no major road between
+amts,2,amts-2718,Oganaj Gam,72.5145150,23.1159510,amts-2780,45.8,code+name,no major road between
+amts,2,amts-2723,Lapakaman Gam,72.4994700,23.1291160,amts-2774,32.2,code+name,no major road between
+amts,2,amts-2737,Karoli Gam Cross Road,72.4457160,23.1612700,amts-2760,12.7,code+name,no major road between
+amts,2,amts-2740,Moti Bhoyan Chokdi,72.4509610,23.1749010,amts-2757,6.3,code+name,no major road between
+amts,2,amts-2741,Moti Bhoyan S.T. Stand,72.4517710,23.1786560,amts-2756,14.8,code+name,no major road between
+amts,2,amts-2742,U.T.Tex Plast,72.4528480,23.1830050,amts-2755,9.1,code+name,no major road between
+amts,2,amts-2743,Chokshi Tubes,72.4549660,23.1865530,amts-2754,16.0,code+name,no major road between
+amts,2,amts-2745,Nagarjun Ayurvedic Pharmacy,72.4609960,23.1928830,amts-2752,59.1,code+name,no major road between
+amts,2,amts-2748,Sherisa Gam,72.4696550,23.1964560,amts-2749,16.3,code+name,no major road between
+amts,2,amts-2793,Chuval Society,72.5482180,23.0815310,amts-8426,4.3,code+name,no major road between
+amts,2,amts-2800,Oakdel Avenue (Nilkanth Residency),72.6592710,23.0585630,amts-7323,29.8,code+name,no major road between
+amts,2,amts-2803,Swaminarayan Mandir (Sitarambapa Chowk),72.6579660,23.0512260,amts-7365,3.1,code+name,no major road between
+amts,2,amts-2805,Prakash Hindi High School,72.6424130,23.0507910,amts-7371,8.0,code+name,no major road between
+amts,2,amts-2808,Ramkrushna Apartment,72.6388610,23.0472050,amts-2843,21.0,code+name,no major road between
+amts,4,amts-2809,Vahala Sitaram,72.6363650,23.0480230,amts-2842;amts-7310;amts-7375,22.3,code+name,no major road between
+amts,2,amts-2810,Devbhumi Society (Hirawadi),72.6348760,23.0486780,amts-2841,2.5,code+name,no major road between
+amts,2,amts-2812,Bapunagar Char Rasta,72.6296170,23.0346740,amts-7015,38.7,code+name,no major road between
+amts,2,amts-2814,Bhid Bhanjan Hanuman,72.6229180,23.0347240,amts-7635,18.8,code+name,no major road between
+amts,2,amts-2817,Nutan Mills,72.6145880,23.0337950,amts-9203,68.8,name,no major road between
+amts,2,amts-2818,Gujarat College,72.5671530,23.0225960,amts-2829,17.1,code+name,no major road between
+amts,2,amts-2821,Maharashtra Society,72.5644850,23.0292950,amts-2826,13.2,code+name,no major road between
+amts,2,amts-2845,Prakash Hindi High School,72.6424350,23.0508830,amts-7314,4.7,code+name,no major road between
+amts,2,amts-2847,Swaminarayan Mandir (Sitarambapa Chowk),72.6579160,23.0518450,amts-7320,13.8,code+name,no major road between
+amts,3,amts-2854,Satyam Complex,72.5117530,23.0743380,amts-2898;amts-4706,24.0,code+name,no major road between
+amts,4,amts-2855,Sola Gam Cross Road,72.5150860,23.0732730,amts-4242;amts-5020;amts-5510,67.0,code+name,no major road between
+amts,2,amts-2894,Amikunj Society,72.5558610,23.0522910,amts-7099,35.9,code+name,no major road between
+amts,2,amts-2895,Devendra Society,72.5538030,23.0521430,amts-2922,71.9,code+name,no major road between
+amts,2,amts-2904,Vadsar Airforce Station (Vadsar Cross Road),72.4735650,23.1468400,amts-2911,25.6,code+name,no major road between
+amts,2,amts-2906,Military Mess Office,72.4757910,23.1517210,amts-2909,20.4,code+name,no major road between
+amts,2,amts-2945,Maninagar Char Rasta,72.6079610,22.9972880,amts-4875,0.2,code+name,no major road between
+amts,2,amts-2962,Naranpura,72.5513700,23.0519830,amts-5015,43.3,code+name,no major road between
+amts,2,amts-2969,Sarthak School (Sattadhar Cross Road),72.5316600,23.0634300,amts-3977,51.9,code+name,no major road between
+amts,2,amts-2979,St. Xaviers High School,72.5485850,23.0472550,amts-3034,34.4,code+name,no major road between
+amts,2,amts-2982,Manav Mandir,72.5397330,23.0465320,amts-3250,72.6,code+name,no major road between
+amts,2,amts-2983,Memnagar Gam,72.5385480,23.0490700,amts-3029,6.4,code+name,no major road between
+amts,2,amts-2984,Vivekanand Circle,72.5376660,23.0514400,amts-3842,6.7,code+name,no major road between
+amts,2,amts-2993,Bhaikakanagar,72.5158750,23.0497000,amts-3018,14.4,code+name,no major road between
+amts,2,amts-3002,S.P.Ring Road (Shilaj Circle),72.4796410,23.0533000,amts-9643,30.2,code+name,no major road between
+amts,2,amts-3006,ISRO BRT,72.5176390,23.0277160,amts-3233,12.0,code+name,no major road between
+amts,3,amts-3028,Vivekanand Circle,72.5378230,23.0515580,amts-3854;amts-5884,34.5,code+name,no major road between
+amts,2,amts-3031,Kailasnagar,72.5427000,23.0451310,amts-6229,27.6,code+name,no major road between
+amts,2,amts-3044,Krushna Cinema,72.5879530,23.0276360,amts-4823,26.9,code+name,no major road between
+amts,2,amts-3045,Zaverivad,72.5899750,23.0280430,amts-4822,31.9,code+name,no major road between
+amts,2,amts-3047,Dhana Sutharni Pol,72.5935950,23.0283330,amts-4821,17.5,code+name,no major road between
+amts,2,amts-3048,Zakariya Masjid,72.5960910,23.0277210,amts-5190,36.5,code+name,no major road between
+amts,2,amts-3054,Shardanagar,72.5496600,23.0091900,amts-3060,26.7,code+name,no major road between
+amts,2,amts-3055,Dharnidhar Society,72.5495610,23.0076010,amts-3059,10.2,code+name,no major road between
+amts,2,amts-3056,Shreyanshnath Society,72.5477570,23.0068960,amts-3058,21.2,code+name,no major road between
+amts,2,amts-3065,Vandevi Bunglows,72.6146150,22.9716280,amts-3238,14.1,code+name,no major road between
+amts,2,amts-3066,Devbhumi Society (Smruti Mandir),72.6136760,22.9722560,amts-3237,5.8,code+name,no major road between
+amts,2,amts-3080,Radhanpur Society,72.5973760,22.9983900,amts-3165,6.7,code+name,no major road between
+amts,2,amts-3081,Pranshankar Hall,72.5979710,23.0009690,amts-3164,69.2,code+name,no major road between
+amts,2,amts-3082,Kankariya Telephone Exchange (BRT),72.5929260,23.0024350,amts-3162,4.3,code+name,no major road between
+amts,2,amts-3083,Mangal Park (BRT),72.5899430,23.0036130,amts-3161,10.9,code+name,no major road between
+amts,2,amts-3084,Bhulabhai Park (BRT),72.5911000,23.0066980,amts-3160,8.8,code+name,no major road between
+amts,2,amts-3085,Geeta Mandir (BRT),72.5914430,23.0131000,amts-3159,11.1,code+name,no major road between
+amts,2,amts-3095,Nirma,72.6371250,22.9770000,amts-3150,8.9,code+name,no major road between
+amts,2,amts-3096,Nika Tubes,72.6398260,22.9743250,amts-3149,11.8,code+name,no major road between
+amts,3,amts-3107,Hathijan Vad,72.6653480,22.9412430,amts-3138;amts-5682,18.8,code+name,no major road between
+amts,2,amts-3110,Vivekanandnagar,72.6612400,22.9290850,amts-3135,37.2,code+name,no major road between
+amts,2,amts-3111,Bahuchrajinu Mandir (Sector-4),72.6585880,22.9270080,amts-3134,10.9,code+name,no major road between
+amts,2,amts-3112,Seema Colony,72.6536530,22.9246850,amts-3133,20.9,code+name,no major road between
+amts,2,amts-3114,Geratpur Railway Station,72.6547150,22.9186350,amts-3131,11.1,code+name,no major road between
+amts,2,amts-3115,Mahavirnagar,72.6597860,22.9131210,amts-3130,21.4,code+name,no major road between
+amts,2,amts-3116,Bhoipura Gam Approach,72.6626150,22.9103830,amts-3129,10.2,code+name,no major road between
+amts,2,amts-3146,Klockner - Windsor,72.6481850,22.9658500,amts-3879,24.4,code+name,no major road between
+amts,2,amts-3169,Ashapuri Society (Avkar Hall),72.6112760,22.9872760,amts-3216,27.8,code+name,no major road between
+amts,4,amts-3201,Nari Sanrakshan Gruh,72.6542660,23.0210000,amts-3210;amts-7535;amts-7544,15.5,code+name,no major road between
+amts,4,amts-3202,G.I.D.C. Tanki,72.6565880,23.0210360,amts-3209;amts-7536;amts-7543,12.6,code+name,no major road between
+amts,4,amts-3203,L Type Corner,72.6596610,23.0210700,amts-3208;amts-7537;amts-7542,32.0,code+name,no major road between
+amts,4,amts-3204,Dipalinagar,72.6616880,23.0173780,amts-3207;amts-7538;amts-7541,9.7,code+name,no major road between
+amts,2,amts-3212,Shivranjni Society,72.5312830,23.0243280,amts-8281,23.2,code+name,no major road between
+amts,2,amts-3214,Football Ground,72.5969550,23.0073270,amts-4870,1.6,code+name,no major road between
+amts,2,amts-3228,Sardar Patel Chowk,72.5741610,23.0795250,amts-3231,20.7,code+name,no major road between
+amts,2,amts-3242,Harishchandra Park,72.5567000,23.0626800,amts-3392,50.7,code+name,no major road between
+amts,2,amts-3262,Shahwadi,72.5891110,22.9663780,amts-3682,0.5,code+name,no major road between
+amts,2,amts-3267,Abad Green Party plot,72.5916360,22.9489280,amts-3683,8.0,code+name,no major road between
+amts,2,amts-3275,Aslali Police Station,72.5947810,22.9202030,amts-3321,17.1,code+name,no major road between
+amts,2,amts-3277,Aslali Gam,72.5940210,22.9149730,amts-3319,31.4,code+name,no major road between
+amts,2,amts-3278,Gurukrupa Estate,72.5933110,22.9119060,amts-3318,27.8,code+name,no major road between
+amts,2,amts-3279,Kankuba Sanskar Kendra,72.5932750,22.9103150,amts-3317,8.6,code+name,no major road between
+amts,2,amts-3280,Radha-Krushna Estate,72.5937850,22.9072250,amts-3316,4.5,code+name,no major road between
+amts,2,amts-3328,Abad Green Party plot,72.5914360,22.9490510,amts-5685,9.2,code+name,no major road between
+amts,3,amts-3335,Narol Circle,72.5879350,22.9737510,amts-3608;amts-6016,70.6,code+name,no major road between
+amts,2,amts-3348,Navroji Hall (Chandralok),72.5982010,23.0584380,amts-7394,2.9,code+name,no major road between
+amts,2,amts-3364,Akshardham Residency,72.6714380,23.0583650,amts-7329,2.9,code+name,no major road between
+amts,2,amts-3365,Tirthbhumi Residency,72.6711380,23.0562280,amts-7330,0.8,code+name,no major road between
+amts,2,amts-3372,Janatanagar (Manmohanpark),72.6626200,23.0310650,amts-7615,14.5,code+name,no major road between
+amts,2,amts-3389,Suryoday Society,72.5619010,23.0507410,amts-3700,31.3,code+name,no major road between
+amts,2,amts-3398,Ramji Bhagat Chowk (Satyamnagar),72.6360810,23.0082360,amts-7784,2.4,code+name,no major road between
+amts,2,amts-3411,Shanti Niketan Vidyalay,72.5187230,22.9972950,amts-5277,3.9,code+name,no major road between
+amts,2,amts-3412,Sanjivani Apartment (Shrinandnagar-1),72.5183210,23.0009650,amts-5276,7.3,code+name,no major road between
+amts,2,amts-3413,Vejalpur Gam,72.5178560,23.0031130,amts-5275,26.8,code+name,no major road between
+amts,2,amts-3416,Essar Steel,72.5626130,23.0931810,amts-3475,36.5,code+name,no major road between
+amts,2,amts-3417,Khodiyar Mandir (G.S.T.),72.5657300,23.0926630,amts-5554,30.1,code+name,no major road between
+amts,3,amts-3421,New Ranip (G.S.T.Crossing),72.5658110,23.0841680,amts-3470;amts-5994,89.0,code+name,no major road between
+amts,2,amts-3422,Green Avenue,72.5676450,23.0849400,amts-3469,40.9,code+name,no major road between
+amts,2,amts-3423,Andh Kalyan Kendra,72.5709450,23.0852060,amts-3468,4.3,code+name,no major road between
+amts,2,amts-3424,Sai Duplex,72.5698610,23.0826750,amts-3467,68.7,code+name,no major road between
+amts,2,amts-3441,Thakkarnagar Char Rasta,72.6410750,23.0396930,amts-3452,6.9,code+name,no major road between
+amts,2,amts-3443,Indrajit Tenament,72.6446750,23.0408180,amts-3450,10.1,code+name,no major road between
+amts,2,amts-3444,Labharth Society,72.6474950,23.0418260,amts-3449,13.4,code+name,no major road between
+amts,2,amts-3446,Badrinarayan Society,72.6515350,23.0442030,amts-3447,12.9,code+name,no major road between
+amts,2,amts-3481,Vaikunthdham,72.5835110,23.0006200,amts-3516,3.8,code+name,no major road between
+amts,2,amts-3482,Jay Jagat Society,72.5851500,23.0044100,amts-3515,2.2,code+name,no major road between
+amts,2,amts-3484,Gautamnagar (Danilimda),72.5865550,23.0072480,amts-3513,26.8,code+name,no major road between
+amts,2,amts-3488,Jawahar School,72.5854260,23.0907810,amts-8384,6.5,code+name,no major road between
+amts,2,amts-3489,Jawahar Chowk (Sabarmati),72.5850310,23.0929830,amts-8385,3.1,code+name,no major road between
+amts,2,amts-3490,Siddheshwar Ganesh Mandir,72.5849800,23.0945090,amts-3508,16.6,code+name,no major road between
+amts,2,amts-3493,Railway Colony (Kali Bridge Cross Road),72.5803880,23.0976910,amts-8389,11.3,code+name,no major road between
+amts,2,amts-3494,Divine International School,72.5978360,22.9489540,amts-3502,67.2,code+name,no major road between
+amts,2,amts-3497,Shivashish,72.5758100,23.1039550,amts-8393,7.2,code+name,no major road between
+amts,2,amts-3499,Sonanagar,72.5759810,23.1097010,amts-8395,2.2,code+name,no major road between
+amts,2,amts-3509,River Bridge,72.5892630,23.0657430,amts-3590,7.5,code+name,no major road between
+amts,2,amts-3530,Sahajanand Bunglows (Thaltej),72.5042230,23.0477280,amts-5264,22.1,code+name,no major road between
+amts,2,amts-3531,Shivdhara Flats,72.5046040,23.0500140,amts-5263,26.0,code+name,no major road between
+amts,2,amts-3534,R.C.Technical (Rear),72.5320160,23.0842650,amts-3732,10.8,code+name,no major road between
+amts,2,amts-3540,Jayantilal Park BRT,72.4910240,23.0283970,amts-3546,11.2,code+name,no major road between
+amts,2,amts-3545,Ghanshyamnagar,72.5844370,23.0637140,amts-4260,20.9,code+name,no major road between
+amts,2,amts-3550,Sneh Plaza,72.5732250,23.1116860,amts-8398,6.9,code+name,no major road between
+amts,2,amts-3552,Man sarovar,72.5678380,23.1099830,amts-3584,58.7,code+name,no major road between
+amts,3,amts-3553,Manavnagar,72.5663530,23.1084130,amts-3583;amts-8403,18.4,code+name,no major road between
+amts,2,amts-3555,Manibhadra Tenaments,72.5645080,23.1107330,amts-8405,0.8,code+name,no major road between
+amts,2,amts-3557,Uma Bhavani Society,72.5623380,23.1150180,amts-3580,6.3,code+name,no major road between
+amts,2,amts-3560,Anand Vihar Flats,72.5600600,23.1217610,amts-5688,7.0,code+name,no major road between
+amts,2,amts-3562,Tragad Gam,72.5586530,23.1270780,amts-3576,20.1,code+name,no major road between
+amts,2,amts-3564,Jay Shree Sadhima,72.5539450,23.1296880,amts-3574,13.2,code+name,no major road between
+amts,2,amts-3566,Saga Complex,72.5488680,23.1305830,amts-3572,10.7,code+name,no major road between
+amts,2,amts-3569,Jodhpur Char Rasta BRT,72.5273910,23.0252730,amts-3581,18.6,code+name,no major road between
+amts,2,amts-3578,Anand Vihar Flats,72.5602300,23.1218080,amts-5689,4.2,code+name,no major road between
+amts,2,amts-3602,Indiranagar Vibhag-1,72.5705600,22.9326400,amts-3689,11.5,code+name,no major road between
+amts,2,amts-3604,Talavdi (Lambha),72.5789680,22.9392950,amts-3687,40.7,code+name,no major road between
+amts,2,amts-3640,Naroda Road Approach,72.6572840,23.0824250,amts-9381,23.4,code+name,no major road between
+amts,2,amts-3641,Telephone Exchange (Naroda),72.6589360,23.0816010,amts-7200,31.9,code+name,no major road between
+amts,2,amts-3643,N.I.A. Hall,72.6665500,23.0871760,amts-7202,24.0,code+name,no major road between
+amts,2,amts-3646,Naroda Industrial Township(MuthiyaGam),72.6757650,23.0942420,amts-7206,17.3,code+name,no major road between
+amts,2,amts-3647,Naroda Industrial Township(MuthiyaGam),72.6759360,23.0942220,amts-7261,9.7,code+name,no major road between
+amts,2,amts-3651,Igarsol,72.6636980,23.0849050,amts-7266,12.6,code+name,no major road between
+amts,2,amts-3656,Narannagar,72.6530210,23.0734580,amts-5721,68.5,code+name,no major road between
+amts,2,amts-3672,Gauri Cinema,72.6385810,23.0186480,amts-7659,1.1,code+name,no major road between
+amts,2,amts-3681,Panjrapole Char Rasta BRT,72.5441670,23.0264120,amts-3750,4.9,code+name,no major road between
+amts,2,amts-3692,Dr.Ambedkar Rashtriya Foundation,72.5766180,23.0683530,amts-4016,3.6,code+name,no major road between
+amts,2,amts-3705,Swastik Char Rasta,72.5615830,23.0373680,amts-5254,16.4,code+name,no major road between
+amts,2,amts-3709,Patel Society,72.5564960,23.0257010,amts-3832,6.7,code+name,no major road between
+amts,2,amts-3714,Ratanpur,72.6609510,22.9990110,amts-7937,4.6,code+name,no major road between
+amts,2,amts-3716,Sukharam Mahadev,72.6672250,22.9971740,amts-3719,6.0,code+name,no major road between
+amts,2,amts-3717,Vastral Gam,72.6710130,22.9954710,amts-3718,4.2,code+name,no major road between
+amts,2,amts-3730,Ramji Bhagat Chowk (Satyamnagar),72.6357580,23.0082960,amts-7695,10.2,code+name,no major road between
+amts,2,amts-3740,Bansidhar Mills,72.6274460,23.0518910,amts-7184,2.2,code+name,no major road between
+amts,2,amts-3741,Municipal Chal (Memco),72.6252260,23.0504610,amts-7185,0.9,code+name,no major road between
+amts,2,amts-3743,Ashok Mills,72.6194600,23.0467000,amts-7187,4.1,code+name,no major road between
+amts,2,amts-3744,Geening Press,72.6165410,23.0446160,amts-7188,2.1,code+name,no major road between
+amts,2,amts-3747,D.R.M.Office (Swadeshi Mill),72.6089350,23.0390600,amts-7191,4.9,code+name,no major road between
+amts,2,amts-3749,Sola Gam Cross Road,72.5150600,23.0726910,amts-4704,9.3,code+name,no major road between
+amts,2,amts-3754,Rakanpur Char Rasta,72.4816850,23.1003710,amts-3783,7.6,code+name,no major road between
+amts,2,amts-3756,Kothari Char Rasta,72.4755960,23.1034910,amts-3781,6.8,code+name,no major road between
+amts,2,amts-3760,Goga Maharajnu Mandir,72.4643800,23.1157010,amts-3777,19.4,code+name,no major road between
+amts,2,amts-3762,Texell Industry,72.4606930,23.1210150,amts-5508,15.9,code+name,no major road between
+amts,2,amts-3763,Gujarat Vidyut Board (Santej),72.4580610,23.1239530,amts-3775,2.5,code+name,no major road between
+amts,2,amts-3764,Shah Metal Ind.,72.4560930,23.1258710,amts-3774,7.0,code+name,no major road between
+amts,2,amts-3765,R.Con Engg.,72.4541200,23.1277180,amts-3773,17.2,code+name,no major road between
+amts,2,amts-3767,Cheharnagar,72.4437300,23.1421000,amts-3771,12.5,code+name,no major road between
+amts,2,amts-3787,Parasnagar BRT,72.5433090,23.0554590,amts-3829,15.3,code+name,no major road between
+amts,2,amts-3793,Geening Press,72.6165360,23.0448380,amts-7159,1.5,code+name,no major road between
+amts,2,amts-3794,Ashok Mills,72.6195450,23.0469450,amts-7160,4.1,code+name,no major road between
+amts,2,amts-3815,Cadila Laboratories,72.6154550,22.9820680,amts-3905,14.6,code+name,no major road between
+amts,2,amts-3830,Parshwanath Jain Mandir BRT,72.5391840,23.0576700,amts-3860,15.4,code+name,no major road between
+amts,2,amts-3835,Rajhans Society,72.5551150,23.0314500,amts-3858,25.9,code+name,no major road between
+amts,2,amts-3836,St. Xaviers Corner,72.5550080,23.0332660,amts-3857,13.8,code+name,no major road between
+amts,2,amts-3883,Saraswati Vidyalay,72.6457630,22.9438830,amts-3888,3.9,code+name,no major road between
+amts,3,amts-3884,Vinobabhavenagar (Pravesh),72.6489680,22.9387710,amts-3887;amts-7975,9.3,code+name,no major road between
+amts,3,amts-3885,Vinobabhavenagar,72.6487860,22.9363130,amts-3886;amts-7974,23.0,code+name,no major road between
+amts,2,amts-3927,Vitthalnagar,72.6002050,23.0542750,amts-7293,67.5,code+name,no major road between
+amts,2,amts-3929,Taanki (Sadhu Vaswani School),72.6272710,23.0810860,amts-3946,54.2,code+name,no major road between
+amts,2,amts-3935,Nana Chiloda,72.6682880,23.1009380,amts-7209,43.8,code+name,no major road between
+amts,2,amts-3936,Nana Chiloda(Mnu.Octroi),72.6697900,23.1040300,amts-7210,2.6,code+name,no major road between
+amts,2,amts-3939,Nana Chiloda(Mnu.Octroi),72.6697510,23.1036800,amts-7257,3.6,code+name,no major road between
+amts,2,amts-3951,Memco Cross Road,72.6299110,23.0540580,amts-7379,2.2,code+name,no major road between
+amts,2,amts-3952,Somnath Mahadev (Rameshwar Mahadev),72.6229260,23.0581580,amts-7380,12.6,code+name,no major road between
+amts,2,amts-3957,Government Press,72.5999060,23.0563900,amts-7393,5.9,code+name,no major road between
+amts,2,amts-3986,Nehru Park (Vastrapur Talav),72.5285610,23.0375350,amts-4977,74.8,code+name,no major road between
+amts,2,amts-4022,Adam Sahebni Dargah,72.5961830,23.0136060,amts-4866,4.4,code+name,no major road between
+amts,2,amts-4024,Kalol Mehsana Cross Road,72.5759160,23.1751230,amts-4060,74.5,code+name,no major road between
+amts,2,amts-4039,Galaxy Cinema,72.6531150,23.0784300,amts-4289,11.8,code+name,no major road between
+amts,2,amts-4046,Bhadreshwar,72.6389400,23.0861010,amts-5612,55.9,code+name,no major road between
+amts,2,amts-4064,Jogni Matanu Mandir,72.6126830,22.9508530,amts-4835,16.7,code+name,no major road between
+amts,2,amts-4065,Bhathijinu Mandir,72.6185390,22.9327480,amts-4834,17.3,code+name,no major road between
+amts,2,amts-4071,Kaans (Gorno Kuvo),72.6195450,22.9870150,amts-7993,1.5,code+name,no major road between
+amts,3,amts-4077,Mahalakshmi Talav (Vatva),72.6173310,22.9520460,amts-4528;amts-4895,4.1,code+name,no major road between
+amts,2,amts-4082,Shyamaprasad Garib Aawas Yojana,72.6228040,22.9642250,amts-4890,22.3,code+name,no major road between
+amts,2,amts-4106,Ramdevnagar BRT,72.5127800,23.0275250,amts-4107,13.1,code+name,no major road between
+amts,2,amts-4108,Saijpur Towers BRT,72.6398390,23.0613190,amts-4109,5.5,code+name,no major road between
+amts,2,amts-4111,Yash Tenament,72.6231650,22.9719160,amts-4899,19.7,code+name,no major road between
+amts,2,amts-4129,Manmohan Park,72.6619830,23.0325530,amts-7607,27.7,code+name,no major road between
+amts,2,amts-4133,S.P.Ring Road (Odhav Gidc),72.6742900,23.0309950,amts-4909,0.7,code+name,no major road between
+amts,2,amts-4142,Willson Printcity,72.4558900,22.9384510,amts-4595,13.1,code+name,no major road between
+amts,2,amts-4161,Jamalpur Chakla,72.5825800,23.0142360,amts-5318,10.8,code+name,no major road between
+amts,2,amts-4164,Bapunagar,72.6339750,23.0340780,amts-7590,0.9,code+name,no major road between
+amts,2,amts-4165,Gyaspur Gam,72.5374950,22.9668150,amts-4948,12.3,code+name,no major road between
+amts,2,amts-4174,Telephone Exchange (Vasna),72.5473110,22.9999110,amts-4958,10.5,code+name,no major road between
+amts,2,amts-4186,Sandesh Press,72.5247810,23.0404280,amts-4976,2.7,code+name,no major road between
+amts,2,amts-4196,Sola Bhagwat Vidyapith,72.5206030,23.0870210,amts-4988,5.4,code+name,no major road between
+amts,2,amts-4199,Chaitanya Society,72.5603580,23.0451200,amts-5005,7.7,code+name,no major road between
+amts,2,amts-4200,Rajkamal Park,72.5589460,23.0450010,amts-5004,28.9,code+name,no major road between
+amts,2,amts-4201,Swati Society,72.5567360,23.0451400,amts-5003,3.8,code+name,no major road between
+amts,2,amts-4206,Someshwar Park,72.5242510,23.0605950,amts-4999,26.4,code+name,no major road between
+amts,2,amts-4215,Thakkarnagar Approach,72.6412500,23.0397110,amts-5019,2.7,code+name,no major road between
+amts,2,amts-4223,Shraddhadeep Complex,72.5499030,23.0629280,amts-5011,14.5,code+name,no major road between
+amts,2,amts-4225,Sargam Apartment,72.5462410,23.0580460,amts-5010,26.4,code+name,no major road between
+amts,2,amts-4226,Chandani Flats,72.5438260,23.0586280,amts-5009,18.6,code+name,no major road between
+amts,2,amts-4227,Arjun Tower,72.5407360,23.0611780,amts-5008,20.3,code+name,no major road between
+amts,2,amts-4231,Manmohan Park,72.6620230,23.0323260,amts-7052,37.1,code+name,no major road between
+amts,2,amts-4236,Harivilla Apartment,72.5288260,23.0758860,amts-5026,23.8,code+name,no major road between
+amts,2,amts-4240,Sola Gam,72.5154940,23.0762960,amts-5022,11.4,code+name,no major road between
+amts,2,amts-4241,Ramdevpir nu Mandir,72.5156130,23.0754580,amts-5716,4.6,code+name,no major road between
+amts,2,amts-4248,Vijay Mills,72.6225700,23.0491800,amts-5030,8.9,code+name,no major road between
+amts,2,amts-4261,Star Bazaar BRT,72.5241050,23.0262130,amts-4457,15.1,code+name,no major road between
+amts,2,amts-4262,Tapovan Society,72.6203100,23.0370200,amts-5062,52.0,code+name,no major road between
+amts,2,amts-4263,Annapurna Matanu Mandir,72.6242480,23.0377150,amts-5061,13.3,code+name,no major road between
+amts,2,amts-4264,Chandraprakash Hall,72.6270710,23.0376500,amts-5060,28.7,code+name,no major road between
+amts,2,amts-4268,Nikol Gam,72.6651880,23.0409830,amts-5057,8.0,code+name,no major road between
+amts,2,amts-4269,Surbhi Residency,72.6680610,23.0414260,amts-5056,30.1,code+name,no major road between
+amts,2,amts-4281,Ambe mata nu Mandir,72.6223650,22.9503160,amts-5324,8.1,code+name,no major road between
+amts,3,amts-4283,Vatva Railway Colony,72.6313130,22.9535490,amts-4785;amts-5063,14.1,code+name,no major road between
+amts,4,amts-4296,Shriniwas Anviro,72.6710200,23.0997080,amts-5078;amts-7208;amts-7259,83.3,code+name,no major road between
+amts,3,amts-4297,Mecas,72.6743410,23.0962700,amts-5077;amts-7260,10.9,code+name,no major road between
+amts,2,amts-4300,Hanumannagar,72.6267600,23.0609460,amts-5109,2.1,code+name,no major road between
+amts,2,amts-4301,Bhagwati Vidyalay,72.6288200,23.0633030,amts-5108,10.7,code+name,no major road between
+amts,2,amts-4303,Adarsh School,72.6330150,23.0666380,amts-5106,29.0,code+name,no major road between
+amts,2,amts-4304,Bhargav Society,72.6343250,23.0675030,amts-5105,32.7,code+name,no major road between
+amts,2,amts-4305,Bangla Area Chowk,72.6363930,23.0704230,amts-5103,8.3,code+name,no major road between
+amts,2,amts-4306,Kubernagar Bangla,72.6361860,23.0710260,amts-5102,18.7,code+name,no major road between
+amts,2,amts-4307,Parikshitlalnagar,72.5880850,23.0048830,amts-5115,30.3,code+name,no major road between
+amts,2,amts-4319,Amjipura Gam (S.T. Stand),72.5325210,22.9190900,amts-5122,7.6,code+name,no major road between
+amts,2,amts-4321,Babuji Farm,72.5272010,22.9148610,amts-5120,23.7,code+name,no major road between
+amts,2,amts-4322,Naklang Mahadev Mandir,72.5254230,22.9129550,amts-5119,11.7,code+name,no major road between
+amts,2,amts-4324,Jogni Matanu Mandir,72.5217000,22.9018500,amts-5117,15.5,code+name,no major road between
+amts,2,amts-4333,Vaikunth Bunglows,72.6699030,23.0501400,amts-6100,56.7,code+name,no major road between
+amts,2,amts-4341,Kathwada Gam,72.7059680,23.0584180,amts-5134,21.1,code+name,no major road between
+amts,2,amts-4342,Pardhol Cross Road,72.7082160,23.0618380,amts-5133,1.0,code+name,no major road between
+amts,2,amts-4357,S.P.Ring Road (Dahegam Circle),72.6863480,23.0886610,amts-4800,12.3,code+name,no major road between
+amts,2,amts-4358,Bilasiya (Juna Octroinaka),72.6896010,23.0907830,amts-5618,4.5,code+name,no major road between
+amts,2,amts-4369,Taanki,72.6273950,23.0810280,amts-5076,41.4,code+name,no major road between
+amts,2,amts-4370,Dharanendranagar,72.6598000,23.0698410,amts-5161,3.1,code+name,no major road between
+amts,2,amts-4373,Shyam Farm House,72.6651530,23.0567560,amts-5158,22.1,code+name,no major road between
+amts,2,amts-4375,Shukan Bunglows,72.6641260,23.0508880,amts-7454,19.5,code+name,no major road between
+amts,2,amts-4381,Haridarshan Char Rasta,72.6729550,23.0697860,amts-5536,32.0,code+name,no major road between
+amts,2,amts-4386,Chharanagar,72.6388680,23.0713730,amts-5170,5.2,code+name,no major road between
+amts,2,amts-4387,Kubernagar,72.6364680,23.0702660,amts-5169,23.4,code+name,no major road between
+amts,2,amts-4395,Dhulabhaini Chali,72.6165680,23.0276750,amts-5184,39.3,code+name,no major road between
+amts,2,amts-4400,L.B.Shastri Stadium,72.6286110,23.0283530,amts-7013,36.1,code+name,no major road between
+amts,2,amts-4401,Bajarang Society,72.6358480,23.0295200,amts-5175,60.8,code+name,no major road between
+amts,2,amts-4402,Anand Flats,72.6359360,23.0312850,amts-5174,11.5,code+name,no major road between
+amts,2,amts-4403,New India Colony (Nikol),72.6744160,23.0550010,amts-5204,38.7,code+name,no major road between
+amts,2,amts-4416,Bapunagar,72.6340000,23.0338600,amts-7631,18.7,code+name,no major road between
+amts,5,amts-4422,Lakshminarayan Society,72.6190710,22.9931960,amts-5226;amts-7952;amts-7996;amts-8258,28.6,code+name,no major road between
+amts,2,amts-4423,Pimpaleshwar Mahadev,72.6192750,22.9914430,amts-8224,7.8,code+name,no major road between
+amts,2,amts-4424,Kaans (Gorno Kuvo),72.6197510,22.9870430,amts-7955,47.4,code+name,no major road between
+amts,2,amts-4426,Jashodanagar Tekara,72.6270280,22.9805760,amts-5223,42.3,code+name,no major road between
+amts,2,amts-4430,Shala Mandir,72.6386550,22.9555080,amts-5219,14.4,code+name,no major road between
+amts,3,amts-4431,G.I.D.C. Turning,72.6395130,22.9527560,amts-5218;amts-7980,74.2,code+name,no major road between
+amts,4,amts-4432,Vinzol Panini Taanki,72.6410250,22.9517300,amts-5217;amts-7968;amts-7979,26.5,code+name,no major road between
+amts,2,amts-4433,Ayojannagar Approach,72.6445950,22.9501580,amts-5216,24.1,code+name,no major road between
+amts,4,amts-4434,Bharabhaino Kuvo,72.6445630,22.9477460,amts-5215;amts-7970;amts-7977,25.2,code+name,no major road between
+amts,4,amts-4435,Limdi (Vinobabhavenagar),72.6437360,22.9473110,amts-5214;amts-7971;amts-7976,10.0,code+name,no major road between
+amts,2,amts-4436,Saraswati Vidyalay,72.6450410,22.9447160,amts-5213,5.4,code+name,no major road between
+amts,2,amts-4437,Garnala (Sindhavaimata),72.6401130,22.9419580,amts-5212,2.1,code+name,no major road between
+amts,2,amts-4438,Sainath Apartment,72.6382510,22.9458360,amts-5211,22.0,code+name,no major road between
+amts,2,amts-4448,Jain Milan Society,72.6404880,23.0041780,amts-7817,5.4,code+name,no major road between
+amts,2,amts-4449,Anjali Vidyalay,72.6404410,23.0006700,amts-7818,0.3,code+name,no major road between
+amts,2,amts-4450,Jogeshwar Estate,72.6387730,22.9972460,amts-7819,5.4,code+name,no major road between
+amts,2,amts-4451,Dhanjibhai Industrial Estate,72.6367080,22.9947850,amts-7820,6.0,code+name,no major road between
+amts,2,amts-4458,Sterling City BRT,72.4691490,23.0324740,amts-4459,12.9,code+name,no major road between
+amts,2,amts-4460,Swagat Bungalow BRT,72.4858080,23.0278880,amts-4461,14.1,code+name,no major road between
+amts,2,amts-4504,Bhakti Circle,72.6816210,23.0520960,amts-4818,4.9,code+name,no major road between
+amts,2,amts-4508,Shubhmangal society,72.5489810,23.0899860,amts-5297,12.9,code+name,no major road between
+amts,2,amts-4515,Bibi Talav,72.6112850,22.9601350,amts-5327,10.7,code+name,no major road between
+amts,2,amts-4521,Gujcomasol,72.5964350,22.9628730,amts-5310,22.8,code+name,no major road between
+amts,2,amts-4522,Dayaram Printary,72.6000260,22.9620560,amts-4836,16.4,code+name,no major road between
+amts,2,amts-4524,Sadani Dhabi,72.6063510,22.9606460,amts-5308,12.3,code+name,no major road between
+amts,2,amts-4526,Panini Taanki(Vatva),72.6138430,22.9530360,amts-5326,6.0,code+name,no major road between
+amts,2,amts-4527,Kashiba Hospital,72.6158730,22.9529850,amts-5307,5.8,code+name,no major road between
+amts,2,amts-4529,Vaishya Sabha,72.5834760,23.0178460,amts-4906,13.4,code+name,no major road between
+amts,2,amts-4541,Vatva Railway Crossing,72.6312650,22.9539150,amts-5321,35.4,code+name,no major road between
+amts,2,amts-4545,Fatehwadi Gam,72.4979260,22.9761310,amts-5359,58.9,code+name,no major road between
+amts,2,amts-4551,Zanab Farm,72.5024500,22.9533860,amts-5352,16.5,code+name,no major road between
+amts,2,amts-4564,Varsha Flats,72.5681150,23.0060010,amts-7086,7.6,code+name,no major road between
+amts,2,amts-4565,Prabhudas Thakkar College,72.5664680,23.0034890,amts-7085,6.0,code+name,no major road between
+amts,2,amts-4566,Parityag Society,72.5646100,23.0010410,amts-7084,5.9,code+name,no major road between
+amts,2,amts-4567,Alok Appartment,72.5617660,22.9990030,amts-7083,9.2,code+name,no major road between
+amts,2,amts-4568,Jain Wadi,72.5605290,22.9978510,amts-7082,6.0,code+name,no major road between
+amts,2,amts-4569,Rangsagar Flats,72.5585200,22.9966410,amts-7081,11.7,code+name,no major road between
+amts,2,amts-4575,Rajivnagar,72.5051700,22.9902060,amts-5370,10.8,code+name,no major road between
+amts,2,amts-4576,Saiyadwad,72.5035500,22.9905500,amts-5369,7.3,code+name,no major road between
+amts,2,amts-4577,D.A.V.International School,72.5014850,22.9942560,amts-5368,61.3,code+name,no major road between
+amts,2,amts-4578,K.P.Femina,72.4993210,22.9954750,amts-5367,12.0,code+name,no major road between
+amts,2,amts-4579,Siddhi Vinayak Tower,72.4986760,22.9944530,amts-5366,25.0,code+name,no major road between
+amts,2,amts-4580,Adani Vidyavihar,72.4982910,22.9917200,amts-5365,34.5,code+name,no major road between
+amts,2,amts-4582,Pagathiya,72.5831780,23.0154580,amts-5380,6.2,code+name,no major road between
+amts,2,amts-4584,Sarkhej Bus Stand,72.5047060,22.9877960,amts-5379,48.8,code+name,no major road between
+amts,2,amts-4606,Manekbag Post Office,72.5428380,23.0158280,amts-5427,16.4,code+name,no major road between
+amts,2,amts-4608,Bal Gayatri Society,72.5337730,23.0125350,amts-5424,7.9,code+name,no major road between
+amts,2,amts-4609,Shakti Vidyalay,72.5330880,23.0108360,amts-5423,15.1,code+name,no major road between
+amts,2,amts-4617,Shaktinilay Society,72.5140100,23.0075630,amts-5415,6.6,code+name,no major road between
+amts,2,amts-4622,Vodafon Office,72.5022980,23.0012560,amts-5410,9.9,code+name,no major road between
+amts,2,amts-4647,Mumatpura Gam,72.4901640,23.0151720,amts-5448,16.6,code+name,no major road between
+amts,2,amts-4652,Jodhpur Gam,72.5208460,23.0168560,amts-4964,0.2,code+name,no major road between
+amts,2,amts-4653,Ghuma Talav,72.4480280,23.0303610,amts-5462,51.5,code+name,no major road between
+amts,2,amts-4654,Suril Villa,72.4451030,23.0272900,amts-5461,8.9,code+name,no major road between
+amts,2,amts-4655,Krishna Shelbi Hospital (Ghuma),72.4420030,23.0239180,amts-5460,62.2,code+name,no major road between
+amts,2,amts-4673,Master Farm,72.5271380,23.1454260,amts-5477,13.7,code+name,no major road between
+amts,2,amts-4674,Rahapura,72.5225660,23.1455430,amts-5476,17.2,code+name,no major road between
+amts,2,amts-4675,Lilapur Gam,72.5141510,23.1474350,amts-5475,1.5,code+name,no major road between
+amts,2,amts-4677,Khodiyar Cross Road,72.5402150,23.1452760,amts-5488,26.8,code+name,no major road between
+amts,2,amts-4679,Kv Farm,72.5364650,23.1495260,amts-5487,13.8,code+name,no major road between
+amts,2,amts-4680,Heema Farm,72.5332180,23.1532550,amts-5486,32.3,code+name,no major road between
+amts,2,amts-4681,Suez Farm,72.5339660,23.1597000,amts-5485,6.5,code+name,no major road between
+amts,2,amts-4682,Nageshwar Farm,72.5313830,23.1638330,amts-5484,6.5,code+name,no major road between
+amts,2,amts-4683,Ambika Farm,72.5218230,23.1659760,amts-5483,36.1,code+name,no major road between
+amts,2,amts-4691,Arjun Homes,72.5519130,23.0684200,amts-5495,13.9,code+name,no major road between
+amts,2,amts-4692,Menarav Hall,72.5507850,23.0705260,amts-5494,66.4,code+name,no major road between
+amts,2,amts-4696,Ishwar Bhuvan,72.5548530,23.0409510,amts-5507,49.8,code+name,no major road between
+amts,2,amts-4697,Swati Society,72.5551930,23.0450460,amts-5506,8.7,code+name,no major road between
+amts,2,amts-4707,Shridhar Society,72.6705550,23.0687010,amts-5535,9.2,code+name,no major road between
+amts,2,amts-4708,Kamal Duplex,72.6696750,23.0668110,amts-5534,16.2,code+name,no major road between
+amts,2,amts-4709,Satva Sharda Part-1,72.6661080,23.0662910,amts-5533,6.9,code+name,no major road between
+amts,2,amts-4718,Girnaribapu Ashram,72.4744080,23.1289110,amts-5523,21.5,code+name,no major road between
+amts,2,amts-4719,Gopal Poly Plast,72.4739730,23.1313050,amts-5522,67.7,code+name,no major road between
+amts,2,amts-4720,Gujarat Rafiya Industries,72.4732150,23.1355710,amts-5521,9.4,code+name,no major road between
+amts,2,amts-4722,Vadsar Airforce Station,72.4709850,23.1447330,amts-5519,19.0,code+name,no major road between
+amts,2,amts-4725,Arvind Mills Vadsar,72.4589740,23.1660430,amts-5725,8.8,code+name,no major road between
+amts,2,amts-4731,Nutan Vidya Vihar,72.5424430,23.0686900,amts-5492,5.3,code+name,no major road between
+amts,2,amts-4732,Shiv Vidyalay,72.5374760,23.0685180,amts-5490,16.9,code+name,no major road between
+amts,2,amts-4740,Arna Clothing,72.4605450,23.1633480,amts-5516,22.8,code+name,no major road between
+amts,2,amts-4752,Yogeshwar Kutir,72.5599160,23.0881030,amts-5558,21.7,code+name,no major road between
+amts,2,amts-4756,Municipal Garden,72.5697400,23.0926680,amts-5553,15.8,code+name,no major road between
+amts,2,amts-4757,Baliyadev Mandir (GST),72.5721960,23.0921310,amts-5552,29.6,code+name,no major road between
+amts,2,amts-4758,Jambu Chowk,72.5748580,23.0914910,amts-5551,7.9,code+name,no major road between
+amts,2,amts-4759,Kali Gam,72.5756060,23.0908550,amts-5550,7.6,code+name,no major road between
+amts,2,amts-4769,Varahi Society,72.5749710,23.1006880,amts-5599,13.6,code+name,no major road between
+amts,2,amts-4772,Ravalwas,72.5599230,23.1253300,amts-5601,2.8,code+name,no major road between
+amts,2,amts-4786,Chharanagar,72.6426510,23.0678230,amts-5614,14.9,code+name,no major road between
+amts,4,amts-4804,Vatva Gam,72.6128750,22.9537060,amts-5636;amts-9406;amts-9407,77.3,code+name,no major road between
+amts,2,amts-4805,Mahadevpura,72.6123560,22.9468180,amts-5635,24.1,code+name,no major road between
+amts,2,amts-4806,Nava Vatva Gram Panchayat,72.6147730,22.9389900,amts-5634,15.3,code+name,no major road between
+amts,2,amts-4807,Vatva ring road,72.6178650,22.9339330,amts-5633,12.2,code+name,no major road between
+amts,2,amts-4808,Namdar Farm,72.6248870,22.9275610,amts-5632,9.4,code+name,no major road between
+amts,2,amts-4811,Gamdi Gam,72.6358210,22.9068550,amts-5630,8.7,code+name,no major road between
+amts,2,amts-4812,Chosar Char Rasta,72.6342710,22.9028020,amts-5629,11.2,code+name,no major road between
+amts,2,amts-4892,Gujarat Offset,72.6200550,22.9607540,amts-9187,22.1,code+name,no major road between
+amts,2,amts-4917,Gandhi Park,72.6410460,23.0277700,amts-7626,6.8,code+name,no major road between
+amts,2,amts-4919,Mohannagar,72.6366410,23.0333010,amts-7630,3.5,code+name,no major road between
+amts,2,amts-4952,Shankarda Hall,72.5483600,23.0709700,amts-7873,2.8,code+name,no major road between
+amts,2,amts-5035,Sayona Tilak-1 (Jagatpur),72.5477350,23.0985300,amts-8415,12.6,code+name,no major road between
+amts,2,amts-5036,Vandematram Icon,72.5473210,23.0972650,amts-8416,10.2,code+name,no major road between
+amts,2,amts-5037,Vandematram Arcade,72.5464850,23.0949610,amts-8417,12.6,code+name,no major road between
+amts,2,amts-5041,Simran Avenue,72.5479110,23.0861380,amts-8423,3.7,code+name,no major road between
+amts,2,amts-5042,Shriji Residency,72.5482000,23.0845130,amts-8424,6.1,code+name,no major road between
+amts,2,amts-5104,Railway Siding,72.6370480,23.0686580,amts-5168,25.8,code+name,no major road between
+amts,2,amts-5144,S.P.Ring Road (Dahegam Circle),72.6865700,23.0886850,amts-5619,32.7,code+name,no major road between
+amts,2,amts-5167,L.G.Hospital Corner,72.6073350,22.9999690,amts-5232,49.3,code+name,no major road between
+amts,2,amts-5171,Maya Cinema,72.6422500,23.0818880,amts-5613,54.6,code+name,no major road between
+amts,2,amts-5181,Sonariya Blocks,72.6218200,23.0288530,amts-8953,43.1,code+name,no major road between
+amts,2,amts-5200,Gandhi Park,72.6410980,23.0280210,amts-7595,7.7,code+name,no major road between
+amts,2,amts-5205,Mohannagar,72.6368510,23.0333450,amts-7591,1.6,code+name,no major road between
+amts,2,amts-5225,Pimpaleshwar Mahadev,72.6192160,22.9913700,amts-8257,4.4,code+name,no major road between
+amts,2,amts-5241,Dhanjibhai Industrial Estate,72.6365430,22.9948550,amts-7918,2.8,code+name,no major road between
+amts,2,amts-5242,Jogeshwar Estate,72.6386600,22.9972730,amts-7919,5.0,code+name,no major road between
+amts,2,amts-5243,Anjali Vidyalay,72.6403200,23.0007650,amts-7920,2.4,code+name,no major road between
+amts,2,amts-5244,Jain Milan Society,72.6402060,23.0044950,amts-7921,3.0,code+name,no major road between
+amts,2,amts-5265,Arman Bunglows,72.5029550,23.0430950,amts-6371,1.5,code+name,no major road between
+amts,2,amts-5298,Madhav Farm,72.5475930,23.0875330,amts-8422,0.4,code+name,no major road between
+amts,2,amts-5344,Shakti Infrastructure & Hot Mix Plant,72.4841830,22.9042400,amts-7069,9.6,code+name,no major road between
+amts,2,amts-5514,Moti Bhoyan Chokdi,72.4512130,23.1750460,amts-5546,30.5,code+name,no major road between
+amts,2,amts-5515,Arvind Mills Vadsar,72.4592010,23.1658450,amts-5728,4.4,code+name,no major road between
+amts,2,amts-5568,Abunagar Society (Ioc Road),72.5679130,23.1038160,amts-5600,12.1,code+name,no major road between
+amts,2,amts-5658,Ayodhya Apartment,72.6130230,22.9429160,amts-5664,12.9,code+name,no major road between
+amts,2,amts-5659,Kutir vidhyalay (Vatva),72.6131260,22.9525910,amts-5663,12.1,code+name,no major road between
+amts,2,amts-5661,Swasar Pravesh - 1,72.6355800,22.9058280,amts-5666,10.6,code+name,no major road between
+amts,2,amts-5662,Nilkanth Kutir,72.6355210,22.9086450,amts-5749,9.1,code+name,no major road between
+amts,2,amts-5717,Sukan Residency,72.5177950,23.0814410,amts-7097,8.2,code+name,no major road between
+amts,2,amts-5718,Saibaba ni Nagari,72.5196430,23.0837650,amts-7096,7.7,code+name,no major road between
+amts,2,amts-5726,Shri Balak Cutter,72.4566100,23.1704310,amts-5727,31.7,code+name,no major road between
+amts,2,amts-5732,Harsh Society,72.5728110,23.1014610,amts-5733,22.6,code+name,no major road between
+amts,2,amts-5773,Vastral Metro Station,72.6683190,23.0070000,amts-5774,23.1,code+name,no major road between
+amts,2,amts-5775,Ved Arced,72.6690700,23.0094780,amts-5776,22.2,code+name,no major road between
+amts,2,amts-5777,Girivar Gelexy,72.6696490,23.0123420,amts-5778,22.9,code+name,no major road between
+amts,2,amts-5789,Marutinagar,72.6770860,23.0359690,amts-5790,31.5,code+name,no major road between
+amts,2,amts-5809,Sardar Party Plot (S.P.Ring Road),72.6888310,23.0695170,amts-9099,19.8,code+name,no major road between
+amts,2,amts-5810,Sardar Party Plot (S.P.Ring Road),72.6888610,23.0698170,amts-9100,39.9,code+name,no major road between
+amts,2,amts-5835,Tapovan Circle (S.P.Ring Road),72.6151350,23.1189110,amts-5836,35.9,code+name,no major road between
+amts,2,amts-5855,Hare Krushna Mandir(bhadaj),72.4574930,23.0973740,amts-5856,24.3,code+name,no major road between
+amts,2,amts-5857,Ahemdabad Dental College,72.4522120,23.0976520,amts-5858,26.4,code+name,no major road between
+amts,2,amts-5873,Ahvadiya Talav(New Ranip),72.5638760,23.0869750,amts-5874,6.6,code+name,no major road between
+amts,2,amts-5898,Railway Crossing,72.5579610,23.1024180,amts-5899,10.9,code+name,no major road between
+amts,2,amts-5914,Vishnudhara Garden,72.5425550,23.1061600,amts-5915,16.4,code+name,no major road between
+amts,2,amts-5930,Festival Residency,72.5459210,23.1316450,amts-5931,13.2,code+name,no major road between
+amts,2,amts-5932,Vaishnodevi Circle(Zydus Life),72.5418760,23.1327310,amts-5933,34.3,code+name,no major road between
+amts,2,amts-5949,Ananta Flats,72.5431560,23.1107420,amts-5950,16.5,code+name,no major road between
+amts,2,amts-5954,Kalgi Apartment,72.6092940,22.9927100,amts-5955,14.0,code+name,no major road between
+amts,2,amts-5968,Birju Farm,72.6263580,22.9252280,amts-5969,20.2,code+name,no major road between
+amts,2,amts-5984,Satya Sagar Society,72.5550170,23.0797680,amts-5985,9.3,code+name,no major road between
+amts,2,amts-5986,Arjun Ashram,72.5570390,23.0805870,amts-5987,7.2,code+name,no major road between
+amts,2,amts-5998,Municipal Staff Quarters,72.5815570,23.0451910,amts-5999,20.5,code+name,no major road between
+amts,2,amts-6014,Rajivnagar (Chandkheda),72.5957530,23.1200900,amts-6015,7.8,code+name,no major road between
+amts,2,amts-6020,Y.M.C.A Club Char Rasta,72.5005370,23.0080250,amts-6021,7.4,code+name,no major road between
+amts,2,amts-6046,Maher Street (Club O Seven),72.4547270,23.0070370,amts-6047,6.1,code+name,no major road between
+amts,2,amts-6050,Bopal-Sanand Cross Road,72.4479230,23.0060020,amts-6051,6.9,code+name,no major road between
+amts,2,amts-6052,Orachid Wally,72.4439300,23.0062690,amts-6053,14.8,code+name,no major road between
+amts,2,amts-6056,Shela Gam,72.4427020,23.0093420,amts-6057,4.3,code+name,no major road between
+amts,2,amts-6060,Valiba Shopping Center,72.6637940,22.9298860,amts-6061,6.8,code+name,no major road between
+amts,2,amts-6078,Jalpa Society,72.6553360,23.0680280,amts-6079,3.1,code+name,no major road between
+amts,2,amts-6092,Nikol Fire Station,72.6665160,23.0564420,amts-6093,13.7,code+name,no major road between
+amts,2,amts-6094,Oshian Party Plot,72.6697590,23.0562120,amts-6095,10.0,code+name,no major road between
+amts,2,amts-6097,Tirthbhumi Residency,72.6711140,23.0559590,amts-7355,2.9,code+name,no major road between
+amts,2,amts-6103,Raj Ratna Bunglows,72.6279640,22.9839370,amts-6104,8.8,code+name,no major road between
+amts,2,amts-6105,Om Kaleshwar Mahadev,72.6295100,22.9848580,amts-6106,19.3,code+name,no major road between
+amts,2,amts-6107,Sitaram Chowk,72.6329810,22.9848170,amts-6108,10.0,code+name,no major road between
+amts,2,amts-6109,Parmeshwar Bunglows,72.6328100,22.9836950,amts-6110,13.9,code+name,no major road between
+amts,2,amts-6111,Indrapuri Township (Trikampura),72.6321460,22.9821640,amts-6112,3.6,code+name,no major road between
+amts,2,amts-6136,Madhav Homes,72.6548100,22.9906940,amts-6137,9.1,code+name,no major road between
+amts,2,amts-6138,Doon School,72.6576690,22.9898550,amts-6139,6.3,code+name,no major road between
+amts,2,amts-6140,Galaxy Corel,72.6579430,22.9923700,amts-6141,4.1,code+name,no major road between
+amts,2,amts-6165,Giradharnagar Overbridge,72.5966950,23.0434070,amts-6166,4.7,code+name,no major road between
+amts,2,amts-6169,Industrial Estate,72.6201880,23.0311010,amts-6170,4.1,code+name,no major road between
+amts,2,amts-6236,Saurastra Patel Kanya Chatralya,72.5422160,23.0517350,amts-6237,18.1,code+name,no major road between
+amts,2,amts-6261,Shertha Gam,72.5470140,23.2009060,amts-6262,4.4,code+name,no major road between
+amts,2,amts-6305,Shukan Complex,72.4838340,23.2532800,amts-6306,16.0,code+name,no major road between
+amts,2,amts-6315,Aanandpura Gam,72.4738630,23.2091510,amts-6316,3.3,code+name,no major road between
+amts,2,amts-6317,Karnavati Society,72.4743860,23.2124080,amts-6318,2.9,code+name,no major road between
+amts,2,amts-6323,Ramnagar Cross Road,72.4759050,23.2243150,amts-6324,1.6,code+name,no major road between
+amts,2,amts-6347,Aaryan Homes,72.4781140,23.0513990,amts-6348,3.3,code+name,no major road between
+amts,2,amts-6349,Vasant Baug Party Plot,72.4766000,23.0494190,amts-6350,18.0,code+name,no major road between
+amts,2,amts-6351,Serono Skylesh,72.4752860,23.0483220,amts-6352,14.6,code+name,no major road between
+amts,2,amts-6353,Shivalaya Satatv,72.4732760,23.0470410,amts-6354,21.0,code+name,no major road between
+amts,2,amts-6355,Panchmukhi Hexa,72.4678480,23.0454560,amts-6356,38.1,code+name,no major road between
+amts,2,amts-6357,Neelkanth Villa Bunglows,72.4643590,23.0446410,amts-6358,40.5,code+name,no major road between
+amts,2,amts-6359,Madhav Advait,72.4616770,23.0437580,amts-6360,43.4,code+name,no major road between
+amts,2,amts-6361,Zion Skyfield,72.4587130,23.0431610,amts-6362,44.9,code+name,no major road between
+amts,2,amts-6363,D.P.S. School,72.4561780,23.0426970,amts-6364,42.7,code+name,no major road between
+amts,2,amts-6365,Antriskh (Bopal),72.4570500,23.0414700,amts-6366,3.5,code+name,no major road between
+amts,2,amts-6367,D.P.S. Railway Fatak,72.4581400,23.0401030,amts-6368,9.4,code+name,no major road between
+amts,2,amts-6369,Bopal,72.4640600,23.0355050,amts-6370,4.6,code+name,no major road between
+amts,2,amts-6374,Maruti Society,72.5390010,23.0664690,amts-6375,5.3,code+name,no major road between
+amts,2,amts-6384,Shital Park,72.5163020,23.0689460,amts-6385,6.2,code+name,no major road between
+amts,2,amts-6397,Sunvilla,72.6738970,23.0072820,amts-6398,3.6,code+name,no major road between
+amts,2,amts-6399,Suryam Ananta,72.6763120,23.0067530,amts-6400,3.0,code+name,no major road between
+amts,2,amts-6401,Arpan International School,72.6778390,23.0074470,amts-6402,2.2,code+name,no major road between
+amts,2,amts-6405,Mangalya Vatika,72.6818960,23.0143220,amts-6406,2.5,code+name,no major road between
+amts,2,amts-6415,Sarthak Homes,72.6922020,23.0156500,amts-6416,15.3,code+name,no major road between
+amts,2,amts-6417,Satva School,72.6922120,23.0170190,amts-6418,7.2,code+name,no major road between
+amts,2,amts-6419,Shrinath Society,72.6924810,23.0197120,amts-6420,8.4,code+name,no major road between
+amts,2,amts-6421,Viraj Flat,72.6928460,23.0218700,amts-6422,11.4,code+name,no major road between
+amts,2,amts-6455,S.V.P. Hospital,72.5730850,23.0187710,amts-6456,8.5,code+name,no major road between
+amts,2,amts-6471,Asarva Railway Station,72.6136240,23.0439550,amts-6472,4.1,code+name,no major road between
+amts,2,amts-7033,Ger No Kuvo,72.7032840,22.9494100,amts-7034,8.3,code+name,no major road between
+amts,2,amts-7035,Lakshmanpura,72.7083300,22.9505760,amts-7036,4.7,code+name,no major road between
+amts,2,amts-7051,Janatanagar (Manmohanpark),72.6625510,23.0311400,amts-7606,3.6,code+name,no major road between
+amts,2,amts-7173,Parshwanath Township,72.6522030,23.0559690,amts-7174,4.9,code+name,no major road between
+amts,2,amts-7213,Ranasan,72.6744050,23.1133750,amts-7254,62.0,code+name,no major road between
+amts,2,amts-7214,Wonder Cement,72.6766130,23.1176830,amts-7253,32.8,code+name,no major road between
+amts,2,amts-7216,Pancheshwar Mahadev,72.6837930,23.1325030,amts-7251,7.6,code+name,no major road between
+amts,2,amts-7219,Sadhanabhavan Brahmakumari,72.6935850,23.1481510,amts-7248,10.6,code+name,no major road between
+amts,2,amts-7220,Prabhupura,72.6980250,23.1543580,amts-7247,18.4,code+name,no major road between
+amts,2,amts-7324,Shilp -2,72.6615910,23.0588360,amts-7361,14.7,code+name,no major road between
+amts,2,amts-7326,Bhavani Chowk,72.6649660,23.0609680,amts-7359,23.1,code+name,no major road between
+amts,2,amts-7327,Sangath,72.6684110,23.0609000,amts-7358,19.9,code+name,no major road between
+amts,2,amts-7539,Adinathnagar,72.6618830,23.0150350,amts-7540,4.9,code+name,no major road between
+amts,2,amts-7596,Divyaprabha Apartment,72.6423710,23.0270430,amts-7625,7.1,code+name,no major road between
+amts,2,amts-7597,Kailas Estate,72.6427180,23.0257480,amts-7624,6.4,code+name,no major road between
+amts,2,amts-7598,Gopinath Society,72.6454060,23.0261660,amts-7623,4.6,code+name,no major road between
+amts,2,amts-7599,Krishna Park,72.6486210,23.0286110,amts-7622,7.7,code+name,no major road between
+amts,2,amts-7600,Viratnagar Canal (Tapshil Society),72.6483800,23.0302600,amts-7621,13.9,code+name,no major road between
+amts,2,amts-7737,Gaurinagar,72.5472670,23.0747380,amts-7742,8.5,code+name,no major road between
+amts,2,amts-7795,Sundaram Awas Yojana (Vastral),72.6703880,23.0022560,amts-7943,17.0,code+name,no major road between
+amts,2,amts-7796,Shyam-36,72.6706930,23.0035010,amts-7942,6.3,code+name,no major road between
+amts,2,amts-7797,Shivam Awas,72.6713150,23.0061250,amts-7941,2.7,code+name,no major road between
+amts,2,amts-7800,Madhav School,72.6631900,23.0027950,amts-7938,20.7,code+name,no major road between
+amts,2,amts-7805,Kalpataru Residency,72.6582350,22.9942980,amts-7933,28.0,code+name,no major road between
+amts,2,amts-7806,Bapasitaram Chowk,72.6624510,22.9935050,amts-7932,14.5,code+name,no major road between
+amts,2,amts-7807,Sarovar-4,72.6620210,22.9918910,amts-7931,8.2,code+name,no major road between
+amts,2,amts-7811,Lakshminagar,72.6491810,22.9966280,amts-7927,8.5,code+name,no major road between
+amts,2,amts-7812,Manidhar Society,72.6473130,22.9986780,amts-7926,31.7,code+name,no major road between
+amts,2,amts-7813,R.T.O. (East),72.6454650,23.0013050,amts-7925,6.2,code+name,no major road between
+amts,2,amts-7835,St. Joseph School,72.6074050,23.0143110,amts-7903,16.4,code+name,no major road between
+amts,2,amts-7963,M/S.K.B.Patel Industries,72.6340000,22.9687680,amts-7985,10.4,code+name,no major road between
+amts,2,amts-8099,Vishesh Residency,72.5361400,23.1024540,amts-8100,18.0,code+name,no major road between
+amts,2,amts-8103,Shrinagar Mill (Gurudwara),72.6044180,23.0306430,amts-8106,5.2,code+name,no major road between
+amts,2,amts-8107,Kalupur Metro Station,72.6044510,23.0279100,amts-8108,5.6,code+name,no major road between
+amts,2,amts-8233,Carmel Methodist Church,72.6324130,22.9887110,amts-8248,12.7,code+name,no major road between
+amts,2,amts-8234,Harinagar Society,72.6327500,22.9866700,amts-8247,8.3,code+name,no major road between
+amts,2,amts-8374,Puskar Industries,72.6432370,22.9651450,amts-8375,7.6,code+name,no major road between
+amts,2,amts-8376,Machhunagar,72.6420800,22.9648250,amts-8377,12.3,code+name,no major road between
+amts,2,amts-8380,Vatva Railway Fatak,72.6297710,22.9572500,amts-9408,11.2,code+name,no major road between
+amts,2,amts-8429,L.D.Engineering College BRT,72.5488830,23.0350320,amts-8430,9.7,code+name,no major road between
+amts,2,amts-8503,Amraiwadi,72.6242740,23.0067860,amts-8504,0.6,code+name,no major road between
+amts,2,amts-8517,Anand Tenament,72.5648370,23.0865940,amts-8518,12.4,code+name,no major road between
+amts,2,amts-8531,Slock Parisar,72.5381000,23.1020220,amts-8532,10.0,code+name,no major road between
+amts,2,amts-8617,Swaminarayn School,72.5661660,23.0825010,amts-8618,6.1,code+name,no major road between
+amts,2,amts-8629,Khodiyar Gam,72.5406940,23.1475180,amts-8630,4.0,code+name,no major road between
+amts,2,amts-8631,Krushnanagar (BRTS),72.6424730,23.0548990,amts-8632,7.1,code+name,no major road between
+amts,2,amts-8633,Vijay Park (BRTS),72.6418510,23.0513210,amts-8634,10.1,code+name,no major road between
+amts,2,amts-8635,Hirawadi (BRTS),72.6409560,23.0456590,amts-8636,9.6,code+name,no major road between
+amts,2,amts-8637,Thakkarnagar Approach (BRTS),72.6405610,23.0411450,amts-8638,8.1,code+name,no major road between
+amts,2,amts-8639,Gulbai Tekra (BRTS),72.5470510,23.0292880,amts-8640,7.9,code+name,no major road between
+amts,2,amts-8641,Dani Limda Road  (BRTS),72.5790910,22.9961050,amts-8642,13.4,code+name,no major road between
+amts,2,amts-8643,Chhipa Society(BRTS),72.5816690,22.9915370,amts-8644,10.1,code+name,no major road between
+amts,2,amts-8645,Chandola Lake (BRTS),72.5827080,22.9864630,amts-8646,14.1,code+name,no major road between
+amts,2,amts-8647,BRTS Work Shop(BRTS),72.5857880,22.9821470,amts-8648,14.5,code+name,no major road between
+amts,2,amts-8665,Manekbag Hall (BRTS),72.5439890,23.0183190,amts-8666,11.3,code+name,no major road between
+amts,2,amts-8667,L Colony (BRTS),72.5428810,23.0235160,amts-8668,8.4,code+name,no major road between
+amts,2,amts-8683,Lila Nagar (BRTS),72.6401550,23.0369680,amts-8684,15.7,code+name,no major road between
+amts,2,amts-8685,Bapunagar Approach (BRTS),72.6393650,23.0325860,amts-8686,15.1,code+name,no major road between
+amts,2,amts-8689,Sonini Chali Cross (BRTS),72.6383010,23.0205690,amts-8690,29.8,code+name,no major road between
+amts,2,amts-8695,Ramrajyanagar (BRTS),72.6382120,23.0080370,amts-8696,13.3,code+name,no major road between
+amts,2,amts-8697,Rabari Colony (BRTS),72.6369980,23.0043410,amts-8698,15.5,code+name,no major road between
+amts,2,amts-8699,Jogeshwari Society (BRTS),72.6355680,23.0004860,amts-8700,14.3,code+name,no major road between
+amts,2,amts-8701,Purvadeep Society (BRTS),72.6342760,22.9961400,amts-8702,13.4,code+name,no major road between
+amts,2,amts-8703,C.T.M. Cross Road (BRTS),72.6317880,22.9912780,amts-8704,8.7,code+name,no major road between
+amts,2,amts-8705,Express Highway Juction (BRTS),72.6276110,22.9873070,amts-8706,6.9,code+name,no major road between
+amts,2,amts-8707,Jashodanagar Cross Road (BRTS),72.6239310,22.9837910,amts-8708,8.2,code+name,no major road between
+amts,2,amts-8709,Ghodasar (BRTS),72.6101630,22.9785370,amts-8710,7.5,code+name,no major road between
+amts,2,amts-8711,Isanpur (BRTS),72.6023400,22.9761790,amts-8712,7.1,code+name,no major road between
+amts,2,amts-8724,Bhagyoday Society (Sukhramnagar),72.6187770,23.0143120,amts-8725,2.3,code+name,no major road between
+amts,2,amts-8728,Vatva Railway Station,72.6291120,22.9588560,amts-8729,4.3,code+name,no major road between
+amts,2,amts-8760,Suramy Gold,72.5236320,23.0886020,amts-8761,3.8,code+name,no major road between
+amts,2,amts-8762,Sola Bhagwat Mandir,72.5216400,23.0880480,amts-8763,4.0,code+name,no major road between
+amts,2,amts-8775,Suvrandham Avenue,72.5701130,23.0852300,amts-8776,4.0,code+name,no major road between
+amts,2,amts-8801,Shri Nand 8,72.6451300,22.9827340,amts-8802,14.0,code+name,no major road between
+amts,2,amts-8803,New Maninagar Police Choki,72.6427430,22.9842240,amts-8804,9.6,code+name,no major road between
+amts,2,amts-8807,Pushpanjali Vidhyalay,72.6429260,22.9929220,amts-8808,58.2,code+name,no major road between
+amts,2,amts-8809,Shivam Raw House,72.6474400,22.9936520,amts-8810,34.3,code+name,no major road between
+amts,2,amts-8811,Ashutosh Tenament,72.6486200,22.9949100,amts-8812,15.5,code+name,no major road between
+amts,2,amts-8813,Garnalu,72.6441780,22.9884080,amts-8814,4.8,code+name,no major road between
+amts,2,amts-8821,Chandkheda Fire Station,72.5996490,23.1191840,amts-8822,5.2,code+name,no major road between
+amts,2,amts-8823,Ashray Sarin,72.5981060,23.1187560,amts-8824,13.4,code+name,no major road between
+amts,2,amts-8825,Keshav Apartment,72.5954310,23.1170950,amts-8826,28.3,code+name,no major road between
+amts,2,amts-8827,Sanidhya Flora,72.5952780,23.1153270,amts-8828,5.0,code+name,no major road between
+amts,2,amts-8837,Vishatkrupa Tenament,72.5852190,23.1147290,amts-8838,26.0,code+name,no major road between
+amts,2,amts-8839,Fire Station Cross Road,72.6050480,23.1117850,amts-8840,5.2,code+name,no major road between
+amts,2,amts-8853,Sarita Residency (New India Colony),72.6759820,23.0572950,amts-9894,7.3,code+name,no major road between
+amts,2,amts-8869,Jasmin-2,72.5400740,23.1394980,amts-8870,20.1,code+name,no major road between
+amts,2,amts-8871,Mamta Farm,72.5407180,23.1431020,amts-8872,7.0,code+name,no major road between
+amts,2,amts-8875,Gokul Nagar,72.6638150,23.0147840,amts-8876,22.6,code+name,no major road between
+amts,2,amts-8877,Mangalam,72.6668630,23.0153860,amts-8878,32.2,code+name,no major road between
+amts,2,amts-8879,Takshshila Hebitet,72.6676660,23.0127950,amts-8880,33.3,code+name,no major road between
+amts,2,amts-8888,Hajipura Cross Road,72.4443120,23.1786650,amts-8889,6.3,code+name,no major road between
+amts,2,amts-8908,Sola Police Choki,72.5223720,23.0698510,amts-8909,9.9,code+name,no major road between
+amts,2,amts-8964,Kailash Kunj Bunglows,72.6675480,23.1050950,amts-8965,20.0,code+name,no major road between
+amts,2,amts-8966,Amardeep Apartment,72.6666520,23.1055690,amts-8967,16.6,code+name,no major road between
+amts,2,amts-8987,Vishv Umiya Dham,72.5336840,23.1573190,amts-8988,25.9,code+name,no major road between
+amts,2,amts-8989,Jaspur Talav,72.5179290,23.1660290,amts-8990,30.9,code+name,no major road between
+amts,2,amts-8991,Shilp Gram-1,72.5252670,23.1515280,amts-8992,31.4,code+name,no major road between
+amts,2,amts-8993,Chehar Krupa Farm,72.5225320,23.1554350,amts-8994,48.1,code+name,no major road between
+amts,2,amts-8995,Bhavna Farm,72.5206000,23.1604260,amts-8996,33.9,code+name,no major road between
+amts,2,amts-8997,Nihal Farm,72.5192060,23.1635040,amts-8998,17.6,code+name,no major road between
+amts,2,amts-9013,Hira Prabhu Farm,72.5088600,23.0462600,amts-9014,9.3,code+name,no major road between
+amts,2,amts-9035,Divyjyot School,72.4772600,23.0466000,amts-9036,8.3,code+name,no major road between
+amts,2,amts-9039,Sky One,72.4699840,23.0437570,amts-9040,10.3,code+name,no major road between
+amts,2,amts-9047,D.P.S. School,72.4587400,23.0403000,amts-9048,6.7,code+name,no major road between
+amts,2,amts-9063,Mrudul Park,72.5995870,22.9693480,amts-9064,17.0,code+name,no major road between
+amts,2,amts-9069,Shyam Amrut Flat,72.6020550,22.9665840,amts-9070,12.8,code+name,no major road between
+amts,2,amts-9071,Khodiyar Nagar,72.6026700,22.9653800,amts-9072,32.2,code+name,no major road between
+amts,2,amts-9077,Aaryaman Aawas,72.5942200,22.9449300,amts-9078,8.3,code+name,no major road between
+amts,2,amts-9079,Swastic Platinum,72.5941300,22.9469700,amts-9080,20.5,code+name,no major road between
+amts,2,amts-9081,Malin Sparsh,72.5941800,22.9484200,amts-9082,53.9,code+name,no major road between
+amts,2,amts-9083,Pachvati,72.5952100,22.9488100,amts-9084,9.8,code+name,no major road between
+amts,2,amts-9085,Bharat Mata Chowk,72.5963070,22.9487960,amts-9086,24.5,code+name,no major road between
+amts,2,amts-9091,Surya Kiran Buglows,72.6801630,23.0498370,amts-9092,19.9,code+name,no major road between
+amts,2,amts-9093,Radhe Party Plot,72.6788330,23.0473290,amts-9094,22.9,code+name,no major road between
+amts,2,amts-9111,Omkareshwar Mahadev,72.6734760,23.0578090,amts-9112,6.6,code+name,no major road between
+amts,2,amts-9113,Jivanpran Residency,72.6736930,23.0721220,amts-9114,9.7,code+name,no major road between
+amts,2,amts-9115,Divy Jivan Satsang,72.6720040,23.0719890,amts-9116,13.0,code+name,no major road between
+amts,2,amts-9125,Lions School,72.6682690,23.0849040,amts-9126,14.3,code+name,no major road between
+amts,2,amts-9139,Dhanpaleshwar Society,72.6260030,22.9550700,amts-9140,24.1,code+name,no major road between
+amts,2,amts-9141,Saibaba Apartment,72.6258310,22.9576190,amts-9142,19.9,code+name,no major road between
+amts,2,amts-9145,Ayppa Mandir,72.6227190,22.9590020,amts-9146,28.9,code+name,no major road between
+amts,2,amts-9147,Shadbhavna Police Choki,72.6225740,22.9615020,amts-9148,13.3,code+name,no major road between
+amts,2,amts-9157,Akshar Residency,72.6610200,23.1049720,amts-9158,13.4,code+name,no major road between
+amts,2,amts-9159,Prince Residency,72.6580590,23.1060370,amts-9160,26.5,code+name,no major road between
+amts,2,amts-9161,Kanan Residency,72.6590030,23.1069060,amts-9162,19.1,code+name,no major road between
+amts,2,amts-9163,Madhav Farm,72.6716650,23.0080150,amts-9164,25.5,code+name,no major road between
+amts,2,amts-9165,Shridhar Paradise,72.6722550,23.0099610,amts-9166,18.8,code+name,no major road between
+amts,2,amts-9167,Amarnath Residency,72.6727810,23.0115510,amts-9168,28.5,code+name,no major road between
+amts,2,amts-9169,Dharti Parisar,72.6755490,23.0107410,amts-9170,18.2,code+name,no major road between
+amts,2,amts-9171,Devasya School,72.6785530,23.0101980,amts-9172,24.4,code+name,no major road between
+amts,2,amts-9173,Swami Vivekanand Chowk(Vastral),72.6794000,23.0125680,amts-9174,17.8,code+name,no major road between
+amts,2,amts-9179,Kashi Vishvanath Chowk,72.6140720,22.9683170,amts-9180,18.7,code+name,no major road between
+amts,2,amts-9183,Rajnagar Vanar vat Talav Turning,72.6212180,22.9646220,amts-9184,9.3,code+name,no major road between
+amts,2,amts-9245,ShaliGram (Sector-8),72.6067070,22.9741550,amts-9246,10.6,code+name,no major road between
+amts,2,amts-9253,Amul Garden,72.6089860,22.9875450,amts-9254,27.4,code+name,no major road between
+amts,2,amts-9261,Partheshwar Mahadev,72.6063760,22.9678830,amts-9262,11.6,code+name,no major road between
+amts,2,amts-9265,Khodiyar Nagar(Umiyadham),72.6041550,22.9664110,amts-9266,12.6,code+name,no major road between
+amts,2,amts-9336,Sunil Society,72.5982700,22.9890280,amts-9337,27.5,code+name,no major road between
+amts,2,amts-9348,Satav-3,72.6732860,23.0644530,amts-9349,15.3,code+name,no major road between
+amts,2,amts-9354,Sarguna Park,72.6667320,23.0214110,amts-9355,8.9,code+name,no major road between
+amts,2,amts-9356,Aagaman Park,72.6666210,23.0233990,amts-9357,6.2,code+name,no major road between
+amts,2,amts-9370,Panchshlok Residency,72.5752900,23.1202900,amts-9371,14.8,code+name,no major road between
+amts,2,amts-9390,Vastral Gam(Metro Station),72.6686450,22.9979470,amts-9391,10.2,code+name,no major road between
+amts,2,amts-9392,Vastral Talav,72.6694100,22.9996470,amts-9393,4.3,code+name,no major road between
+amts,2,amts-9394,Sarkari Chavdi,72.6112930,22.9503390,amts-9395,9.4,code+name,no major road between
+amts,2,amts-9396,Devimata Mandir,72.6092490,22.9502170,amts-9397,7.2,code+name,no major road between
+amts,2,amts-9402,Kalsh -2,72.6025380,22.9486250,amts-9403,12.2,code+name,no major road between
+amts,2,amts-9404,Anushtan Bunglows,72.6008480,22.9495050,amts-9405,17.3,code+name,no major road between
+amts,2,amts-9418,Ramol Gam Talav,72.6597630,22.9798580,amts-9419,1.7,code+name,no major road between
+amts,2,amts-9434,Khodiyar Mandir,72.7058240,22.9783770,amts-9435,7.1,code+name,no major road between
+amts,2,amts-9436,Bhathiji Mandir,72.7035760,22.9791780,amts-9437,5.6,code+name,no major road between
+amts,2,amts-9533,Juna Vadaj BRTS,72.5716680,23.0568580,amts-9534,5.1,code+name,no major road between
+amts,2,amts-9535,Sabarmati Police Chowki BRT,72.5918520,23.0860710,amts-9536,6.4,code+name,no major road between
+amts,2,amts-9537,Motera Crossroad BRT,72.5901510,23.0919490,amts-9538,8.2,code+name,no major road between
+amts,2,amts-9539,Visat Gandhinagar Junction BRT,72.5885660,23.0973820,amts-9540,5.8,code+name,no major road between
+amts,2,amts-9541,ONGC Avani Bhavan BRT,72.5866270,23.1035370,amts-9542,10.2,code+name,no major road between
+amts,2,amts-9543,Jantanagar BRT,72.5851760,23.1082280,amts-9544,11.1,code+name,no major road between
+amts,2,amts-9545,Shivshakti Nagar BRT,72.5840700,23.1121210,amts-9546,14.2,code+name,no major road between
+amts,2,amts-9687,Pipleshwar Society,72.5630210,23.1032380,amts-9688,12.9,code+name,no major road between
+amts,2,amts-9689,Ganesh Vatika,72.5617070,23.1025690,amts-9690,11.4,code+name,no major road between
+amts,2,amts-9725,Bhavani Krupa Society,72.5206920,23.0104120,amts-9726,14.0,code+name,no major road between
+amts,2,amts-9805,Krushna Farm,72.6323460,22.9307350,amts-9806,5.5,code+name,no major road between
+amts,2,amts-9807,Divy Park,72.6342770,22.9276820,amts-9808,12.1,code+name,no major road between
+amts,2,amts-9821,Maruti Farm,72.6596760,23.1284130,amts-9822,8.2,code+name,no major road between
+amts,2,amts-9823,Shivam Cricket Hub,72.6589170,23.1336350,amts-9824,7.4,code+name,no major road between
+amts,2,amts-9825,Police Academy,72.6575400,23.1371030,amts-9826,10.4,code+name,no major road between
+amts,2,amts-9827,Karai Gam,72.6585180,23.1388640,amts-9828,3.3,code+name,no major road between
+amts,2,amts-9878,Ugatidham,72.5261060,23.0921150,amts-9879,13.1,code+name,no major road between
+amts,2,amts-9880,Sahaj Prime,72.5269840,23.0957300,amts-9881,5.4,code+name,no major road between
+amts,2,amts-9884,Ganesh Royal,72.5246430,23.0985520,amts-9885,3.1,code+name,no major road between
+amts,2,amts-9886,Festival O-2,72.5248980,23.1013390,amts-9887,12.3,code+name,no major road between
+amts,2,amts-9888,Aryan Ambience,72.5240060,23.1032850,amts-9889,15.0,code+name,no major road between

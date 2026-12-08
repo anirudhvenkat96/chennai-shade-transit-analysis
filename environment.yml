@@ -9,6 +9,8 @@ channels:
 dependencies:
   # Added for the config loader; not yet in the captured environment
   - conda-forge::pyyaml=6.0.3
+  # For pipeline/00_convert_private.py (reads the BRTS station workbook).
+  - conda-forge::openpyxl=3.1.5
   # For 04_network.py --source pbf. Added 2026-11-27; this environment has not
   # yet been solved with it.
   - conda-forge::pyrosm=0.29.1

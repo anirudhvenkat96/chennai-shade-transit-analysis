@@ -18,45 +18,23 @@ import argparse
 import json
 import statistics
 import sys
-import time
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-import requests
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+from pipeline.osmquery import run_query  # noqa: E402
 
-ENDPOINTS = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-]
 STOP_ROLES = {"stop", "stop_entry_only", "stop_exit_only"}
 NOT_OPEN = {"proposed", "construction", "planned", "abandoned", "disused"}
-USER_AGENT = "transit-shade-pipeline/1.0 (research; open-data fetch)"
 
 
 def query(box: list[float]) -> dict:
     west, south, east, north = box
     ql = (f"[out:json][timeout:120];relation[route=subway]({south},{west},{north},{east});"
           "out body;>;out body qt;")
-    errors = []
-    for url in ENDPOINTS:
-        for attempt in range(2):
-            try:
-                reply = requests.post(url, data={"data": ql}, timeout=180,
-                                      headers={"User-Agent": USER_AGENT})
-                if reply.status_code == 200:
-                    data = reply.json()
-                    if data.get("remark"):
-                        raise ValueError(f"remark: {data['remark']}")
-                    return data
-                errors.append(f"{url}: HTTP {reply.status_code}")
-            except (requests.RequestException, ValueError) as exc:
-                errors.append(f"{url}: {exc}")
-            time.sleep(10)
-    raise SystemExit("Overpass failed:\n  " + "\n  ".join(errors))
+    return run_query(ql)
 
 
 def is_open(tags: dict) -> bool:

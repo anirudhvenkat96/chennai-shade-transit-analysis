@@ -1110,3 +1110,13 @@ Config: `cities/ahmedabad.yaml` (finalised from the draft). Research: `docs/ahme
 - Exact-coordinate duplicates across modes keep BRTS first (9 cases, listed in `import_report.md`).
 
 **Still open:** NDVI raster not yet exported; walk network not yet built; names not yet reviewed; the 0.3 threshold and the January to April window are untested for a semi-arid city.
+
+### Phase 2: AMTS platforms and BRTS cabins (2026-12-08)
+
+Replaces the phase 1 notes on BRTS IDs (`brts-{Sr}`) and on "each AMTS platform is one stop".
+
+- **AMTS platform merge** (`clean.merge_platforms`, `pipeline/stopmerge.py`, config-driven). Two platforms merge only if all three hold: (a) the same normalised name, or the same `station_code`; (b) at most 75 m apart; (c) the same side of the road. The export has no direction field, so (c) is "the straight line between them crosses no trunk, primary, secondary or tertiary way" (OSM, `data/ahmedabad/raw/ahmedabad-major-roads.geojson`, from `pipeline/00_fetch_osm_roads.py`). The "snap to the same street" alternative is not used: the walk network does not exist when stops are imported. A `direction_field` is supported for cities whose export has one. The merged stop sits at the platform nearest the group's centre and takes the lowest stop ID of the group.
+- **Known limit:** opposite platforms on either side of a minor road (below tertiary) are not separated, so they merge. Opposite sides of a major road are kept apart.
+- **BRTS cabins** (`clean.merge_satellites`): a cabin within 75 m of a station merges into it (the station keeps its name and position); any other cabin stays a stop with `flags: ["cabin"]` in `stations_input.geojson`. In this workbook only 1 of 49 cabins is near a station, so the rest are standalone boarding points.
+- **BRTS IDs** come from the rounded coordinates (`brts-g…`, as for Chennai rail), not the workbook row number.
+- `pipeline/osmquery.py` is a small shared Overpass helper for the `00_` fetch scripts. `openpyxl` is in `environment.yml`.
