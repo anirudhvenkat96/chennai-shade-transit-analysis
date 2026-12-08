@@ -7,16 +7,21 @@ merge_satellites  a small boarding point (a BRTS cabin) within a distance of a
 
 merge_platforms   platforms of one stop that is listed several times. Two
                   platforms merge only if all three hold:
-                    a. same identity: the same normalised name, or the same value
-                       in one of `identity_fields` (for example a station code);
-                    b. at most `max_distance_m` apart;
-                    c. the same side of the road: the same value of
-                       `direction_field` if the source has one, else no major road
-                       between them (the straight line between the two points
-                       crosses no way in the `barrier_roads` file).
-                  Chains merge too. The merged stop sits at the platform nearest
-                  the group's centre and takes the lowest stop ID of the group, so
-                  its ID does not depend on which platform is nearest the centre.
+                    a. same identity: the same value in one of `identity_fields`
+                       (for example a station code) or, unless `identity_name` is
+                       false, the same normalised name;
+                    b. at most `max_distance_m` apart. The cap holds for the whole
+                       group, not only for neighbours: a chain that grows past it
+                       is cut into groups no wider than the cap (complete linkage);
+                    c. the same side of the road, unless `ignore_side` is true: the
+                       same value of `direction_field` if the source has one, else
+                       no major road between them (the straight line between the
+                       two points crosses no way in the `barrier_roads` file).
+                  The merged stop takes the lowest stop ID of the group, so its ID
+                  does not depend on which platform is nearest the centre, and
+                  the name of the platform nearest the centre. Its position is
+                  that platform's, or with `position: centroid` the mean of the
+                  group's platforms.
 
 Both work on any objects with lon, lat, source_name, props, stop_id, merged_ids
 and flags. Distances are in the city's UTM zone.
@@ -34,7 +39,9 @@ from pathlib import Path
 import numpy as np
 import shapely
 from pyproj import Transformer
+from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import pdist
 from shapely.geometry import LineString, shape
 from shapely.ops import transform as shapely_transform
 
@@ -93,15 +100,19 @@ def load_roads(path: Path, utm_epsg: int):
 
 
 def merge_platforms(stops, settings: dict, utm_epsg: int, roads, id_key):
-    """Return (kept stops, groups). Each group is a dict with the kept stop, the
-    stops merged into it, the span in metres, the identity rules that joined it
-    ("name", "code") and the side rule ("direction", "no major road between")."""
+    """Return (kept stops, groups, pairs kept apart by a road). Each group is a dict
+    with the kept stop, the stops merged into it, the span in metres, the identity
+    rules that joined it ("name", "code") and the side rule ("direction",
+    "no major road between", "ignored")."""
     if len(stops) < 2:
         return list(stops), [], 0
     direction_field = settings.get("direction_field")
-    if not direction_field and roads is None:
-        raise MergeError("merge_platforms needs a direction_field or a barrier_roads file")
+    ignore_side = settings.get("ignore_side", False)
+    if not ignore_side and not direction_field and roads is None:
+        raise MergeError("merge_platforms needs ignore_side, a direction_field or a barrier_roads file")
     fields = settings.get("identity_fields", [])
+    by_name = settings.get("identity_name", True)
+    cap = settings["max_distance_m"]
     stops = sorted(stops, key=lambda s: id_key(s.stop_id))
     xy = _utm(stops, utm_epsg)
     names = [normalise_name(s.source_name) for s in stops]
@@ -116,9 +127,9 @@ def merge_platforms(stops, settings: dict, utm_epsg: int, roads, id_key):
 
     joined = []                                   # (i, j, identity set, side rule)
     separated_by_road = 0
-    for i, j in sorted(cKDTree(xy).query_pairs(r=settings["max_distance_m"])):
+    for i, j in sorted(cKDTree(xy).query_pairs(r=cap)):
         identity = set()
-        if names[i] and names[i] == names[j]:
+        if by_name and names[i] and names[i] == names[j]:
             identity.add("name")
         for key in fields:
             a, b = stops[i].props.get(key), stops[j].props.get(key)
@@ -126,29 +137,49 @@ def merge_platforms(stops, settings: dict, utm_epsg: int, roads, id_key):
                 identity.add("code")
         if not identity:
             continue
-        side = None
-        a, b = (stops[i].props.get(direction_field), stops[j].props.get(direction_field)) \
-            if direction_field else (None, None)
-        if a not in (None, "") and b not in (None, ""):
-            side = "direction" if a == b else None
-        elif roads is not None:
-            crossing = roads.query(LineString([xy[i], xy[j]]), predicate="intersects")
-            side = "no major road between" if len(crossing) == 0 else None
-        if side is None:
-            separated_by_road += 1
-            continue
+        if ignore_side:
+            side = "ignored"
+        else:
+            side = None
+            a, b = (stops[i].props.get(direction_field), stops[j].props.get(direction_field))                 if direction_field else (None, None)
+            if a not in (None, "") and b not in (None, ""):
+                side = "direction" if a == b else None
+            elif roads is not None:
+                crossing = roads.query(LineString([xy[i], xy[j]]), predicate="intersects")
+                side = "no major road between" if len(crossing) == 0 else None
+            if side is None:
+                separated_by_road += 1
+                continue
         joined.append((i, j, identity, side))
         parent[find(i)] = find(j)
 
-    groups = defaultdict(list)
+    components = defaultdict(list)
     for i in range(len(stops)):
-        groups[find(i)].append(i)
+        components[find(i)].append(i)
+
+    # Enforce the cap on whole groups: cut a wide component (a chain) into
+    # groups whose members are all within the cap of each other.
+    label = [0] * len(stops)
+    next_label = 0
+    for members in components.values():
+        if len(members) > 2 and pdist(xy[members]).max() > cap:
+            cut = fcluster(linkage(pdist(xy[members]), "complete"), t=cap, criterion="distance")
+        else:
+            cut = [1] * len(members)
+        for member, part in zip(members, cut):
+            label[member] = next_label + part
+        next_label += max(cut) + 1
+    groups = defaultdict(list)
+    for i, lab in enumerate(label):
+        groups[lab].append(i)
     edges = defaultdict(list)
     for i, j, identity, side in joined:
-        edges[find(i)].append((identity, side))
+        if label[i] == label[j]:
+            edges[label[i]].append((identity, side))
 
+    to_lonlat = Transformer.from_crs(f"EPSG:{utm_epsg}", "EPSG:4326", always_xy=True)
     kept, merged_groups = [], []
-    for root, members in groups.items():
+    for lab, members in groups.items():
         if len(members) == 1:
             kept.append(stops[members[0]])
             continue
@@ -159,11 +190,30 @@ def merge_platforms(stops, settings: dict, utm_epsg: int, roads, id_key):
         others = [stops[i] for i in members if i != best]
         winner.merged_ids = sorted({s.stop_id for s in [*others, winner]} - {new_id}, key=id_key)
         winner.stop_id = new_id
+        if settings.get("position") == "centroid":
+            winner.lon, winner.lat = (float(v) for v in to_lonlat.transform(*centre))
         span = max(float(np.linalg.norm(xy[a] - xy[b])) for a, b in combinations(members, 2))
+        group_edges = edges[lab]
         merged_groups.append({
             "kept": winner, "others": others, "span_m": span,
-            "identity": set().union(*(e[0] for e in edges[root])),
-            "side": {e[1] for e in edges[root]},
+            "identity": set().union(*(e[0] for e in group_edges)),
+            "side": {e[1] for e in group_edges},
             "size": len(members)})
         kept.append(winner)
     return kept, merged_groups, separated_by_road
+
+
+def split_stations(stops, field_name: str, utm_epsg: int):
+    """Stops that share a value of `field_name` but are still separate. Returns
+    [(value, [stops], smallest distance between two of them in metres)]."""
+    by_value = defaultdict(list)
+    for s in stops:
+        value = s.props.get(field_name)
+        if value not in (None, ""):
+            by_value[value].append(s)
+    result = []
+    for value, group in by_value.items():
+        if len(group) > 1:
+            xy = _utm(group, utm_epsg)
+            result.append((value, group, float(pdist(xy).min())))
+    return sorted(result, key=lambda r: (-len(r[1]), r[2]))

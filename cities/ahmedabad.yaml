@@ -96,8 +96,7 @@ transit_modes:
     label: AMTS Bus
     color: "#e8720c"
     source:
-      # AMTS scheduling export, converted to GeoJSON. One point per stop
-      # platform: opposite-side stops stay separate (decision 3).
+      # AMTS scheduling export, converted to GeoJSON: one row per platform.
       type: file
       path: data/ahmedabad/private/amts-stops.geojson
       name_fields: [name]
@@ -105,15 +104,23 @@ transit_modes:
     clean:
       clip_to_bbox: true
       drop_unnamed: true
-      # The export lists platforms, so one stop can appear several times. Merge
-      # platforms that are the same stop on the same side of the road (rules in
-      # pipeline/stopmerge.py). Opposite sides stay separate.
+      # A stop with no scheduled visit in the export is probably inactive.
+      exclude_when:
+        field: scheduled_visits
+        at_most: 0
+        reason: no scheduled visit in the AMTS schedule export (probably inactive)
+      # The export lists platforms, so one stop appears several times (one row per
+      # platform, one station_code per stop). One point per station code, sides
+      # merged: the walk network snaps to road centre lines, so a point per side
+      # would score the same walk twice and double-weight busy corridors
+      # (REFACTOR_PLAN.md section 11, phase 3). Platforms of one station code more
+      # than 150 m apart stay separate stops.
       merge_platforms:
-        max_distance_m: 75
-        identity_fields: [station_code]   # or the same normalised name
-        direction_field: null             # the export has none
-        barrier_roads:                    # no major road between the two platforms
-          path: data/ahmedabad/raw/ahmedabad-major-roads.geojson   # OSM trunk to tertiary; 00_fetch_osm_roads.py
+        max_distance_m: 150             # applies to the whole group, not only neighbours
+        identity_fields: [station_code]
+        identity_name: false            # a shared name alone is not enough
+        ignore_side: true
+        position: centroid
 
   - id: metro
     label: Metro

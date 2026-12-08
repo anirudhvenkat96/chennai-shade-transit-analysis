@@ -16,7 +16,8 @@ Ahmedabad:
                          operator's station workbook
   amts-stops.geojson     one point per AMTS stop platform, from the AMTS
                          scheduling export. Opposite-side platforms stay
-                         separate. Kept: type AMTS, variant NORMAL, served by at
+                         separate here (the import merges them). Each stop also
+                         carries `routes` and `scheduled_visits`. Kept: type AMTS, variant NORMAL, served by at
                          least one route in Stoponroute, with a usable position.
                          Dropped, and counted: depots, control centres (MAIN),
                          stops on no route, and positions outside the region.
@@ -102,8 +103,12 @@ def convert_brts(root: Path, out: Path) -> dict:
 def convert_amts(root: Path, out: Path) -> dict:
     folder = root / AMTS_FOLDER
     stops = pd.read_csv(folder / f"Stop_{AMTS_SUFFIX}.csv", dtype={"station_code": str})
-    on_routes = pd.read_csv(folder / f"Stoponroute_{AMTS_SUFFIX}.csv", usecols=["stop_code"])
+    on_routes = pd.read_csv(folder / f"Stoponroute_{AMTS_SUFFIX}.csv", usecols=["route_code", "stop_code"])
     served = set(on_routes["stop_code"])
+    routes_per_stop = on_routes.groupby("stop_code")["route_code"].nunique()
+    # One row per scheduled stop visit of a bus run: a stop with none is never served.
+    visits = pd.read_csv(folder / f"Scheduleforstoponroute_{AMTS_SUFFIX}.csv",
+                         usecols=["stop_code"])["stop_code"].value_counts()
 
     amts = stops[stops["stop_type"] == "AMTS"].copy()
     xy = amts["position"].str.extract(r"POINT \((\S+) (\S+)\)").astype(float)
@@ -121,7 +126,10 @@ def convert_amts(root: Path, out: Path) -> dict:
         else:
             keep.append(row)
     features = [feature(r.lon, r.lat, {"stop_code": int(r.stop_code), "station_code": r.station_code,
-                                       "name": str(r.stop_name).strip()}) for r in keep]
+                                       "name": str(r.stop_name).strip(),
+                                       "routes": int(routes_per_stop.get(r.stop_code, 0)),
+                                       "scheduled_visits": int(visits.get(r.stop_code, 0))})
+                for r in keep]
     write(out / "amts-stops.geojson", features,
           "Converted from the AMTS scheduling export. Private: do not commit.")
     gujarati = sum(bool(re.search("[઀-૿]", f["properties"]["name"])) for f in features)

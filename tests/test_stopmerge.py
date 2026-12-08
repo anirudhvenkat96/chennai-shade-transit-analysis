@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from pipeline.stopmerge import (MergeError, load_roads, merge_platforms,  # noqa: E402
-                                merge_satellites, normalise_name)
+                                merge_satellites, normalise_name, split_stations)
 
 EPSG = 32643
 LON, LAT = 72.5600, 23.0300
@@ -95,8 +95,39 @@ class PlatformTest(unittest.TestCase):
         with self.assertRaises(MergeError):
             self.merge([stop("a", "X"), stop("b", "X", 0.0001)], roads=None)
 
+    def test_ignoring_the_side_merges_across_a_road_at_the_centroid(self):
+        settings = {"max_distance_m": 150, "identity_fields": ["station_code"], "identity_name": False,
+                    "ignore_side": True, "position": "centroid"}
+        stops = [stop("amts-1", "Paldi", 0.0, station_code="7"),
+                 stop("amts-2", "Paldi", 0.0005, station_code="7"),      # across the road, about 55 m
+                 stop("amts-3", "Paldi", 0.0, station_code="8")]         # same name, other code: apart
+        kept, groups, apart = self.merge(stops, settings, roads=None)
+        self.assertEqual(sorted(s.stop_id for s in kept), ["amts-1", "amts-3"])
+        merged = next(s for s in kept if s.stop_id == "amts-1")
+        self.assertAlmostEqual(merged.lat, LAT + 0.00025, places=6)
+        self.assertEqual((groups[0]["identity"], groups[0]["side"], apart), ({"code"}, {"ignored"}, 0))
+
+    def test_the_cap_holds_for_the_whole_group_not_only_neighbours(self):
+        settings = {"max_distance_m": 150, "identity_fields": ["station_code"], "identity_name": False,
+                    "ignore_side": True}
+        # Platforms about 110 m apart in a line: each neighbour is within the cap, the ends are not.
+        stops = [stop(f"amts-{i}", "X", i * 0.001, station_code="7") for i in range(4)]
+        kept, groups, _ = self.merge(stops, settings, roads=None)
+        self.assertGreater(len(kept), 1)
+        for group in groups:
+            self.assertLessEqual(group["span_m"], 150)
+
     def test_names_ignore_case_and_punctuation(self):
         self.assertEqual(normalise_name("  S.G. Highway (BRT) "), normalise_name("sg highway brt"))
+
+
+class SplitTest(unittest.TestCase):
+    def test_stations_that_stay_split_are_listed_with_their_distance(self):
+        stops = [stop("a", "X", 0.0, station_code="7"), stop("b", "X", 0.002, station_code="7"),
+                 stop("c", "Y", 0.0, station_code="8")]
+        found = split_stations(stops, "station_code", EPSG)
+        self.assertEqual([(v, len(g)) for v, g, _ in found], [("7", 2)])
+        self.assertAlmostEqual(found[0][2], 221, delta=5)
 
 
 class SatelliteTest(unittest.TestCase):

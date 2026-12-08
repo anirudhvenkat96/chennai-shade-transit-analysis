@@ -50,7 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline.config import (REPO_ROOT, STATION_INFO_COLUMNS, CityConfig,  # noqa: E402
                              ConfigError, load_config)
 from pipeline.stopmerge import (MergeError, load_roads, merge_platforms,  # noqa: E402
-                                merge_satellites)
+                                merge_satellites, split_stations)
 
 KML_NS = "{http://www.opengis.net/kml/2.2}"
 
@@ -101,6 +101,8 @@ class Report:
     standalone: list = field(default_factory=list)    # (source, satellite Stop)
     platforms: list = field(default_factory=list)     # (source, group dict), see stopmerge
     platform_stats: dict = field(default_factory=dict)  # source -> {platforms, separated_by_road}
+    inactive: list = field(default_factory=list)      # (source, Stop, reason), from exclude_when
+    split: list = field(default_factory=list)         # (source, field, [(value, stops, min_distance_m)])
 
 
 # ── Reading ─────────────────────────────────────────────────────────────────
@@ -395,6 +397,17 @@ def import_own_source(config, mode, report) -> list[Stop]:
     records = read_source(config, source, label)
     records = filter_records(records, source, clean, geo["bbox"], label, report)
     stops = [to_stop(r, source, label) for r in records]
+    if "exclude_when" in clean:
+        rule = clean["exclude_when"]
+        before = len(stops)
+        inactive = [s for s in stops
+                    if isinstance(s.props.get(rule["field"]), (int, float))
+                    and s.props[rule["field"]] <= rule["at_most"]]
+        gone = {id(s) for s in inactive}
+        stops = [s for s in stops if id(s) not in gone]
+        report.inactive += [(label, s, rule["reason"]) for s in inactive]
+        report.funnels[label].append((f"{rule['field']} <= {rule['at_most']} (excluded)",
+                                      before - len(stops), len(stops)))
     if "merge_satellites" in clean:
         before = len(stops)
         stops, merged, standalone = merge_satellites(stops, clean["merge_satellites"],
@@ -407,7 +420,7 @@ def import_own_source(config, mode, report) -> list[Stop]:
     if "merge_platforms" in clean:
         settings = clean["merge_platforms"]
         roads = None
-        if settings.get("barrier_roads"):
+        if settings.get("barrier_roads") and not settings.get("ignore_side"):
             try:
                 roads = load_roads(config.path(settings["barrier_roads"]["path"]), geo["utm_epsg"])
             except MergeError as exc:
@@ -418,6 +431,8 @@ def import_own_source(config, mode, report) -> list[Stop]:
         except MergeError as exc:
             raise ImportFailure(f"{label}: {exc}") from exc
         report.platforms += [(label, g) for g in groups]
+        for key in settings.get("identity_fields", []):
+            report.split.append((label, key, split_stations(stops, key, geo["utm_epsg"])))
         report.platform_stats[label] = {"platforms": before, "separated_by_road": separated}
         report.funnels[label].append(
             (f"platforms merged (<= {settings['max_distance_m']} m)", before - len(stops), len(stops)))
@@ -688,6 +703,12 @@ def build_report(config, stops, report) -> str:
           f"{span:.0f}"]
          for label, kept, others, span in report.merges])
 
+    out += ["## Excluded as inactive", "",
+            "Removed before merging (`clean.exclude_when`).", ""]
+    out += table(["Source", "Name", "ID", "Lon", "Lat", "Reason"],
+                 [[label, s.source_name, s.stop_id, f"{s.lon:.6f}", f"{s.lat:.6f}", reason]
+                  for label, s, reason in report.inactive])
+
     out += ["## Satellites merged into stations", "",
             "A satellite (for example a BRTS cabin) within the configured distance of a station "
             "is part of it. The station keeps its name and position.", ""]
@@ -715,6 +736,14 @@ def build_report(config, stops, report) -> str:
                      [["identity", k, v] for k, v in sorted(by_identity.items())]
                      + [["side", k, v] for k, v in sorted(by_side.items())]
                      + [["group size", k, v] for k, v in sorted(by_size.items())])
+
+    for label, key, found in report.split:
+        out += [f"## Stops sharing a `{key}` that stay separate ({label})", "",
+                f"{len(found)} values of `{key}` still give more than one stop, because their "
+                "platforms are farther apart than the merge distance. First 40, most stops first.", ""]
+        out += table([key, "Stops", "Smallest distance (m)", "Names"],
+                     [[value, len(group), f"{d:.0f}", "; ".join(s.source_name for s in group)]
+                      for value, group, d in found[:40]])
 
     out += ["## Rows with the same name", ""]
     out += table(["Source", "Name", "Rows", "Span (m)"],

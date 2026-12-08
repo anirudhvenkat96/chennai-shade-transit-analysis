@@ -308,15 +308,28 @@ def _check_merges(v, clean: dict, where: str) -> None:
     if "merge_platforms" in clean:
         at = f"{where}.merge_platforms"
         rule = v.section(clean, "merge_platforms", at, required=("max_distance_m",),
-                         optional=("identity_fields", "direction_field", "barrier_roads"))
+                         optional=("identity_fields", "identity_name", "direction_field",
+                                   "barrier_roads", "ignore_side", "position"))
+        v.field(rule, "identity_name", at, _is_bool, "true or false")
+        v.field(rule, "ignore_side", at, _is_bool, "true or false")
+        v.field(rule, "position", at, _one_of("nearest_centre", "centroid"),
+                "'nearest_centre' or 'centroid'")
+        if not rule.get("identity_fields") and rule.get("identity_name") is False:
+            v.fail(at, "needs identity_fields when identity_name is false")
         v.field(rule, "max_distance_m", at, _is_positive, "a positive number")
         v.field(rule, "identity_fields", at, _is_text_list, "a list of field names")
         v.field(rule, "direction_field", at, lambda x: x is None or _is_text(x), "a field name or null")
         roads = v.section(rule, "barrier_roads", f"{at}.barrier_roads", required=("path",))
         if roads:
             v.file(roads, "path", f"{at}.barrier_roads")
-        if not rule.get("direction_field") and not roads and rule:
-            v.fail(at, "needs a direction_field or barrier_roads to tell the sides of a road apart")
+        if rule and not rule.get("ignore_side") and not rule.get("direction_field") and not roads:
+            v.fail(at, "needs ignore_side, a direction_field or barrier_roads")
+    if "exclude_when" in clean:
+        at = f"{where}.exclude_when"
+        rule = v.section(clean, "exclude_when", at, required=("field", "at_most", "reason"))
+        v.field(rule, "field", at, _is_text, "a field name")
+        v.field(rule, "reason", at, _is_text, "text")
+        v.field(rule, "at_most", at, _is_number, "a number")
     if "merge_satellites" in clean:
         at = f"{where}.merge_satellites"
         rule = v.section(clean, "merge_satellites", at,
@@ -331,7 +344,7 @@ def _check_clean(v, owner: dict, where: str):
     clean = v.section(owner, "clean", where, optional=(
         "clip_to_bbox", "drop_unnamed", "dedupe_by", "exclude_contains", "exclude_suffixes",
         "merge_within_m", "prefer_latin_name", "expected_count", "keep",
-        "merge_platforms", "merge_satellites"))
+        "merge_platforms", "merge_satellites", "exclude_when"))
     _check_merges(v, clean, where)
     kept: set = set()
     for index, raw in enumerate(v.items(clean, "keep", where)):

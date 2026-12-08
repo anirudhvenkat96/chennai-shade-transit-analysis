@@ -1086,7 +1086,7 @@ Config: `cities/ahmedabad.yaml` (finalised from the draft). Research: `docs/ahme
 |---|---|---|
 | A1 | Sources and permission | You have permission to use and publish analysis derived from your Pravi data folder. Stops: the BRTS operator station list for BRTS, the AMTS schedule export for AMTS, OpenStreetMap for metro (all open stations, including the Gandhinagar section and Sabarmati Railway Station, opened 28 November 2026). The public amd-gtfs feed is only a cross-check. |
 | A2 | Private files | Raw operator files are converted into `data/ahmedabad/private/` (gitignored) and never committed. Derived stop lists, scores and maps can be committed and published. The Pravi folder is a local setting (`local_paths.yaml`, gitignored, or `PRAVI_DATA_DIR`), never a path in committed config. |
-| A3 | Opposite-side stops | Kept separate, as in Chennai. Each AMTS platform is one stop. |
+| A3 | Opposite-side stops | ~~Kept separate, as in Chennai.~~ **Replaced for AMTS on 2026-12-08 (phase 3).** BRTS and metro are unaffected. |
 | A4 | Study area | The bbox from the draft, `[72.43, 22.90, 72.71, 23.26]`, labelled a study area, not the city limit. |
 | A5 | Indian Railways | Excluded for now. |
 | A6 | NDVI | January to April 2023, threshold 0.3 for now, to be checked at the test stage. |
@@ -1120,3 +1120,13 @@ Replaces the phase 1 notes on BRTS IDs (`brts-{Sr}`) and on "each AMTS platform 
 - **BRTS cabins** (`clean.merge_satellites`): a cabin within 75 m of a station merges into it (the station keeps its name and position); any other cabin stays a stop with `flags: ["cabin"]` in `stations_input.geojson`. In this workbook only 1 of 49 cabins is near a station, so the rest are standalone boarding points.
 - **BRTS IDs** come from the rounded coordinates (`brts-g…`, as for Chennai rail), not the workbook row number.
 - `pipeline/osmquery.py` is a small shared Overpass helper for the `00_` fetch scripts. `openpyxl` is in `environment.yml`.
+
+### Phase 3: AMTS one point per station code (2026-12-08)
+
+**Decision (replaces A3 and the phase 2 side rule for AMTS):** one stop per AMTS `station_code`, sides merged, placed at the centroid of its platforms. Platforms of a station code more than 150 m apart stay separate stops.
+
+**Why:** the walk network snaps each stop to the nearest point on a street centre line. Two platforms across a road snap to the same street, so a point per side scores the same walk twice and double-weights busy corridors in city and mode averages. The export lists platforms (6,071 platform rows with visits, in 2,683 station codes), so counting platforms gave 5,578 stops against about 2,800 in the amd-gtfs feed and 3,900 to 4,500 in public figures. Chennai's OSM data has one node per physical stop, so the same issue does not arise there.
+
+**Config** (`clean.merge_platforms`): `max_distance_m: 150` applies to the whole group (a longer chain is cut by complete linkage, `tests/test_stopmerge.py`), `identity_fields: [station_code]`, `identity_name: false`, `ignore_side: true`, `position: centroid`. A merged stop takes the lowest stop ID of its group and the name of the platform nearest the centre. The roads file stays in the repository but the config no longer uses it.
+
+**Inactive stops** (`clean.exclude_when`): AMTS platforms with no scheduled visit in the schedule export are excluded before merging. The converter adds `routes` and `scheduled_visits` to each AMTS stop. They are listed in `import_report.md`.
