@@ -92,6 +92,24 @@ def save_way_tags(config, network, started: float) -> int:
     return 0
 
 
+def save_road_widths(config, network, started: float) -> int:
+    from pipeline.edgesample import RoadWidths, read_road_table, road_widths_path, save_road_table
+
+    path = road_widths_path(config)
+    if path.is_file() and RoadWidths.load(path).metadata["graph_fingerprint"] == network.fingerprint:
+        print("The road widths are already saved; nothing was built.")
+    else:
+        table, metadata = read_road_table(config, network)
+        save_road_table(path, table, metadata)
+        print(f"\nSaved in {(time.monotonic() - started) / 60:.1f} minutes")
+    table = RoadWidths.load(path).table
+    print(f"  file         {path}  ({path.stat().st_size / 1e6:.1f} MB)")
+    print(f"  ways         {len(table['way_id']):,}")
+    for tag in ("width", "lanes", "oneway"):
+        print(f"  with {tag:<7} {int((table[tag] != '').sum()):,}")
+    return 0
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -109,6 +127,9 @@ def main(argv=None) -> int:
     parser.add_argument("--way-tags", action="store_true",
                         help="read bridge, tunnel and layer tags for the saved graph (step 6); "
                              "walk.npz is not changed")
+    parser.add_argument("--road-widths", action="store_true",
+                        help="read width, lanes and oneway tags for the saved graph, for edge "
+                             "sampling (walk.sampling); walk.npz is not changed")
     parser.add_argument("--root", default=REPO_ROOT, help="repository root (default: this repo)")
     args = parser.parse_args(argv)
     if args.osm_date and args.source == "pbf":
@@ -124,6 +145,8 @@ def main(argv=None) -> int:
         path = graph_path(config)
         if args.way_tags:
             return save_way_tags(config, CityNetwork.load(path), started)
+        if args.road_widths:
+            return save_road_widths(config, CityNetwork.load(path), started)
         old = None
         if path.is_file():
             old = CityNetwork.load(path).metadata

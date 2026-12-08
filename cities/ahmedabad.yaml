@@ -42,7 +42,13 @@ walk:                               # Chennai's final method (REFACTOR_PLAN.md s
   trim_at_limit: true
   missing_segment: exclude
   network_type: walk
-  segment_buffer_m: 8
+  segment_buffer_m: 8               # centre-line method: NDVI within this distance of the street
+  sampling:                         # how NDVI is read along a street (REFACTOR_PLAN.md section 11)
+    method: centre                  # centre | edge. 'edge' samples a band on each side outside the
+                                    # kerb; it needs `04_network.py --road-widths` and the settings
+                                    # below (these are the defaults; see pipeline/edgesample.py)
+    band_m: 8                       # edge: band width beyond the kerb
+    min_offset_m: 3                 # edge: the band never starts nearer the centre line than this
   snap:
     max_m: 500
     flag_distance_m: 100

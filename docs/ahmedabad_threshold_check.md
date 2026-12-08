@@ -65,3 +65,31 @@ print(ee.FeatureCollection(months));
 // Per-pixel count of valid observations, to see where the median rests on few scenes.
 Map.addLayer(s2.select('B4').count().clip(bbox), {min: 0, max: 40}, 'scenes per pixel');
 ```
+
+## Edge-band sampling (walk.sampling)
+
+The centre-line method averages NDVI within 8 m of a street's centre line. On a wide road
+that is mostly carriageway. `walk.sampling.method: edge` (pipeline/edgesample.py) samples a
+band on each side instead, from the kerb outwards. `centre` stays the default, so Chennai
+and every existing run are unchanged.
+
+- **Half-width:** OSM `width`, else `lanes` x 3.25 m, else a default by highway type
+  (carriageway width, both directions: trunk and motorway 16 m, primary 14, secondary 11,
+  tertiary 8, unclassified and residential 6, living street 5, service 4, track 3,
+  pedestrian 3, footway/path/cycleway/steps 2; one-way ways x 0.65, since a divided road is
+  two one-way ways). Only 51 of 55,084 Ahmedabad ways have `width` and 725 have `lanes`, so
+  the defaults decide almost everywhere. Build the tags with
+  `python pipeline/04_network.py --city ahmedabad --road-widths` (pyrosm gives `width`,
+  `lanes` and `oneway`).
+- **Band:** `band_m` 8 beyond the kerb, never starting nearer the centre line than
+  `min_offset_m` 3, so a narrow street's band does not overlap its centre.
+- **Reading:** bilinear NDVI at points every 3 m along the street and 4 across the band, on
+  both sides, averaged (`combine: mean`, or `max` for the better side). Zonal statistics
+  would count every 10 m pixel a thin band touches, which re-reads the carriageway.
+- **Limit:** a pixel is 10 m. A band beside a 7 to 14 m carriageway sits within one pixel of
+  the road, so the trees' NDVI is blended with the road's. Edge sampling cannot fully undo that.
+- **Divided roads:** each carriageway is sampled on both sides. The inner side faces the median
+  and the opposite carriageway, which dilutes the mean. `max` ignores it.
+
+Compare on saved test runs with `python pipeline/threshold_check.py edge --city ahmedabad`.
+Maps: `python pipeline/threshold_check.py maps --city ahmedabad --sampling edge`.

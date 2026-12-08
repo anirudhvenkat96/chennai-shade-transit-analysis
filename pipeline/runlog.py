@@ -127,7 +127,8 @@ def file_sha256(path: Path) -> str:
 
 
 def build_settings(config, graph_fingerprint: str,
-                   way_tags_fingerprint: str | None = None) -> dict:
+                   way_tags_fingerprint: str | None = None,
+                   road_widths_fingerprint: str | None = None) -> dict:
     """Collect everything that affects a stop's result.
 
     `config` is a CityConfig. `graph_fingerprint` identifies the cached walk
@@ -164,6 +165,15 @@ def build_settings(config, graph_fingerprint: str,
         settings["way_tags"] = way_tags_fingerprint
         settings["snap_overrides"] = sorted(
             [o["stop_id"], o["way_id"]] for o in data.get("snap_overrides", []))
+        # Only for edge sampling, so that centre-line runs keep their settings.
+        sampling = walk.get("sampling") or {}
+        if sampling.get("method", "centre") == "edge":
+            from pipeline.edgesample import sampling_settings
+            if road_widths_fingerprint is None:
+                raise RunLogError("edge sampling needs the road widths")
+            for key, value in sampling_settings(walk).items():
+                settings[f"sampling_{key}"] = json.dumps(value, sort_keys=True)
+            settings["road_widths"] = road_widths_fingerprint
     return settings
 
 

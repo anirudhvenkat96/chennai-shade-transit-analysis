@@ -169,7 +169,7 @@ def segment_feature(geometry, value, threshold: float, missing_segment: str) -> 
 class StopAnalyser:
     """Turns one stop into a StopResult. Pass it to RunLog.process_pending."""
 
-    def __init__(self, config, network, way_tags=None):
+    def __init__(self, config, network, way_tags=None, road_widths=None):
         check_supported(config.data["walk"])
         self.network = network
         self.walk = config.data["walk"]
@@ -189,6 +189,14 @@ class StopAnalyser:
                                         self.walk["distance_m"], self.walk["snap"])
             self.overrides = {o["stop_id"]: o["way_id"]
                               for o in config.data.get("snap_overrides", [])}
+        self.edge = None
+        from pipeline.edgesample import EdgeSampler, sampling_settings
+        sampling = sampling_settings(self.walk)
+        if sampling["method"] == "edge":
+            if road_widths is None:
+                raise UnsupportedMethod("edge sampling needs the road widths "
+                                        "(pipeline/04_network.py --road-widths)")
+            self.edge = EdgeSampler(self.raster, self.utm_epsg, road_widths, sampling)
 
     def __call__(self, stop: dict) -> StopResult:
         if self.walker is not None:
@@ -209,8 +217,11 @@ class StopAnalyser:
             raise UnsupportedMethod("the walk reached no street")
         lines = gpd.GeoSeries([s.geometry for s in walk.streets], crs="EPSG:4326")
         # A trimmed street is sampled on its reached pieces only.
-        values = sample_mean_ndvi(lines, self.raster, self.utm_epsg,
-                                  self.walk["segment_buffer_m"], self.nodata)
+        if self.edge is not None:
+            values = self.edge.sample(lines, [s.osmids for s in walk.streets])
+        else:
+            values = sample_mean_ndvi(lines, self.raster, self.utm_epsg,
+                                      self.walk["segment_buffer_m"], self.nodata)
 
         features = []
         for street, geometry, value in zip(walk.streets, lines, values):

@@ -211,11 +211,16 @@ def main(argv=None) -> int:
         way_tags = None
         if config.data["walk"]["method"] == "network":
             way_tags = WayTags.load(way_tags_path(config))
-        analyser = StopAnalyser(config, network, way_tags)
+        road_widths = None
+        if (config.data["walk"].get("sampling") or {}).get("method") == "edge":
+            from pipeline.edgesample import RoadWidths, road_widths_path
+            road_widths = RoadWidths.load(road_widths_path(config))
+        analyser = StopAnalyser(config, network, way_tags, road_widths)
         print("  method " + ", ".join(f"{key}={config.data['walk'][key]}" for key in (
             "method", "undirected", "missing_segment", "score_weighting")))
         settings = build_settings(config, network.fingerprint,
-                                  way_tags.fingerprint if way_tags else None)
+                                  way_tags.fingerprint if way_tags else None,
+                                  road_widths.fingerprint if road_widths else None)
         print(f"  raster {settings['raster_sha256'][:16]}")
 
         with RunLog.open(base, settings, new_run=args.new_run) as run:

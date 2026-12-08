@@ -6,6 +6,8 @@ Run one job at a time from the repository root:
     python pipeline/threshold_check.py share   --city ahmedabad --compare chennai
     python pipeline/threshold_check.py rescore --city ahmedabad --stops cities/ahmedabad.test_stops.csv
     python pipeline/threshold_check.py maps    --city ahmedabad
+    python pipeline/threshold_check.py edge    --city ahmedabad
+    python pipeline/threshold_check.py maps    --city ahmedabad --sampling edge
 
 Nothing here changes a config or a run. Results go to outputs/{city}/threshold_check/.
 
@@ -15,6 +17,8 @@ share    share of street LENGTH above each threshold, from the NDVI mean within 
          segment buffer of each street (the same sampling as stage 05), city-wide.
 rescore  re-score a finished test run at other thresholds from its saved network
          files (no walk, no raster).
+edge     rescore the test stops with edge-band sampling (pipeline/edgesample.py) and
+         compare with the centre-line results, then score all streets city-wide.
 maps     one page per place, with NDVI along the streets that stop scored at 0.25,
          0.30 and 0.35 beside the raw NDVI raster, over satellite imagery.
 """
@@ -279,6 +283,107 @@ def run_rescore(args) -> None:
     print("Stops under 1%: " + ", ".join(f"{t:.2f}: {n}" for t, n in zero_at.items()))
 
 
+# --- edge sampling ----------------------------------------------------------
+
+EDGE_SCENARIOS = {"edge": {}, "edge, max of sides": {"combine": "max"},
+                  "edge, band 5 m": {"band_m": 5}, "edge, band 12 m": {"band_m": 12}}
+EDGE_PLACES = ("IIM Ahmedabad", "Law Garden", "CG Road", "Navrangpura", "Kalupur")
+
+
+def make_sampler(config, overrides=None, bounds=None):
+    from pipeline.edgesample import EdgeSampler, RoadWidths, road_widths_path, sampling_settings
+    walk = {**config.data["walk"], "sampling": {**(config.data["walk"].get("sampling") or {}),
+                                                "method": "edge", **(overrides or {})}}
+    return EdgeSampler(config.path(config.data["ndvi"]["path"]), config.data["geo"]["utm_epsg"],
+                       RoadWidths.load(road_widths_path(config)), sampling_settings(walk), bounds)
+
+
+def edge_values(sampler, features) -> list:
+    """Edge-band NDVI for the features of a saved network file."""
+    import geopandas as gpd
+    from shapely.geometry import shape
+    lines = gpd.GeoSeries([shape(f["geometry"]) for f in features], crs="EPSG:4326")
+    return sampler.sample(lines, [f["properties"]["osmid"] for f in features])
+
+
+def share_above(lengths, values, thresholds) -> dict:
+    ok = [(l, v) for l, v in zip(lengths, values) if v is not None]
+    total = sum(l for l, _ in ok)
+    return {t: round(sum(l for l, v in ok if v > t) / total * 100, 1) for t in thresholds}
+
+
+def run_edge(args) -> None:
+    config = city_config(args.city)
+    stops_csv = Path(args.stops)
+    run = read_run(args.city, stops_csv)
+    names = {r["stop_id"]: r for r in csv.DictReader(stops_csv.open(encoding="utf-8"))}
+    logged = {r["stop_id"]: r for r in csv.DictReader((run / "analysis_log.csv").open(encoding="utf-8"))}
+    samplers = {name: make_sampler(config, o) for name, o in EDGE_SCENARIOS.items()}
+    thresholds = MARKED
+    table = []
+    for stop_id, row in logged.items():
+        if row["status"] != "success":
+            continue
+        features = json.loads((run / "networks" / row["network_file"]).read_text(encoding="utf-8"))["features"]
+        lengths = [f["properties"]["length_reached_m"] for f in features]
+        out = {"stop_id": stop_id, "mode": row["mode"], "name": names[stop_id]["name"],
+               "centre": share_above(lengths, [f["properties"]["mean_ndvi"] for f in features], thresholds),
+               "centre_mean": float(row["mean_ndvi"])}
+        for name, sampler in samplers.items():
+            values = edge_values(sampler, features)
+            out[name] = share_above(lengths, values, thresholds)
+            out[name + "_mean"] = float(np.average([v for v in values if v is not None],
+                                                   weights=[l for l, v in zip(lengths, values) if v is not None]))
+        table.append(out)
+    path = out_dir(args.city) / "edge_rescore.csv"
+    methods = ["centre"] + list(EDGE_SCENARIOS)
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(["stop_id", "mode", "name"] + [f"{m} {t:.2f}" for m in methods for t in thresholds])
+        for r in table:
+            writer.writerow([r["stop_id"], r["mode"], r["name"]] + [r[m][t] for m in methods for t in thresholds])
+    print("Wrote", path.relative_to(REPO_ROOT))
+
+    print("\nMean over the 50 test stops (share of street length above the threshold):")
+    print(f"{'method':<22}" + "".join(f"{t:>8.2f}" for t in thresholds) + f"{'stops<1% @.30':>16}")
+    for m in methods:
+        print(f"{m:<22}" + "".join(f"{np.mean([r[m][t] for r in table]):>7.1f}%" for t in thresholds)
+              + f"{sum(r[m][0.30] < 1 for r in table):>16}")
+    shown = ["centre", "edge", "edge, max of sides"]
+    low = sorted([r for r in table if r["centre"][0.30] < 1.0], key=lambda r: (r["centre"][0.30], r["name"]))
+    extra = [r for r in table if r["name"] in ("Law Garden", "Commerce College", "Akshardham",
+                                               "Himmatlal Park")]
+    print(f"\n{'stop':<30}" + "".join(f"{m[:14]:^26}" for m in shown))
+    print(f"{'':<30}" + ("".join(f"{t:>8.2f}" for t in thresholds) + "  ") * len(shown))
+    for r in low + extra:
+        print(f"{r['name'][:29]:<30}" + "  ".join(
+            "".join(f"{r[m][t]:>7.1f}%" for t in thresholds) for m in shown))
+    print("\nMean NDVI over reached street length: centre {:.3f}, edge {:.3f}".format(
+        np.mean([r["centre_mean"] for r in table]), np.mean([r["edge_mean"] for r in table])))
+
+    # City-wide, all streets (straight node-to-node lines, the whole network).
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    net = load_network(config)
+    bbox = config.data["geo"]["bbox"]
+    iu, iv = net.ends(np.arange(len(net.u)))
+    lo, hi = np.minimum(net.u, net.v), np.maximum(net.u, net.v)
+    _, first = np.unique(np.column_stack([lo, hi, net.osmid]), axis=0, return_index=True)
+    x0, y0, x1, y1 = net.x[iu[first]], net.y[iu[first]], net.x[iv[first]], net.y[iv[first]]
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    keep = (mx >= bbox[0]) & (mx <= bbox[2]) & (my >= bbox[1]) & (my <= bbox[3])
+    first = first[keep]
+    lines = gpd.GeoSeries([LineString([(a, b), (c, d)]) for a, b, c, d in
+                           zip(x0[keep], y0[keep], x1[keep], y1[keep])], crs="EPSG:4326")
+    lengths = net.length[first]
+    ids = [[int(w)] for w in net.osmid[first]]
+    print(f"\nCity-wide, all {len(lines):,} streets in the study area, {lengths.sum() / 1000:,.0f} km:")
+    for name in ("edge", "edge, max of sides"):
+        shares = share_above(lengths, samplers[name].sample(lines, ids), (0.20,) + thresholds)
+        print(f"  {name:<20}" + "".join(f"  >{t:.2f}: {shares[t]:>5.1f}%" for t in shares))
+    print("  centre line (earlier run): >0.20: 45.2%  >0.25: 31.7%  >0.30: 22.0%  >0.35: 15.2%")
+
+
 # --- maps -----------------------------------------------------------------
 
 PAGE = """<!doctype html>
@@ -322,10 +427,11 @@ D.panels.forEach((p, i) => {
   if (i === 0) {
     L.imageOverlay(D.image, D.bounds, { opacity: 0.72 }).addTo(map);
   } else {
-    D.streets.forEach(([pieces, ndvi, len]) => {
+    D.streets.forEach(([pieces, ndvi, len, old]) => {
       const on = ndvi !== null && ndvi > p.t;
       L.polyline(pieces, { color: on ? "#18e84a" : "#ff2a2a", weight: 4, opacity: 0.95 })
-        .bindTooltip("NDVI " + (ndvi === null ? "none" : ndvi.toFixed(3)) + ", " + len + " m", { sticky: true })
+        .bindTooltip("NDVI " + (ndvi === null ? "none" : ndvi.toFixed(3)) +
+        (old !== null && old !== ndvi ? " (centre line " + old.toFixed(3) + ")" : "") + ", " + len + " m", { sticky: true })
         .addTo(map);
     });
     document.getElementById("t" + i).textContent =
@@ -368,28 +474,35 @@ def raster_png(config, lon, lat, half_m):
 
 def run_maps(args) -> None:
     config = city_config(args.city)
+    edge = args.sampling == "edge"
+    sampler = make_sampler(config) if edge else None
     stops_csv = Path(args.stops)
     run = read_run(args.city, stops_csv)
     names = {r["stop_id"]: r for r in csv.DictReader(stops_csv.open(encoding="utf-8"))}
     logged = {r["stop_id"]: r for r in csv.DictReader((run / "analysis_log.csv").open(encoding="utf-8"))}
-    folder = out_dir(args.city) / "maps"
+    folder = out_dir(args.city) / ("maps_edge" if edge else "maps")
     folder.mkdir(exist_ok=True)
     index = []
     for label, stop_id in PLACES.items():
+        if edge and label not in EDGE_PLACES:
+            continue
         row = logged[stop_id]
         lon, lat = float(row["lon"]), float(row["lat"])
         features = json.loads((run / "networks" / row["network_file"]).read_text(encoding="utf-8"))["features"]
+        centre = [f["properties"]["mean_ndvi"] for f in features]
+        values = edge_values(sampler, features) if edge else centre
         streets = [[[[y, x] for x, y in f["geometry"]["coordinates"]] if f["geometry"]["type"] == "LineString"
                     else [[[y, x] for x, y in part] for part in f["geometry"]["coordinates"]],
-                    f["properties"]["mean_ndvi"], round(f["properties"]["length_reached_m"])]
-                   for f in features]
-        scores = rescore_stop(run / "networks" / row["network_file"], MARKED)
+                    value, round(f["properties"]["length_reached_m"]), old]
+                   for f, value, old in zip(features, values, centre)]
+        scores = share_above([f["properties"]["length_reached_m"] for f in features], values, MARKED)
         image, bounds = raster_png(config, lon, lat, 900)
         data = {"stop": [lat, lon], "image": image, "bounds": bounds, "streets": streets,
                 "panels": [{"t": None}] + [{"t": t, "share": scores[t]} for t in MARKED]}
         text = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-        note = (f"{names[stop_id]['mode'].upper()}; shade score {row['shade_score']}% at "
-                f"{config.data['ndvi']['threshold']}; mean NDVI {row['mean_ndvi']}")
+        note = (f"{names[stop_id]['mode'].upper()}; centre-line score {row['shade_score']}% at "
+                f"{config.data['ndvi']['threshold']}; mean NDVI {row['mean_ndvi']}"
+                + ("; EDGE-BAND sampling shown" if edge else ""))
         page = (PAGE.replace("__TITLE__", html.escape(f"{label} NDVI check"))
                 .replace("__LABEL__", html.escape(label))
                 .replace("__STOP__", html.escape(names[stop_id]["name"]))
@@ -414,7 +527,9 @@ def main(argv=None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("job", choices=["hist", "share", "rescore", "maps"])
+    parser.add_argument("job", choices=["hist", "share", "rescore", "edge", "maps"])
+    parser.add_argument("--sampling", choices=["centre", "edge"], default="centre",
+                        help="maps: how NDVI is read along streets (default %(default)s)")
     parser.add_argument("--city", required=True)
     parser.add_argument("--compare", help="a second city to show beside the first")
     parser.add_argument("--stops", default=None, help="the test stops CSV (rescore, maps)")
@@ -424,7 +539,8 @@ def main(argv=None) -> int:
     if args.stops is None:
         args.stops = f"cities/{args.city}.test_stops.csv"
     try:
-        {"hist": run_hist, "share": run_share, "rescore": run_rescore, "maps": run_maps}[args.job](args)
+        {"hist": run_hist, "share": run_share, "rescore": run_rescore,
+         "edge": run_edge, "maps": run_maps}[args.job](args)
     except ConfigError as error:
         print(error)
         return 1

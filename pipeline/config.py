@@ -261,6 +261,36 @@ def _check_limited_walk(v, walk) -> None:
         v.field(rules, key, "walk.limited_walk", _is_positive, "a positive number")
 
 
+SAMPLING_KEYS = ("band_m", "min_offset_m", "step_m", "lane_width_m", "fallback_width_m")
+
+
+def _check_sampling(v, walk) -> None:
+    """Check walk.sampling: how NDVI is read along a street (optional)."""
+    if "sampling" not in walk:
+        return
+    section = v.section(walk, "sampling", "walk.sampling", required=("method",),
+                        optional=SAMPLING_KEYS + ("combine", "oneway_factor", "across_points",
+                                                  "default_width_m"))
+    v.field(section, "method", "walk.sampling", _one_of("centre", "edge"), "'centre' or 'edge'")
+    for key in SAMPLING_KEYS:
+        if key in section:
+            v.field(section, key, "walk.sampling", _is_positive, "a positive number")
+    if "combine" in section:
+        v.field(section, "combine", "walk.sampling", _one_of("mean", "max"), "'mean' or 'max'")
+    if "oneway_factor" in section:
+        v.field(section, "oneway_factor", "walk.sampling", _between(0.1, 1), "a number from 0.1 to 1")
+    if "across_points" in section:
+        v.field(section, "across_points", "walk.sampling",
+                lambda x: isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= 20,
+                "a whole number from 1 to 20")
+    widths = section.get("default_width_m")
+    if widths is not None and not (isinstance(widths, dict) and all(
+            isinstance(k, str) and _is_positive(x) for k, x in widths.items())):
+        v.fail("walk.sampling.default_width_m", "must map highway types to positive widths in metres")
+    if section.get("method") == "edge" and walk.get("method") != "network":
+        v.fail("walk.sampling", "method 'edge' needs walk.method 'network'")
+
+
 def _check_snap_overrides(v, data: dict) -> None:
     """Check snap_overrides: stops whose start street is chosen by hand."""
     seen: set[str] = set()
@@ -286,6 +316,7 @@ def _check_walk_and_network(v, walk, network):
     v.field(walk, "segment_buffer_m", "walk", _is_positive, "a positive number")
     _check_snap(v, walk)
     _check_limited_walk(v, walk)
+    _check_sampling(v, walk)
 
     v.field(network, "provider", "network", _one_of("osmnx"), "'osmnx'")
     # The extract is downloaded by hand, so the file need not exist yet.
@@ -610,7 +641,7 @@ def _validate(v: _Validator, data: dict, city: str) -> tuple[Path | None, set]:
 
     walk = v.section(top, "walk", "walk", required=(
         "distance_m", "method", "score_weighting", "undirected", "trim_at_limit",
-        "missing_segment", "network_type", "segment_buffer_m"), optional=("snap", "limited_walk"))
+        "missing_segment", "network_type", "segment_buffer_m"), optional=("snap", "limited_walk", "sampling"))
     network = v.section(top, "network", "network", required=("provider", "download_pad_m"),
                         optional=("pbf",))
     _check_walk_and_network(v, walk, network)
