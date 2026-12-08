@@ -40,3 +40,28 @@ Keep 0.30 if the places match and the 0.25 to 0.35 swing is small. Otherwise cho
 value at which most known places match, record why in REFACTOR_PLAN.md section 11 (A6),
 and rerun the analysis. Dry-season lawns and scrub can read like canopy, so also check
 two or three places by street-level imagery, not satellite alone.
+
+## Run: scripts and season check
+
+Run with `pipeline/threshold_check.py` (jobs `hist`, `share`, `rescore`, `maps`). Results are in
+`outputs/ahmedabad/threshold_check/`. `street_share` samples 40,000 streets per city (about
+13% of Ahmedabad's streets and 7% of Chennai's), about 0.3 points of sampling error.
+
+### Season: scene counts (not run, needs Earth Engine)
+The raster does not record which scenes went into the median, so the monthly share cannot
+be read from it. This snippet counts the scenes behind the composite, with the export's
+own filter, by month. Paste it into the Code Editor; it exports nothing.
+
+```js
+var bbox = ee.Geometry.Rectangle([72.43, 22.90, 72.71, 23.26]);
+var s2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED').filterBounds(bbox)
+  .filterDate('2023-01-01', '2023-04-30')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 5));
+print('scenes in composite', s2.size());
+var months = ee.List.sequence(1, 4).map(function (m) {
+  return ee.Feature(null, {month: m, scenes: s2.filter(ee.Filter.calendarRange(m, m, 'month')).size()});
+});
+print(ee.FeatureCollection(months));
+// Per-pixel count of valid observations, to see where the median rests on few scenes.
+Map.addLayer(s2.select('B4').count().clip(bbox), {min: 0, max: 40}, 'scenes per pixel');
+```

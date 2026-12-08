@@ -1,0 +1,3 @@
+city,streets_total,streets_sampled,km_total,km_sampled,no_value_pct,mean_ndvi_length_weighted,above_0.20,above_0.25,above_0.30,above_0.35
+ahmedabad,310631,40000,10777,1389,0.0,0.216,45.2,31.7,22.0,15.2
+chennai,582279,40000,20741,1424,0.0,0.275,69.8,53.4,38.2,25.5
