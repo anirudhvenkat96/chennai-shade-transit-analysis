@@ -118,8 +118,9 @@ def _as_date(v):
 
 
 class _Validator:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, require_raster: bool = True):
         self.root = root
+        self.require_raster = require_raster
         self.errors: list[str] = []
 
     def fail(self, where: str, message: str) -> None:
@@ -204,7 +205,10 @@ def _check_geo(v, geo):
 
 
 def _check_ndvi(v, ndvi):
-    v.file(ndvi, "path", "ndvi")
+    if v.require_raster:
+        v.file(ndvi, "path", "ndvi")
+    else:                       # the stop import never reads the raster
+        v.field(ndvi, "path", "ndvi", _is_text, "a file path")
     v.field(ndvi, "threshold", "ndvi", _between(-1, 1), "a number from -1 to 1")
     v.field(ndvi, "nodata", "ndvi", lambda x: x is None or _is_number(x), "a number or null")
 
@@ -711,8 +715,11 @@ def _read_names(v: _Validator, path: Path, mode_ids: set) -> tuple[NameOverride,
     return tuple(overrides)
 
 
-def load_config(city: str, root: Path | str = REPO_ROOT) -> CityConfig:
-    """Load and validate cities/{city}.yaml and its names CSV."""
+def load_config(city: str, root: Path | str = REPO_ROOT, require_raster: bool = True) -> CityConfig:
+    """Load and validate cities/{city}.yaml and its names CSV.
+
+    require_raster=False skips the check that the NDVI file exists, for stages
+    that run before it is exported (the stop import)."""
     if not _ID.fullmatch(city):
         raise ConfigError(f"'{city}' is not a valid city id")
     root = Path(root).resolve()
@@ -724,7 +731,7 @@ def load_config(city: str, root: Path | str = REPO_ROOT) -> CityConfig:
     if not isinstance(data, dict):
         raise ConfigError(f"{config_path} is empty or is not a mapping")
 
-    validator = _Validator(root)
+    validator = _Validator(root, require_raster)
     names_path, mode_ids = _validate(validator, data, city)
     overrides = _read_names(validator, names_path, mode_ids) if names_path else ()
 

@@ -1,0 +1,3 @@
+# Copy to local_paths.yaml (gitignored) and set the folder on your machine.
+# PRAVI_DATA_DIR in the environment, or --source-dir, overrides it.
+pravi_data_dir: "/path/to/Vision 2036/02_Data"

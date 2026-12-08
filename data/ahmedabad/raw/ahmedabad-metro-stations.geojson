@@ -1,0 +1,909 @@
+{
+ "type": "FeatureCollection",
+ "name": "ahmedabad-metro-stations",
+ "attribution": "(c) OpenStreetMap contributors, ODbL. Stop nodes of subway route relations.",
+ "retrieved": "2026-12-08",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5932933,
+     23.075108
+    ]
+   },
+   "properties": {
+    "@id": "node/10076836189",
+    "name": "AEC",
+    "name:en": "",
+    "stop_nodes": "node/10076836189;node/10076836190",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5371148,
+     22.9978076
+    ]
+   },
+   "properties": {
+    "@id": "node/10076616651",
+    "name": "APMC",
+    "name:en": "",
+    "stop_nodes": "node/10076616651;node/10076616652",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6641824,
+     23.2236769
+    ]
+   },
+   "properties": {
+    "@id": "node/13457569566",
+    "name": "Akshardham",
+    "name:en": "",
+    "stop_nodes": "node/13457569566;node/13457569567",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.628387,
+     23.0078702
+    ]
+   },
+   "properties": {
+    "@id": "node/6432742906",
+    "name": "Amraiwadi",
+    "name:en": "",
+    "stop_nodes": "node/6432742906;node/9655564654",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6182372,
+     23.0106793
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701027",
+    "name": "Apparel Park",
+    "name:en": "",
+    "stop_nodes": "node/5622701027;node/9655564621",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.553074,
+     23.0407016
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701075",
+    "name": "Commerce Six Roads",
+    "name:en": "",
+    "stop_nodes": "node/5622701075;node/10076565295",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.64331,
+     23.1859543
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121958",
+    "name": "Dholakuva Circle",
+    "name:en": "",
+    "stop_nodes": "node/11115121958;node/11115121959",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5245072,
+     23.0481619
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701095",
+    "name": "Doordarshan Kendra",
+    "name:en": "",
+    "stop_nodes": "node/5622701095;node/10076565352",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6855523,
+     23.1533561
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121918",
+    "name": "GIFT City",
+    "name:en": "",
+    "stop_nodes": "node/11115121918;node/11115121919",
+    "lines": "Violet Line"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6474674,
+     23.1544726
+    ]
+   },
+   "properties": {
+    "@id": "node/8468074198",
+    "name": "GNLU",
+    "name:en": "",
+    "stop_nodes": "node/8468074198;node/11115122050",
+    "lines": "Violet Line;Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5688588,
+     23.0271741
+    ]
+   },
+   "properties": {
+    "@id": "node/10076616710",
+    "name": "Gandhigram",
+    "name:en": "",
+    "stop_nodes": "node/10076616710;node/10076616711",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5867767,
+     23.0287883
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701055",
+    "name": "Gheekanta",
+    "name:en": "",
+    "stop_nodes": "node/5622701055;node/10076537516",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5435203,
+     23.0448631
+    ]
+   },
+   "properties": {
+    "@id": "node/10076565314",
+    "name": "Gujarat University Station",
+    "name:en": "",
+    "stop_nodes": "node/10076565314;node/10076565315",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5348766,
+     23.0458984
+    ]
+   },
+   "properties": {
+    "@id": "node/10076565330",
+    "name": "Gurukul Road",
+    "name:en": "",
+    "stop_nodes": "node/10076565330;node/10076565331",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6397119,
+     23.192258
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121956",
+    "name": "Infocity",
+    "name:en": "",
+    "stop_nodes": "node/11115121956;node/11115121957",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5334888,
+     23.0055428
+    ]
+   },
+   "properties": {
+    "@id": "node/10076859907",
+    "name": "Jivraj Park",
+    "name:en": "",
+    "stop_nodes": "node/10076859907;node/10076859908",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6386083,
+     23.1419808
+    ]
+   },
+   "properties": {
+    "@id": "node/12196433550",
+    "name": "Juna Koba",
+    "name:en": "",
+    "stop_nodes": "node/12196433550;node/12196433565",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6594153,
+     23.2289254
+    ]
+   },
+   "properties": {
+    "@id": "node/11114605127",
+    "name": "Juna Sachivalaya",
+    "name:en": "",
+    "stop_nodes": "node/11114605127;node/11115121985",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.603152,
+     23.0246972
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701044",
+    "name": "Kalupur Railway Station",
+    "name:en": "",
+    "stop_nodes": "node/5622701044;node/10076537499",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6069959,
+     23.0154564
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701037",
+    "name": "Kankaria East",
+    "name:en": "",
+    "stop_nodes": "node/5622701037;node/10076537485",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6310431,
+     23.1322506
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121964",
+    "name": "Koba Circle",
+    "name:en": "",
+    "stop_nodes": "node/11115121964;node/11115121965",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6439048,
+     23.1476065
+    ]
+   },
+   "properties": {
+    "@id": "node/12196433538",
+    "name": "Koba Gam",
+    "name:en": "",
+    "stop_nodes": "node/12196433538;node/12196433543",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6021322,
+     23.103112
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121970",
+    "name": "Koteshwar Road",
+    "name:en": "",
+    "stop_nodes": "node/11115121970;node/11115121971",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6338733,
+     23.2339394
+    ]
+   },
+   "properties": {
+    "@id": "node/13457569592",
+    "name": "Mahatma Mandir",
+    "name:en": "",
+    "stop_nodes": "node/13457569592;node/13457569593",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5966948,
+     23.0967738
+    ]
+   },
+   "properties": {
+    "@id": "node/5622776445",
+    "name": "Motera Stadium",
+    "name:en": "",
+    "stop_nodes": "node/5622776445;node/10076836152",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC;Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6220987,
+     23.1251445
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121966",
+    "name": "Narmada Canal",
+    "name:en": "",
+    "stop_nodes": "node/11115121966;node/11115121967",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.658529,
+     22.9999375
+    ]
+   },
+   "properties": {
+    "@id": "node/6432742908",
+    "name": "Nirant Cross Roads",
+    "name:en": "",
+    "stop_nodes": "node/6432742908;node/9655564707",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5670126,
+     23.0375221
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701067",
+    "name": "Old High Court",
+    "name:en": "",
+    "stop_nodes": "node/5622701067;node/10076565256;node/10076616759;node/10076616764",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam;Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6612405,
+     23.1549372
+    ]
+   },
+   "properties": {
+    "@id": "node/12196428663",
+    "name": "PDPU",
+    "name:en": "",
+    "stop_nodes": "node/12196428663;node/12196428667",
+    "lines": "Violet Line"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5623543,
+     23.0185007
+    ]
+   },
+   "properties": {
+    "@id": "node/10076859848",
+    "name": "Paldi",
+    "name:en": "",
+    "stop_nodes": "node/10076859848;node/10076859849",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6356099,
+     23.005434
+    ]
+   },
+   "properties": {
+    "@id": "node/5622697516",
+    "name": "Rabari Colony",
+    "name:en": "",
+    "stop_nodes": "node/5622697516;node/9655564655",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.53676,
+     23.0097515
+    ]
+   },
+   "properties": {
+    "@id": "node/10076859881",
+    "name": "Rajiv Nagar",
+    "name:en": "",
+    "stop_nodes": "node/10076859881;node/10076859882",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6472905,
+     23.1790857
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121960",
+    "name": "Randesan",
+    "name:en": "",
+    "stop_nodes": "node/11115121960;node/11115121961",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5741519,
+     23.0676918
+    ]
+   },
+   "properties": {
+    "@id": "node/9503556232",
+    "name": "Ranip",
+    "name:en": "",
+    "stop_nodes": "node/9503556232;node/10076859828",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.648325,
+     23.1663941
+    ]
+   },
+   "properties": {
+    "@id": "node/11114605155",
+    "name": "Raysan",
+    "name:en": "",
+    "stop_nodes": "node/11114605155;node/11115122042",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5922033,
+     23.0856278
+    ]
+   },
+   "properties": {
+    "@id": "node/5622776434",
+    "name": "Sabarmati",
+    "name:en": "",
+    "stop_nodes": "node/5622776434;node/10076836172",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.658752,
+     23.2150692
+    ]
+   },
+   "properties": {
+    "@id": "node/12857597004",
+    "name": "Sachivalaya",
+    "name:en": "",
+    "stop_nodes": "node/12857597004;node/12857597005",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6431458,
+     23.2049028
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121954",
+    "name": "Sector-1",
+    "name:en": "",
+    "stop_nodes": "node/11115121954;node/11115121955",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.650192,
+     23.2114823
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121952",
+    "name": "Sector-10A",
+    "name:en": "",
+    "stop_nodes": "node/11115121952;node/11115121953",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.650167,
+     23.2338833
+    ]
+   },
+   "properties": {
+    "@id": "node/13457569578",
+    "name": "Sector-16",
+    "name:en": "",
+    "stop_nodes": "node/13457569578;node/13457569579",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6414791,
+     23.2385058
+    ]
+   },
+   "properties": {
+    "@id": "node/13457569585",
+    "name": "Sector-24",
+    "name:en": "",
+    "stop_nodes": "node/13457569585;node/13457569586",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5810308,
+     23.0392042
+    ]
+   },
+   "properties": {
+    "@id": "node/10076565224",
+    "name": "Shahpur Station",
+    "name:en": "",
+    "stop_nodes": "node/10076565224;node/10076565225",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5492544,
+     23.0136262
+    ]
+   },
+   "properties": {
+    "@id": "node/10076859862",
+    "name": "Shreyas",
+    "name:en": "",
+    "stop_nodes": "node/10076859862;node/10076859863",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5616387,
+     23.0398634
+    ]
+   },
+   "properties": {
+    "@id": "node/10076565279",
+    "name": "Stadium",
+    "name:en": "",
+    "stop_nodes": "node/10076565279;node/10076565280",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6157988,
+     23.1201259
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121968",
+    "name": "Tapovan Circle",
+    "name:en": "",
+    "stop_nodes": "node/11115121968;node/11115121969",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5160036,
+     23.0497662
+    ]
+   },
+   "properties": {
+    "@id": "node/5622701102",
+    "name": "Thaltej",
+    "name:en": "",
+    "stop_nodes": "node/5622701102;node/10076565366",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5070133,
+     23.0502074
+    ]
+   },
+   "properties": {
+    "@id": "node/11115111903",
+    "name": "Thaltej Gam",
+    "name:en": "",
+    "stop_nodes": "node/11115111903;node/11115111904",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5649612,
+     23.0459226
+    ]
+   },
+   "properties": {
+    "@id": "node/10076616753",
+    "name": "Usmanpura",
+    "name:en": "",
+    "stop_nodes": "node/10076616753;node/10076616754",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.565891,
+     23.0676714
+    ]
+   },
+   "properties": {
+    "@id": "node/10076616712",
+    "name": "Vadaj",
+    "name:en": "",
+    "stop_nodes": "node/10076616712;node/10076616713",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6477085,
+     23.0035137
+    ]
+   },
+   "properties": {
+    "@id": "node/6432742907",
+    "name": "Vastral",
+    "name:en": "",
+    "stop_nodes": "node/6432742907;node/9655564690",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6674713,
+     22.9971722
+    ]
+   },
+   "properties": {
+    "@id": "node/6432742909",
+    "name": "Vastral Gam",
+    "name:en": "",
+    "stop_nodes": "node/6432742909;node/9655564728",
+    "lines": "Blue Line: Thaltej Gam → Vastral Gam;Blue Line: Vastral Gam → Thaltej Gam"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.5622917,
+     23.0564434
+    ]
+   },
+   "properties": {
+    "@id": "node/5622776290",
+    "name": "Vijay Nagar",
+    "name:en": "",
+    "stop_nodes": "node/5622776290;node/10076616748",
+    "lines": "Red Line: APMC → Motera Stadium;Red Line: Motera Stadium → APMC"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.6083852,
+     23.114198
+    ]
+   },
+   "properties": {
+    "@id": "node/11115121913",
+    "name": "Vishwakarma College",
+    "name:en": "",
+    "stop_nodes": "node/11115121913;node/11115121962",
+    "lines": "Yellow Line: Mahatma Mandir → Motera Stadium;Yellow Line: Motera Stadium → Mahatma Mandir"
+   }
+  }
+ ]
+}

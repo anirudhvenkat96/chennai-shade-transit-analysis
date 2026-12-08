@@ -8,10 +8,8 @@ data/*/raw/*.tif
 data/*/raw/*.osm.pbf
 data/*/raw/*.osm.pbf.md5
 data/*/interim/
-# Non-public Ahmedabad data and anything derived from it. Outputs are ignored too,
-# because the pipeline writes derived stop lists and scores there.
+# Non-public Ahmedabad inputs and anything that is not a derived result stay local.
 data/ahmedabad/private/
-outputs/ahmedabad/
 outputs/*/run/
 outputs/*/spotcheck/
 baseline/
@@ -22,3 +20,6 @@ local-assets/
 *_err.txt
 *_out.txt
 test_env.py
+
+# Local machine settings (paths to private data)
+local_paths.yaml

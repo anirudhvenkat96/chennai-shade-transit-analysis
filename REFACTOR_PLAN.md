@@ -1073,3 +1073,40 @@ Non-blocking issues are noted here from 2026-11-29 on, and not fixed straight aw
 | P12 | 2026-11-29 | **Closed 2026-11-29:** you reported that clusters work on the preview. Was: clicking a cluster may not zoom: the page awaits `getClusterExpansionZoom`, which I believe takes a callback in Mapbox GL JS 3. Unchanged from the old page and not verified; try it on the preview. |
 | P13 | 2026-11-29 | **Fixed 2026-11-29** (bottom sheet). Was: on a narrow phone screen the info panel covered the title panel. |
 | P14 | 2026-11-29 | The old April web data (`outputs/networks/`, about 164 MB) and old scripts are still tracked. They are no longer published. |
+
+---
+
+## 11. Ahmedabad (second city, branch `ahmedabad`)
+
+Config: `cities/ahmedabad.yaml` (finalised from the draft). Research: `docs/ahmedabad_research.md`. The pipeline is used unchanged apart from the small changes listed under Phase 1.
+
+### Decisions (2026-12-08)
+
+| # | Topic | Decision |
+|---|---|---|
+| A1 | Sources and permission | You have permission to use and publish analysis derived from your Pravi data folder. Stops: the BRTS operator station list for BRTS, the AMTS schedule export for AMTS, OpenStreetMap for metro (all open stations, including the Gandhinagar section and Sabarmati Railway Station, opened 28 November 2026). The public amd-gtfs feed is only a cross-check. |
+| A2 | Private files | Raw operator files are converted into `data/ahmedabad/private/` (gitignored) and never committed. Derived stop lists, scores and maps can be committed and published. The Pravi folder is a local setting (`local_paths.yaml`, gitignored, or `PRAVI_DATA_DIR`), never a path in committed config. |
+| A3 | Opposite-side stops | Kept separate, as in Chennai. Each AMTS platform is one stop. |
+| A4 | Study area | The bbox from the draft, `[72.43, 22.90, 72.71, 23.26]`, labelled a study area, not the city limit. |
+| A5 | Indian Railways | Excluded for now. |
+| A6 | NDVI | January to April 2023, threshold 0.3 for now, to be checked at the test stage. |
+
+### Phase 1 (2026-12-08)
+
+**Added or changed (code):**
+- `pipeline/00_convert_private.py`: operator files to `data/ahmedabad/private/*.geojson`.
+- `pipeline/00_fetch_osm_metro.py`: OSM subway route stop nodes to `data/ahmedabad/raw/ahmedabad-metro-stations.geojson` (public).
+- `pipeline/00_gtfs_crosscheck.py`: completeness check against amd-gtfs (`outputs/ahmedabad/gtfs_crosscheck.md`).
+- `config.load_config(..., require_raster=False)`, used by the stop import, which never reads the raster. Other stages still require it.
+- `translit.py`: a `gujarati` entry that returns the text unchanged. A Gujarati-only name is kept and flagged for review. The data has none today.
+- `pipeline/03_ndvi_export.js`: Ahmedabad config, plus a new `padM` (1,000 m) so edge stops have NDVI for their whole walk. Chennai's raster was clipped to the bbox.
+- `.gitignore`: only `data/ahmedabad/private/` and `local_paths.yaml` are private; `outputs/ahmedabad/` is no longer ignored, except `run/`.
+
+**Choices to confirm:**
+- **BRTS** takes all 196 workbook rows (147 stations and 49 cabins) as one point each. Stop ID is `brts-{Sr}`, the row number in the 23.10.2026 workbook, so a re-issued workbook with different numbering would change IDs.
+- **AMTS** takes stop type AMTS, variant NORMAL, on at least one route in the export's Stoponroute table. Dropped: 21 depots, 12 control centres, 319 stops on no route, and 1 stop with a broken position (`8309 Namaste Circle Sector-30`, lon 0).
+- **Sabarmati Railway Station** is added by config from OSM node 7944287422. OSM still tags that node `railway=construction` and it is in no route relation, so it is flagged in the import report. The opening date rests on GMRC and on you.
+- **Geofabrik file:** `western-zone-261201` (newest first-of-month file, listed 2026-12-08), not the draft's 261101.
+- Exact-coordinate duplicates across modes keep BRTS first (9 cases, listed in `import_report.md`).
+
+**Still open:** NDVI raster not yet exported; walk network not yet built; names not yet reviewed; the 0.3 threshold and the January to April window are untested for a semi-arid city.

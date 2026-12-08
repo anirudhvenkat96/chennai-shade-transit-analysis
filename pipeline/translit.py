@@ -48,7 +48,14 @@ def _tamil(text: str) -> str:
     return "".join(out)
 
 
-SCHEMES = {"tamil": _tamil}
+def _keep_as_is(text: str) -> str:
+    """No transliterator yet: the text is returned unchanged. Naming flags every
+    name that reaches this step, so a name in this script goes to review and is
+    never published silently."""
+    return text
+
+
+SCHEMES = {"tamil": _tamil, "gujarati": _keep_as_is}
 
 
 def transliterate(text: str, scheme: str) -> str:

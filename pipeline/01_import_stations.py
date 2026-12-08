@@ -708,7 +708,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        config = load_config(args.city, args.root)
+        config = load_config(args.city, args.root, require_raster=False)
         stops, report = import_stations(config)
     except ConfigError as exc:
         print(f"CONFIG ERROR: {exc}", file=sys.stderr)

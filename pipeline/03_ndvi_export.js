@@ -12,10 +12,14 @@
 // changes between cities. For now, copy the values by hand. A later pipeline
 // step can generate this block from the YAML.
 
-// --- BEGIN CONFIG (from cities/chennai.yaml) ---
+// --- BEGIN CONFIG (from cities/ahmedabad.yaml) ---
+// For Chennai: cityId 'chennai', bbox [79.9, 12.8, 80.4, 13.3], padM 0.
 var CONFIG = {
-  cityId: 'chennai',                    // city.id
-  bbox: [79.9, 12.8, 80.4, 13.3],       // geo.bbox [west, south, east, north]
+  cityId: 'ahmedabad',                  // city.id
+  bbox: [72.43, 22.90, 72.71, 23.26],   // geo.bbox [west, south, east, north]
+  padM: 1000,                           // extra margin, so a stop at the bbox edge has NDVI
+                                        // for its whole 600 m walk. Not in the YAML: Chennai's
+                                        // raster was clipped to the bbox (0).
   startDate: '2023-01-01',              // ndvi.dry_season.start
   endDate: '2023-04-30',                // ndvi.dry_season.end (excluded by filterDate)
   collection: 'COPERNICUS/S2_SR_HARMONIZED', // ndvi.gee.collection
@@ -32,7 +36,15 @@ if (CONFIG.composite !== 'median') {
   throw new Error('Unsupported composite: ' + CONFIG.composite);
 }
 
-var region = ee.Geometry.Rectangle(CONFIG.bbox);
+// Pad the bbox by padM metres (1 degree of latitude is about 111,320 m; the
+// longitude margin is widened by 1/cos(latitude)).
+var midLat = (CONFIG.bbox[1] + CONFIG.bbox[3]) / 2;
+var padLat = CONFIG.padM / 111320;
+var padLon = padLat / Math.cos(midLat * Math.PI / 180);
+var region = ee.Geometry.Rectangle([
+  CONFIG.bbox[0] - padLon, CONFIG.bbox[1] - padLat,
+  CONFIG.bbox[2] + padLon, CONFIG.bbox[3] + padLat
+]);
 
 var scenes = ee.ImageCollection(CONFIG.collection)
   .filterBounds(region)
@@ -47,7 +59,7 @@ var ndvi = scenes.median()
   .rename('NDVI')
   .clip(region);
 
-// For example: chennai_ndvi_2023
+// For example: ahmedabad_ndvi_2023
 var exportName = CONFIG.cityId + '_ndvi_' + CONFIG.startDate.slice(0, 4);
 
 Export.image.toDrive({

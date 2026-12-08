@@ -1,0 +1,154 @@
+# Ahmedabad city config. Research and sources: docs/ahmedabad_research.md;
+# decisions: REFACTOR_PLAN.md, "Ahmedabad". Loaded by pipeline/config.py.
+# Paths are relative to the repository root.
+#
+# Operator files are converted by pipeline/00_convert_private.py into
+# data/ahmedabad/private/ (gitignored, never committed). Where the raw files live
+# is a local setting (local_paths.yaml or PRAVI_DATA_DIR), not part of this file.
+schema_version: 1
+
+city:
+  id: ahmedabad
+  name: Ahmedabad
+  country: IN
+
+geo:
+  # A study area, not the city limit: it takes in the open metro line to
+  # Mahatma Mandir (Gandhinagar) and GIFT City, with a margin of about 2 km.
+  bbox: [72.43, 22.90, 72.71, 23.26]    # [west, south, east, north], WGS84
+  utm_epsg: 32643                       # UTM 43N
+
+ndvi:
+  path: data/ahmedabad/raw/ahmedabad_ndvi_2023.tif    # export it with pipeline/03_ndvi_export.js
+  threshold: 0.3                    # for now; to be checked at the test stage
+  nodata: null                      # confirm after export
+  dry_season:
+    start: "2023-01-01"
+    end: "2023-04-30"               # Earth Engine filterDate excludes the end date
+  gee:                              # copied into pipeline/03_ndvi_export.js
+    collection: COPERNICUS/S2_SR_HARMONIZED
+    max_cloud_pct: 5                # CLOUDY_PIXEL_PERCENTAGE < this
+    composite: median
+    ndvi_bands: [B8, B4]
+    scale_m: 10
+    crs: EPSG:4326
+    file_format: GeoTIFF
+
+walk:                               # Chennai's final method (REFACTOR_PLAN.md section 7)
+  distance_m: 600
+  method: network
+  score_weighting: length
+  undirected: true
+  trim_at_limit: true
+  missing_segment: exclude
+  network_type: walk
+  segment_buffer_m: 8
+  snap:
+    max_m: 500
+    flag_distance_m: 100
+    ambiguous_extra_m: 20
+    ambiguous_walk_m: 150
+    ambiguous_min_snap_m: 5
+    min_piece_m: 1
+  limited_walk:
+    min_length_m: 2000
+    min_scored_segments: 10
+
+network:
+  provider: osmnx
+  download_pad_m: 1200
+  pbf:                              # used by 04_network.py --source pbf
+    # Geofabrik "Western Zone", India (no Gujarat-only extract is listed).
+    # Dated file: every build reads the same data. Replace it with a newer dated
+    # file if this one is no longer listed.
+    url: https://download.geofabrik.de/asia/india/western-zone-261201.osm.pbf
+    path: data/ahmedabad/raw/western-zone-261201.osm.pbf
+
+# Indian Railways stations are left out for now (decision 5).
+
+transit_modes:
+  # Mode order matters: if two stops share coordinates, the first mode listed wins.
+  - id: brts
+    label: Janmarg BRTS
+    color: "#c0392b"                # proposed
+    source:
+      # Operator station list, converted to GeoJSON. One point per station or
+      # cabin; `sr` is the row number in the operator's workbook of 23.10.2026.
+      type: file
+      path: data/ahmedabad/private/brts-stations.geojson
+      name_fields: [name]
+      id_field: sr
+    clean:
+      clip_to_bbox: true
+      drop_unnamed: true
+      # No merge_within_m: nearby stations may be distinct.
+
+  - id: amts
+    label: AMTS Bus
+    color: "#e8720c"
+    source:
+      # AMTS scheduling export, converted to GeoJSON. One point per stop
+      # platform: opposite-side stops stay separate (decision 3).
+      type: file
+      path: data/ahmedabad/private/amts-stops.geojson
+      name_fields: [name]
+      id_field: stop_code
+    clean:
+      clip_to_bbox: true
+      drop_unnamed: true
+
+  - id: metro
+    label: Metro
+    color: "#1a6fd4"
+    source:
+      # OpenStreetMap: stop nodes of the subway route relations, one point per
+      # station name (pipeline/00_fetch_osm_metro.py). (c) OpenStreetMap
+      # contributors, ODbL.
+      type: file
+      path: data/ahmedabad/raw/ahmedabad-metro-stations.geojson
+      name_fields: ["name:en", name]
+      id_field: "@id"
+      add:                          # open stations that are not in the route relations
+        - name: Sabarmati Railway Station
+          lon: 72.5864485
+          lat: 23.0696747
+          osm_id: node/7944287422
+          reason: Red Line station, opened 28 November 2026 (GMRC press note of 27 November 2026)
+          flag: "OSM still tags this node railway=construction (checked 2026-12-08), and it is in no route relation. The opening date is taken from GMRC and from the project owner; coordinates are the OSM node."
+    clean:
+      clip_to_bbox: true
+      drop_unnamed: true
+      expected_count: [53, 54]      # 53 from the route relations, plus Sabarmati Railway Station
+
+naming:
+  local_script:                     # no transliterator yet: Gujarati-only names are kept and flagged for review
+    id: gujarati
+    unicode_range: [0x0A80, 0x0AFF]
+  generic_names: [bus stop]
+  generic_format: "{name}, {locality}"
+  title_case:                       # applied to every name except an override
+    acronyms: [AMTS, BRTS, GMRC, GIFT, GNLU, PDEU, APMC, AEC, SP, IIM, ISRO, LD, CTM, RTO]
+    lowercase_words: [of, and, or, the]
+  max_name_length: 40
+  overrides: cities/ahmedabad.names.csv
+  review_notes: cities/ahmedabad.name_review.csv
+  reverse_geocode:
+    enabled: false                  # enable only if unnamed stops remain
+    zooms: [17, 14, 12]
+    cache: cities/ahmedabad.geocode_cache.csv
+    name_format: "Near {name}"
+    admin_area_patterns: []
+    reject_patterns: []
+
+dedupe:
+  coordinate_precision: 6           # across modes; the first mode listed wins
+
+map:
+  title: Ahmedabad Transit Shade Analysis
+  subtitle: Street-level vegetation near transit stops in the study area
+  center: [72.5797, 23.0216]        # [lon, lat]
+  zoom: 11
+  network_min_zoom: 12
+  imagery_name: Sentinel-2
+  ranked_stops: 5
+  coordinate_decimals: 5

@@ -94,6 +94,13 @@ class OrderTest(unittest.TestCase):
         self.assertFalse(naming.in_script(alone.name, RULES["local_script"]))
         self.assertTrue(alone.reasons)
 
+    def test_a_gujarati_only_name_is_kept_and_flagged_for_review(self):
+        rules = dict(RULES, local_script={"id": "gujarati", "unicode_range": [0x0A80, 0x0AFF]})
+        gujarati = "અમદાવાદ"
+        item = naming.resolve([stop("bus-g", gujarati)], [], {}, {}, rules)[0]  # same call as run()
+        self.assertEqual((item.name, item.source), (gujarati, "transliteration"))
+        self.assertTrue(item.reasons)
+
     def test_a_vowel_sign_typed_in_two_parts_reads_the_same(self):
         apart = unicodedata.normalize("NFD", PORUR)
         self.assertNotEqual(apart, PORUR)
